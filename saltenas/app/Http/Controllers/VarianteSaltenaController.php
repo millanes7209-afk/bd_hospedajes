@@ -61,35 +61,7 @@ class VarianteSaltenaController extends Controller
                 ]);
 
                 if ($request->has('componentes') && is_array($request->componentes)) {
-                    foreach ($request->componentes as $comp) {
-                        $tipo = $comp['tipo_componente'] ?? null;
-                        $insumoId = !empty($comp['insumo_id']) ? (int)$comp['insumo_id'] : null;
-                        $preparacionId = !empty($comp['preparacion_id']) ? (int)$comp['preparacion_id'] : null;
-                        $cantidadStr = !empty($comp['cantidad_usada']) ? str_replace(',', '.', (string)$comp['cantidad_usada']) : '0';
-                        $cantidad = (float)$cantidadStr;
-
-                        if ($cantidad <= 0) {
-                            continue;
-                        }
-
-                        if ($tipo === 'insumo' && $insumoId) {
-                            VarianteReceta::create([
-                                'variante_id' => $createdVar->id,
-                                'tipo_componente' => 'insumo',
-                                'insumo_id' => $insumoId,
-                                'preparacion_id' => null,
-                                'cantidad_usada' => $cantidad,
-                            ]);
-                        } elseif ($tipo === 'preparacion' && $preparacionId) {
-                            VarianteReceta::create([
-                                'variante_id' => $createdVar->id,
-                                'tipo_componente' => 'preparacion',
-                                'insumo_id' => null,
-                                'preparacion_id' => $preparacionId,
-                                'cantidad_usada' => $cantidad,
-                            ]);
-                        }
-                    }
+                    $this->guardarComponentes($createdVar->id, $request->componentes);
                 }
             });
 
@@ -164,38 +136,10 @@ class VarianteSaltenaController extends Controller
                     'precio_venta' => (float)$request->precio_venta,
                 ]);
 
-                if ($request->has('componentes')) {
+                if ($request->has('componentes') || $request->boolean('sync_componentes')) {
                     VarianteReceta::where('variante_id', $var->id)->delete();
                     if (is_array($request->componentes)) {
-                        foreach ($request->componentes as $comp) {
-                            $tipo = $comp['tipo_componente'] ?? null;
-                            $insumoId = !empty($comp['insumo_id']) ? (int)$comp['insumo_id'] : null;
-                            $preparacionId = !empty($comp['preparacion_id']) ? (int)$comp['preparacion_id'] : null;
-                            $cantidadStr = !empty($comp['cantidad_usada']) ? str_replace(',', '.', (string)$comp['cantidad_usada']) : '0';
-                            $cantidad = (float)$cantidadStr;
-
-                            if ($cantidad <= 0) {
-                                continue;
-                            }
-
-                            if ($tipo === 'insumo' && $insumoId) {
-                                VarianteReceta::create([
-                                    'variante_id' => $var->id,
-                                    'tipo_componente' => 'insumo',
-                                    'insumo_id' => $insumoId,
-                                    'preparacion_id' => null,
-                                    'cantidad_usada' => $cantidad,
-                                ]);
-                            } elseif ($tipo === 'preparacion' && $preparacionId) {
-                                VarianteReceta::create([
-                                    'variante_id' => $var->id,
-                                    'tipo_componente' => 'preparacion',
-                                    'insumo_id' => null,
-                                    'preparacion_id' => $preparacionId,
-                                    'cantidad_usada' => $cantidad,
-                                ]);
-                            }
-                        }
+                        $this->guardarComponentes($var->id, $request->componentes);
                     }
                 }
             });
@@ -203,7 +147,7 @@ class VarianteSaltenaController extends Controller
             if ($isJson) {
                 return response()->json([
                     'success' => true,
-                    'message' => 'Variante de Salteña actualizada exitosamente.',
+                    'message' => "Salteña '{$var->nombre}' actualizada correctamente.",
                     'variante' => $var->fresh()->load([
                         'recetas.insumo.preciosHistorial',
                         'recetas.preparacion.receta.insumo.preciosHistorial'
@@ -212,7 +156,7 @@ class VarianteSaltenaController extends Controller
             }
 
             return redirect()->route('productos.index', ['tab' => 'variantes'])
-                ->with('success', 'Variante de Salteña actualizada exitosamente.');
+                ->with('success', "Salteña '{$var->nombre}' actualizada correctamente.");
 
         } catch (\Illuminate\Validation\ValidationException $e) {
             $firstError = collect($e->errors())->flatten()->first() ?? 'Error de validación.';
@@ -272,6 +216,63 @@ class VarianteSaltenaController extends Controller
         } catch (\Throwable $e) {
             return redirect()->route('productos.index', ['tab' => 'variantes'])
                 ->with('error', 'Error al cambiar estado de variante: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Guarda los componentes (preparaciones e insumos) de una variante,
+     * normalizando unidades (ej. g -> kg, ml -> litro) según la unidad base del insumo.
+     */
+    private function guardarComponentes(int $varianteId, array $componentes): void
+    {
+        foreach ($componentes as $comp) {
+            $tipo = $comp['tipo_componente'] ?? null;
+            $insumoId = !empty($comp['insumo_id']) ? (int)$comp['insumo_id'] : null;
+            $preparacionId = !empty($comp['preparacion_id']) ? (int)$comp['preparacion_id'] : null;
+            $cantidadStr = isset($comp['cantidad_usada']) && $comp['cantidad_usada'] !== ''
+                ? str_replace(',', '.', (string)$comp['cantidad_usada'])
+                : '0';
+            $cantidad = (float)$cantidadStr;
+
+            if ($cantidad <= 0) {
+                continue;
+            }
+
+            if ($tipo === 'insumo' && $insumoId) {
+                $insumo = Insumo::find($insumoId);
+                if (!$insumo) {
+                    continue;
+                }
+
+                $baseUnidad = strtolower(trim($insumo->unidad_medida));
+                $unidadIngresada = strtolower(trim($comp['unidad_ingresada'] ?? ''));
+
+                if ($baseUnidad === 'kg' && in_array($unidadIngresada, ['g', 'gr', 'gramos', 'gramo'])) {
+                    $cantidad = $cantidad / 1000;
+                } elseif ($baseUnidad === 'g' && in_array($unidadIngresada, ['kg', 'kilo', 'kilos'])) {
+                    $cantidad = $cantidad * 1000;
+                } elseif (in_array($baseUnidad, ['litro', 'l']) && in_array($unidadIngresada, ['ml', 'mililitro', 'mililitros'])) {
+                    $cantidad = $cantidad / 1000;
+                } elseif ($baseUnidad === 'ml' && in_array($unidadIngresada, ['litro', 'l', 'litros'])) {
+                    $cantidad = $cantidad * 1000;
+                }
+
+                VarianteReceta::create([
+                    'variante_id' => $varianteId,
+                    'tipo_componente' => 'insumo',
+                    'insumo_id' => $insumoId,
+                    'preparacion_id' => null,
+                    'cantidad_usada' => $cantidad,
+                ]);
+            } elseif ($tipo === 'preparacion' && $preparacionId) {
+                VarianteReceta::create([
+                    'variante_id' => $varianteId,
+                    'tipo_componente' => 'preparacion',
+                    'insumo_id' => null,
+                    'preparacion_id' => $preparacionId,
+                    'cantidad_usada' => $cantidad,
+                ]);
+            }
         }
     }
 }

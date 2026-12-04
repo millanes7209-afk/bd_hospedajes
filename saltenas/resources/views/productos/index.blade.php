@@ -8,7 +8,7 @@
         insumos: {{ json_encode($insumosJson) }},
         preparaciones: {{ json_encode($preparacionesJson) }},
         variantes: {{ json_encode($variantesJson) }}
-    })">
+    })" @variante-editing-changed.window="editingVarianteId = $event.detail">
 
         <!-- Header Page & Título (Simplificado) -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -579,18 +579,56 @@
         <div x-show="activeTab === 'variantes'" class="space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-                <!-- Formulario Dinámico de Variante (Col 5) -->
-                <div class="lg:col-span-5">
-                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4 shadow-sm">
-                        <h2 class="text-xs font-black text-slate-900 dark:text-amber-400 uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-                            <i class="fa-solid fa-cookie text-amber-500"></i> NUEVA VARIANTE DE SALTEÑA
-                        </h2>
+                <!-- Formulario Dinámico de Variante (Crear / Editar) (Col 5) -->
+                <div class="lg:col-span-5"
+                    x-data="varianteForm({
+                        storeUrl: '{{ route('variantes.store') }}',
+                        updateBaseUrl: '{{ url('/variantes') }}'
+                    })"
+                    @editar-variante.window="cargarEdicion($event.detail)">
+                    <div id="cardFormVariante"
+                        :class="editingId ? 'border-amber-500 ring-2 ring-amber-500/20' : 'border-slate-200 dark:border-slate-800'"
+                        class="bg-white dark:bg-slate-900 border rounded-xl p-5 space-y-4 shadow-sm transition-all">
+                        <div class="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                            <h2 class="text-xs font-black text-slate-900 dark:text-amber-400 uppercase tracking-wider flex items-center gap-2">
+                                <i class="fa-solid text-amber-500" :class="editingId ? 'fa-pen-to-square' : 'fa-cookie'"></i>
+                                <span x-text="editingId ? 'EDITANDO SALTEÑA' : 'NUEVA VARIANTE DE SALTEÑA'"></span>
+                            </h2>
+                            <button type="button" x-show="editingId" x-cloak @click="cancelarEdicion()"
+                                class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-black uppercase flex items-center gap-1 transition-all">
+                                <i class="fa-solid fa-xmark"></i> CANCELAR
+                            </button>
+                        </div>
 
-                        <div id="debugVarianteAlertBox" class="hidden mb-3"></div>
+                        <!-- Banner informativo de modo edición -->
+                        <div x-show="editingId" x-cloak
+                            class="px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px] font-bold text-amber-800 dark:text-amber-300 uppercase flex items-center gap-2">
+                            <i class="fa-solid fa-circle-info text-amber-500"></i>
+                            <span>MODIFICANDO <strong x-text="nombreOriginal"></strong> — CAMBIA NOMBRE, PRECIO O INGREDIENTES Y GUARDA.</span>
+                        </div>
 
-                        <form id="formCrearVariante" action="{{ route('variantes.store') }}" method="POST" class="space-y-4" x-data="varianteForm()">
+                        <!-- Alerta reactiva de guardado/error -->
+                        <div x-show="alertMessage" x-cloak
+                            :class="alertType === 'error'
+                                ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800'
+                                : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800'"
+                            class="p-3 rounded-lg text-xs font-bold uppercase border flex items-center gap-2">
+                            <i class="fa-solid text-base" :class="alertType === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check'"></i>
+                            <span x-text="alertMessage"></span>
+                        </div>
+
+                        <form id="formCrearVariante"
+                            :action="editingId ? `${updateBaseUrl}/${editingId}` : storeUrl"
+                            method="POST"
+                            @submit.prevent="submitForm($event)"
+                            class="space-y-4">
                             <input type="hidden" name="tab" value="variantes">
+                            <input type="hidden" name="sync_componentes" value="1">
                             @csrf
+                            <template x-if="editingId">
+                                <input type="hidden" name="_method" value="PUT">
+                            </template>
+
                             <div class="grid grid-cols-2 gap-3">
                                 <div>
                                     <label class="block text-[11px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">
@@ -618,11 +656,16 @@
                                     </label>
                                     <button type="button" @click="addComponente()"
                                         class="text-[10px] font-black text-amber-600 dark:text-amber-400 hover:underline uppercase flex items-center gap-1">
-                                        <i class="fa-solid fa-plus-circle"></i> + AGREGAR COMPONENTE
+                                        <i class="fa-solid fa-plus-circle"></i> + AGREGAR
                                     </button>
                                 </div>
 
-                                <template x-for="(comp, idx) in componentes" :key="idx">
+                                <div x-show="componentes.length === 0" x-cloak
+                                    class="p-3 rounded-lg bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 text-center text-[11px] font-bold text-slate-400 uppercase">
+                                    SIN COMPONENTES — HAZ CLIC EN "+ AGREGAR" PARA AÑADIR MASA, JIGOTE O INSUMOS.
+                                </div>
+
+                                <template x-for="(comp, idx) in componentes" :key="comp._uid">
                                     <div class="p-2.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 space-y-2 shadow-sm">
                                         <div class="grid grid-cols-12 gap-2 items-center">
                                             <!-- Tipo: Preparación vs Insumo -->
@@ -638,45 +681,80 @@
                                             <div class="col-span-8">
                                                 <!-- Si es preparación -->
                                                 <template x-if="comp.tipo_componente === 'preparacion'">
-                                                    <select :name="`componentes[${idx}][preparacion_id]`" x-model="comp.preparacion_id" @change="updateCompCost(idx)"
+                                                    <select :name="`componentes[${idx}][preparacion_id]`" x-model="comp.preparacion_id" @change="onElementChange(idx)"
                                                         class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-[11px] font-bold text-slate-900 dark:text-white uppercase">
                                                         <option value="">SELECCIONAR MASA O JIGOTE...</option>
                                                         <template x-for="p in preparacionesList" :key="p.id">
-                                                            <option :value="p.id" x-text="`${p.nombre.toUpperCase()} (COSTO: BS. ${p.costo_unitario.toFixed(3)})`"></option>
+                                                            <option :value="String(p.id)"
+                                                                :selected="String(p.id) === String(comp.preparacion_id)"
+                                                                x-text="`${p.nombre.toUpperCase()} (BS. ${p.costo_unitario.toFixed(3)})`"></option>
                                                         </template>
                                                     </select>
                                                 </template>
 
                                                 <!-- Si es insumo -->
                                                 <template x-if="comp.tipo_componente === 'insumo'">
-                                                    <select :name="`componentes[${idx}][insumo_id]`" x-model="comp.insumo_id" @change="updateCompCost(idx)"
+                                                    <select :name="`componentes[${idx}][insumo_id]`" x-model="comp.insumo_id" @change="onElementChange(idx)"
                                                         class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-[11px] font-bold text-slate-900 dark:text-white uppercase">
                                                         <option value="">SELECCIONAR INSUMO...</option>
                                                         <template x-for="ins in insumosList" :key="ins.id">
-                                                            <option :value="ins.id" x-text="`${ins.nombre.toUpperCase()} (BS. ${ins.ultimo_precio.toFixed(2)}/${ins.unidad_medida})`"></option>
+                                                            <option :value="String(ins.id)"
+                                                                :selected="String(ins.id) === String(comp.insumo_id)"
+                                                                x-text="`${ins.nombre.toUpperCase()} (BS. ${ins.ultimo_precio.toFixed(2)}/${ins.unidad_medida})`"></option>
                                                         </template>
                                                     </select>
                                                 </template>
                                             </div>
                                         </div>
 
-                                        <!-- Cantidad y Costo -->
-                                        <div class="grid grid-cols-12 gap-2 items-center pt-1 border-t border-slate-100 dark:border-slate-800">
-                                            <div class="col-span-6 flex items-center gap-1.5">
-                                                <label class="text-[9px] font-black text-slate-400 uppercase">CANTIDAD:</label>
+                                        <!-- Cantidad, Unidad y Costo -->
+                                        <div class="grid grid-cols-12 gap-1.5 items-center pt-1 border-t border-slate-100 dark:border-slate-800">
+                                            <div class="col-span-4 flex items-center gap-1">
+                                                <label class="text-[9px] font-black text-slate-400 uppercase shrink-0">CANT:</label>
                                                 <input type="number" step="any" min="0.0001" :name="`componentes[${idx}][cantidad_usada]`"
                                                     x-model.number="comp.cantidad_usada" @input="updateCompCost(idx)" placeholder="1"
                                                     @focus="$event.target.select()" @click="$event.target.select()"
                                                     class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-bold text-slate-900 dark:text-white uppercase">
                                             </div>
-                                            <div class="col-span-5 text-right">
-                                                <span class="text-[10px] font-bold text-slate-400 uppercase">SUBTOTAL:</span>
-                                                <span class="text-xs font-black text-amber-600 dark:text-amber-400 uppercase ml-1"
+
+                                            <!-- Selector de Unidad (G/KG, ML/LITRO o fija) -->
+                                            <div class="col-span-3">
+                                                <template x-if="comp.tipo_componente === 'insumo' && (comp.baseUnidad === 'kg' || comp.baseUnidad === 'g')">
+                                                    <select :name="`componentes[${idx}][unidad_ingresada]`" x-model="comp.unidad_ingresada" @change="updateCompCost(idx)"
+                                                        class="w-full bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 rounded px-1 py-1 text-[10px] font-black text-amber-700 dark:text-amber-300 uppercase focus:outline-none">
+                                                        <option value="g" :selected="comp.unidad_ingresada === 'g'">G (GR.)</option>
+                                                        <option value="kg" :selected="comp.unidad_ingresada === 'kg'">KG</option>
+                                                    </select>
+                                                </template>
+                                                <template x-if="comp.tipo_componente === 'insumo' && (comp.baseUnidad === 'litro' || comp.baseUnidad === 'l' || comp.baseUnidad === 'ml')">
+                                                    <select :name="`componentes[${idx}][unidad_ingresada]`" x-model="comp.unidad_ingresada" @change="updateCompCost(idx)"
+                                                        class="w-full bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 rounded px-1 py-1 text-[10px] font-black text-amber-700 dark:text-amber-300 uppercase focus:outline-none">
+                                                        <option value="ml" :selected="comp.unidad_ingresada === 'ml'">ML</option>
+                                                        <option value="litro" :selected="comp.unidad_ingresada === 'litro'">LITRO</option>
+                                                    </select>
+                                                </template>
+                                                <template x-if="comp.tipo_componente === 'insumo' && comp.baseUnidad && !['kg','g','litro','l','ml'].includes(comp.baseUnidad)">
+                                                    <div>
+                                                        <span class="text-[9px] font-black px-1.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 uppercase block text-center truncate"
+                                                            x-text="comp.baseUnidad"></span>
+                                                        <input type="hidden" :name="`componentes[${idx}][unidad_ingresada]`" :value="comp.baseUnidad">
+                                                    </div>
+                                                </template>
+                                                <template x-if="comp.tipo_componente === 'preparacion'">
+                                                    <span class="text-[9px] font-black px-1.5 py-1 rounded bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 uppercase block text-center truncate">
+                                                        PORC./TAPA
+                                                    </span>
+                                                </template>
+                                            </div>
+
+                                            <div class="col-span-4 text-right">
+                                                <span class="text-xs font-black text-amber-600 dark:text-amber-400 uppercase"
                                                     x-text="`BS. ${(comp.subtotal || 0).toFixed(3)}`"></span>
                                             </div>
                                             <div class="col-span-1 text-right">
-                                                <button type="button" @click="removeComponente(idx)" x-show="componentes.length > 1"
-                                                    class="text-slate-400 hover:text-rose-500 text-xs">
+                                                <button type="button" @click="removeComponente(idx)"
+                                                    title="Quitar componente"
+                                                    class="text-slate-400 hover:text-rose-500 text-xs p-1">
                                                     <i class="fa-solid fa-trash-can"></i>
                                                 </button>
                                             </div>
@@ -710,16 +788,23 @@
                                 </div>
                             </div>
 
-                            <button type="submit"
-                                class="w-full py-2.5 px-4 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-sm transition-all flex items-center justify-center gap-2">
-                                <i class="fa-solid fa-save"></i> GUARDAR VARIANTE DE SALTEÑA
-                            </button>
+                            <div class="flex items-center gap-2">
+                                <button type="submit" :disabled="saving"
+                                    class="flex-1 py-2.5 px-4 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-black text-xs uppercase tracking-wider shadow-sm transition-all flex items-center justify-center gap-2">
+                                    <i class="fa-solid" :class="saving ? 'fa-circle-notch fa-spin' : 'fa-save'"></i>
+                                    <span x-text="saving ? 'GUARDANDO...' : (editingId ? 'GUARDAR CAMBIOS' : 'GUARDAR VARIANTE DE SALTEÑA')"></span>
+                                </button>
+                                <button type="button" x-show="editingId" x-cloak @click="cancelarEdicion()"
+                                    class="py-2.5 px-3 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-black text-xs uppercase transition-all">
+                                    CANCELAR
+                                </button>
+                            </div>
                         </form>
                     </div>
                 </div>
 
                 <!-- Lista Variantes Definidas con Semáforo de Rentabilidad (Col 7) -->
-                <div class="lg:col-span-7" x-data="{ expandedVar: null, editingVarId: null }">
+                <div class="lg:col-span-7" x-data="{ expandedVar: null }">
                     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
                         <div class="px-5 py-3 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
                             <h2 class="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
@@ -737,24 +822,29 @@
                                     $estado = $var->estadoMargen();
                                     $desglose = $var->desgloseCostos();
                                 @endphp
-                                <div class="p-4 space-y-3 hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
+                                <div class="p-4 space-y-3 hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-all"
+                                    :class="editingVarianteId === {{ $var->id }} ? 'bg-amber-50/70 dark:bg-amber-950/20 ring-1 ring-inset ring-amber-400/60' : ''">
                                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                         <div>
-                                            <div class="flex items-center gap-2">
+                                            <div class="flex items-center gap-2 flex-wrap">
                                                 <span class="font-black text-slate-900 dark:text-white text-sm uppercase">
                                                     🥟 {{ strtoupper($var->nombre) }}
                                                 </span>
                                                 @if(!$var->activo)
                                                     <span class="text-[9px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold uppercase">INACTIVO</span>
                                                 @endif
+                                                <span x-show="editingVarianteId === {{ $var->id }}" x-cloak
+                                                    class="text-[9px] px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-black uppercase">
+                                                    EDITANDO
+                                                </span>
                                             </div>
                                             <span class="text-xs font-black text-slate-700 dark:text-slate-300 block mt-0.5">
                                                 PRECIO VENTA: <span class="text-amber-600 dark:text-amber-400">BS. {{ number_format($var->precio_venta, 2) }}</span>
                                             </span>
                                         </div>
 
-                                        <!-- Indicadores de Costo y Margen -->
-                                        <div class="flex items-center gap-3">
+                                        <!-- Indicadores de Costo, Margen y Acciones -->
+                                        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
                                             <div class="text-right">
                                                 <span class="text-[9px] font-black text-slate-400 block uppercase">COSTO PRODUCCIÓN</span>
                                                 <span class="text-xs font-black text-rose-600 dark:text-rose-400 uppercase">
@@ -768,6 +858,15 @@
                                                     Bs. {{ number_format($margen, 2) }} ({{ $porcMargen }}%)
                                                 </span>
                                             </div>
+
+                                            <!-- Editar Variante (Nombre, Precio, Insumos/Receta) -->
+                                            <button type="button" @click="$dispatch('editar-variante', {{ $var->id }})"
+                                                :class="editingVarianteId === {{ $var->id }} ? 'bg-amber-500 text-slate-950 shadow-sm' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800'"
+                                                class="px-2.5 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all flex items-center gap-1"
+                                                title="Editar nombre, precio o receta">
+                                                <i class="fa-solid fa-pen-to-square"></i>
+                                                <span>EDITAR</span>
+                                            </button>
 
                                             <button type="button" @click="expandedVar = (expandedVar === {{ $var->id }} ? null : {{ $var->id }})"
                                                 class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-[10px] font-black uppercase transition-all flex items-center gap-1">
@@ -825,6 +924,18 @@
                                                     </thead>
                                                     <tbody class="divide-y divide-slate-200/50 dark:divide-slate-800/50">
                                                         @foreach($desglose as $item)
+                                                            @php
+                                                                $uLower = strtolower($item['unidad'] ?? '');
+                                                                $cantMostrar = $item['cantidad'];
+                                                                $unidadMostrar = strtoupper($item['unidad'] ?? '');
+                                                                if ($uLower === 'kg' && $cantMostrar < 1) {
+                                                                    $cantMostrar = round($cantMostrar * 1000, 2);
+                                                                    $unidadMostrar = 'G';
+                                                                } elseif (in_array($uLower, ['litro', 'l']) && $cantMostrar < 1) {
+                                                                    $cantMostrar = round($cantMostrar * 1000, 2);
+                                                                    $unidadMostrar = 'ML';
+                                                                }
+                                                            @endphp
                                                             <tr>
                                                                 <td class="py-1.5 font-bold text-slate-800 dark:text-slate-200 uppercase">
                                                                     {{ $item['nombre'] }}
@@ -835,7 +946,7 @@
                                                                     </span>
                                                                 </td>
                                                                 <td class="py-1.5 text-right font-medium">
-                                                                    {{ $item['cantidad'] }} {{ strtoupper($item['unidad']) }}
+                                                                    {{ $cantMostrar }} {{ $unidadMostrar }}
                                                                 </td>
                                                                 <td class="py-1.5 text-right font-medium">
                                                                     Bs. {{ number_format($item['precio_unitario'], 2) }}
@@ -964,6 +1075,7 @@
                 insumosList: config.insumos || [],
                 preparacionesList: config.preparaciones || [],
                 variantesList: config.variantes || [],
+                editingVarianteId: null,
             };
         }
 
@@ -1021,51 +1133,173 @@
             };
         }
 
-        function varianteForm() {
+        function varianteForm(urls) {
+            let uidSeq = 1;
+            const nextUid = () => 'vc_' + (uidSeq++);
+
             return {
+                storeUrl: (urls && urls.storeUrl) || '',
+                updateBaseUrl: (urls && urls.updateBaseUrl) || '',
+                editingId: null,
+                nombreOriginal: '',
                 nombre: '',
                 precioVenta: 8.00,
+                saving: false,
+                alertType: '',
+                alertMessage: '',
                 componentes: [
-                    { tipo_componente: 'preparacion', preparacion_id: '', insumo_id: '', cantidad_usada: 1, subtotal: 0 },
-                    { tipo_componente: 'insumo', preparacion_id: '', insumo_id: '', cantidad_usada: 1, subtotal: 0 }
+                    { _uid: nextUid(), tipo_componente: 'preparacion', preparacion_id: '', insumo_id: '', cantidad_usada: 1, baseUnidad: 'porcion', unidad_ingresada: 'porcion', subtotal: 0 },
+                    { _uid: nextUid(), tipo_componente: 'insumo', preparacion_id: '', insumo_id: '', cantidad_usada: 1, baseUnidad: '', unidad_ingresada: '', subtotal: 0 }
                 ],
                 addComponente() {
                     this.componentes.push({
+                        _uid: nextUid(),
                         tipo_componente: 'insumo',
                         preparacion_id: '',
                         insumo_id: '',
                         cantidad_usada: 1,
+                        baseUnidad: '',
+                        unidad_ingresada: '',
                         subtotal: 0
                     });
                 },
                 removeComponente(idx) {
-                    if (this.componentes.length > 1) {
-                        this.componentes.splice(idx, 1);
-                    }
+                    this.componentes.splice(idx, 1);
                 },
                 onTipoChange(idx) {
-                    this.componentes[idx].preparacion_id = '';
-                    this.componentes[idx].insumo_id = '';
-                    this.componentes[idx].subtotal = 0;
+                    const comp = this.componentes[idx];
+                    comp.preparacion_id = '';
+                    comp.insumo_id = '';
+                    comp.baseUnidad = comp.tipo_componente === 'preparacion' ? 'porcion' : '';
+                    comp.unidad_ingresada = comp.tipo_componente === 'preparacion' ? 'porcion' : '';
+                    comp.subtotal = 0;
+                },
+                onElementChange(idx) {
+                    const comp = this.componentes[idx];
+                    if (comp.tipo_componente === 'insumo') {
+                        const ins = this.insumosList.find(i => String(i.id) === String(comp.insumo_id));
+                        if (ins) {
+                            const u = (ins.unidad_medida || 'unidad').toLowerCase();
+                            comp.baseUnidad = u;
+                            comp.unidad_ingresada = (u === 'kg') ? 'g' : ((u === 'litro' || u === 'l') ? 'ml' : u);
+                        } else {
+                            comp.baseUnidad = '';
+                            comp.unidad_ingresada = '';
+                        }
+                    } else {
+                        comp.baseUnidad = 'porcion';
+                        comp.unidad_ingresada = 'porcion';
+                    }
+                    this.updateCompCost(idx);
                 },
                 updateCompCost(idx) {
                     const comp = this.componentes[idx];
+                    if (!comp) return;
                     const cant = parseFloat(comp.cantidad_usada) || 0;
-                    let unitCost = 0;
+                    let subtotal = 0;
 
                     if (comp.tipo_componente === 'preparacion') {
-                        const prep = this.preparacionesList.find(p => p.id == comp.preparacion_id);
+                        const prep = this.preparacionesList.find(p => String(p.id) === String(comp.preparacion_id));
                         if (prep) {
-                            unitCost = parseFloat(prep.costo_unitario) || 0;
+                            subtotal = cant * (parseFloat(prep.costo_unitario) || 0);
                         }
                     } else if (comp.tipo_componente === 'insumo') {
-                        const ins = this.insumosList.find(i => i.id == comp.insumo_id);
+                        const ins = this.insumosList.find(i => String(i.id) === String(comp.insumo_id));
                         if (ins) {
-                            unitCost = parseFloat(ins.ultimo_precio) || 0;
+                            const unitCost = parseFloat(ins.ultimo_precio) || 0;
+                            let cantEnBase = cant;
+                            if (comp.baseUnidad === 'kg' && comp.unidad_ingresada === 'g') {
+                                cantEnBase = cant / 1000;
+                            } else if (comp.baseUnidad === 'g' && comp.unidad_ingresada === 'kg') {
+                                cantEnBase = cant * 1000;
+                            } else if ((comp.baseUnidad === 'litro' || comp.baseUnidad === 'l') && comp.unidad_ingresada === 'ml') {
+                                cantEnBase = cant / 1000;
+                            } else if (comp.baseUnidad === 'ml' && (comp.unidad_ingresada === 'litro' || comp.unidad_ingresada === 'l')) {
+                                cantEnBase = cant * 1000;
+                            }
+                            subtotal = cantEnBase * unitCost;
                         }
                     }
 
-                    comp.subtotal = cant * unitCost;
+                    comp.subtotal = subtotal;
+                },
+                cargarEdicion(varianteId) {
+                    const v = this.variantesList.find(item => String(item.id) === String(varianteId));
+                    if (!v) return;
+
+                    this.editingId = v.id;
+                    this.nombreOriginal = v.nombre;
+                    this.nombre = v.nombre;
+                    this.precioVenta = parseFloat(v.precio_venta) || 0;
+                    this.alertMessage = '';
+                    this.alertType = '';
+
+                    const nuevosComps = (v.componentes || []).map(c => {
+                        const tipo = c.tipo_componente || 'insumo';
+                        const cantBase = parseFloat(c.cantidad_usada) || 0;
+
+                        if (tipo === 'preparacion') {
+                            return {
+                                _uid: nextUid(),
+                                tipo_componente: 'preparacion',
+                                preparacion_id: c.preparacion_id ? String(c.preparacion_id) : '',
+                                insumo_id: '',
+                                cantidad_usada: cantBase || 1,
+                                baseUnidad: 'porcion',
+                                unidad_ingresada: 'porcion',
+                                subtotal: 0
+                            };
+                        }
+
+                        const ins = this.insumosList.find(i => String(i.id) === String(c.insumo_id));
+                        const baseUnidad = ins ? (ins.unidad_medida || 'unidad').toLowerCase() : '';
+                        let unidadIngresada = baseUnidad;
+                        let cantMostrar = cantBase;
+
+                        if (baseUnidad === 'kg' && cantBase > 0 && cantBase < 1) {
+                            unidadIngresada = 'g';
+                            cantMostrar = Math.round(cantBase * 1000 * 100) / 100;
+                        } else if ((baseUnidad === 'litro' || baseUnidad === 'l') && cantBase > 0 && cantBase < 1) {
+                            unidadIngresada = 'ml';
+                            cantMostrar = Math.round(cantBase * 1000 * 100) / 100;
+                        }
+
+                        return {
+                            _uid: nextUid(),
+                            tipo_componente: 'insumo',
+                            preparacion_id: '',
+                            insumo_id: c.insumo_id ? String(c.insumo_id) : '',
+                            cantidad_usada: cantMostrar,
+                            baseUnidad: baseUnidad,
+                            unidad_ingresada: unidadIngresada,
+                            subtotal: 0
+                        };
+                    });
+
+                    this.componentes = nuevosComps;
+                    this.componentes.forEach((_, idx) => this.updateCompCost(idx));
+
+                    window.dispatchEvent(new CustomEvent('variante-editing-changed', { detail: v.id }));
+
+                    this.$nextTick(() => {
+                        const card = document.getElementById('cardFormVariante');
+                        if (card) {
+                            card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+                    });
+                },
+                cancelarEdicion() {
+                    this.editingId = null;
+                    this.nombreOriginal = '';
+                    this.nombre = '';
+                    this.precioVenta = 8.00;
+                    this.alertMessage = '';
+                    this.alertType = '';
+                    this.componentes = [
+                        { _uid: nextUid(), tipo_componente: 'preparacion', preparacion_id: '', insumo_id: '', cantidad_usada: 1, baseUnidad: 'porcion', unidad_ingresada: 'porcion', subtotal: 0 },
+                        { _uid: nextUid(), tipo_componente: 'insumo', preparacion_id: '', insumo_id: '', cantidad_usada: 1, baseUnidad: '', unidad_ingresada: '', subtotal: 0 }
+                    ];
+                    window.dispatchEvent(new CustomEvent('variante-editing-changed', { detail: null }));
                 },
                 calcularCostoTotal() {
                     let total = 0;
@@ -1082,43 +1316,17 @@
                     const pv = parseFloat(this.precioVenta) || 0;
                     if (pv <= 0) return 0;
                     return (this.calcularMargenBruto() / pv) * 100;
-                }
-            };
-        }
+                },
+                submitForm(event) {
+                    const form = event.target;
+                    this.saving = true;
+                    this.alertMessage = '';
+                    this.alertType = '';
 
-        // Depurador interactivo de consola para el registro de variantes
-        (function () {
-            console.log('%c🥟 [FASE 2: COSTEO DINÁMICO] Módulo de Recetas y Costeo Activo', 'background: #f59e0b; color: #020617; font-weight: bold; font-size: 12px; padding: 4px 8px; border-radius: 4px;');
+                    const formData = new FormData(form);
+                    const targetUrl = this.editingId ? `${this.updateBaseUrl}/${this.editingId}` : this.storeUrl;
 
-            const formCrear = document.getElementById('formCrearVariante');
-            const alertBox = document.getElementById('debugVarianteAlertBox');
-
-            function mostrarAlerta(tipo, mensaje) {
-                if (!alertBox) return;
-                alertBox.classList.remove('hidden');
-                if (tipo === 'error') {
-                    alertBox.className = 'p-3 rounded-lg text-xs font-bold uppercase border bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800 space-y-1 mb-3';
-                    alertBox.innerHTML = '<div class="flex items-center gap-2"><i class="fa-solid fa-circle-exclamation text-base"></i> <span>' + mensaje + '</span></div>';
-                } else {
-                    alertBox.className = 'p-3 rounded-lg text-xs font-bold uppercase border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800 flex items-center gap-2 mb-3';
-                    alertBox.innerHTML = '<i class="fa-solid fa-circle-check text-base"></i> <span>' + mensaje + '</span>';
-                }
-            }
-
-            if (formCrear) {
-                formCrear.addEventListener('submit', function (e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-
-                    const submitBtn = formCrear.querySelector('button[type="submit"]');
-                    if (submitBtn) {
-                        submitBtn.disabled = true;
-                        submitBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> GUARDANDO Y CALCULANDO COSTO...';
-                    }
-
-                    const formData = new FormData(formCrear);
-
-                    fetch(formCrear.action, {
+                    fetch(targetUrl, {
                         method: 'POST',
                         body: formData,
                         headers: {
@@ -1133,28 +1341,24 @@
                         } catch (err) {}
 
                         if (response.ok && data && data.success) {
-                            mostrarAlerta('success', data.message || 'Variante de Salteña guardada correctamente.');
-                            setTimeout(function () {
+                            this.alertType = 'success';
+                            this.alertMessage = data.message || 'Variante de Salteña guardada correctamente.';
+                            setTimeout(() => {
                                 window.location.href = '?tab=variantes';
-                            }, 800);
+                            }, 650);
                         } else {
-                            let mensajeError = (data && data.error) ? data.error : 'Error al guardar la variante.';
-                            mostrarAlerta('error', mensajeError);
-                            if (submitBtn) {
-                                submitBtn.disabled = false;
-                                submitBtn.innerHTML = '<i class="fa-solid fa-save"></i> REINTENTAR GUARDAR';
-                            }
+                            this.alertType = 'error';
+                            this.alertMessage = (data && data.error) ? data.error : 'Error al guardar la variante.';
+                            this.saving = false;
                         }
                     })
                     .catch(err => {
-                        mostrarAlerta('error', 'Error de conexión: ' + err.message);
-                        if (submitBtn) {
-                            submitBtn.disabled = false;
-                            submitBtn.innerHTML = '<i class="fa-solid fa-save"></i> REINTENTAR GUARDAR';
-                        }
+                        this.alertType = 'error';
+                        this.alertMessage = 'Error de conexión: ' + err.message;
+                        this.saving = false;
                     });
-                });
-            }
-        })();
+                }
+            };
+        }
     </script>
 @endsection
