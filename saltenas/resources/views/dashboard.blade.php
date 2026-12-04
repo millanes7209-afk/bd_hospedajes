@@ -274,6 +274,63 @@
                 </div>
             </div>
         </div>
+
+        <!-- RESUMEN DE MARGEN BRUTO POR SALTEÑA -->
+        @if(isset($variantesMargen) && $variantesMargen->isNotEmpty())
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
+                <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                    <h2 class="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-scale-balanced text-amber-500"></i> MARGEN BRUTO POR SALTEÑA
+                    </h2>
+                    <a href="{{ route('productos.index', ['tab' => 'variantes']) }}"
+                        class="text-[10px] font-black text-amber-600 dark:text-amber-400 hover:underline uppercase flex items-center gap-1">
+                        EDITAR EN RECETAS <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 text-[10px] font-black uppercase text-slate-500 dark:text-slate-400">
+                                <th class="py-2.5 px-4">SALTEÑA</th>
+                                <th class="py-2.5 px-3 text-right">PRECIO</th>
+                                <th class="py-2.5 px-3 text-right">COSTO</th>
+                                <th class="py-2.5 px-3 text-right">MARGEN BRUTO</th>
+                                <th class="py-2.5 px-4 text-right">%</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                            @foreach($variantesMargen as $v)
+                                @php
+                                    $costoV = $v->costo_produccion;
+                                    $margenV = $v->margenBruto();
+                                    $porcV = $v->margenPorcentaje();
+                                    $estadoV = $v->estadoMargen();
+                                @endphp
+                                <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+                                    <td class="py-2.5 px-4 font-black text-slate-900 dark:text-white uppercase">
+                                        🥟 {{ strtoupper($v->nombre) }}
+                                    </td>
+                                    <td class="py-2.5 px-3 text-right font-black text-amber-600 dark:text-amber-400">
+                                        Bs. {{ number_format($v->precio_venta, 2) }}
+                                    </td>
+                                    <td class="py-2.5 px-3 text-right font-black text-rose-600 dark:text-rose-400">
+                                        Bs. {{ number_format($costoV, 2) }}
+                                    </td>
+                                    <td class="py-2.5 px-3 text-right font-black text-emerald-600 dark:text-emerald-400">
+                                        Bs. {{ number_format($margenV, 2) }}
+                                    </td>
+                                    <td class="py-2.5 px-4 text-right">
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase {{ $estadoV === 'excelente' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : ($estadoV === 'aceptable' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : ($estadoV === 'sin_receta' ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400' : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300')) }}">
+                                            {{ $estadoV === 'sin_receta' ? 'SIN RECETA' : $porcV . '%' }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        @endif
     </div>
 @endsection
 

@@ -87,6 +87,7 @@
     </script>
 
     <div class="space-y-6" x-data="cierreDiarioModal()" @keydown.escape.window="closeModal()">
+        @include('partials.carritos-tabs', ['active' => 'cierres'])
 
         <!-- Header Principal -->
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-xl shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">

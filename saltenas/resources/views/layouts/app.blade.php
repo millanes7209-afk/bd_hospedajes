@@ -102,75 +102,48 @@
                     </a>
                 </div>
 
-                <!-- Desktop Navigation Links (Hidden on Mobile, Visible on md+) -->
-                <div class="hidden md:flex items-center gap-1 sm:gap-1.5 py-2">
+                <!-- Desktop Navigation Links (5 Módulos Principales) -->
+                @php
+                    $cierreBadgeCount = \App\Models\CierreDiario::where('estado', 'pendiente')->where('origen', 'remoto')->count();
+                    $isCajaActive = request()->routeIs('boveda.*') || request()->routeIs('compras.*') || request()->routeIs('insumos.*');
+                    $isCarritosActive = request()->routeIs('carritos.*') || request()->routeIs('despachos.*') || request()->routeIs('cierres.*');
+                    $isRecetasActive = request()->routeIs('productos.*') || request()->routeIs('preparaciones.*') || request()->routeIs('variantes.*') || request()->routeIs('promociones.*');
+                @endphp
+                <div class="hidden md:flex items-center gap-1.5 py-2">
                     <a href="{{ route('dashboard') }}"
-                        class="px-2.5 py-1.5 rounded-lg text-xs font-bold uppercase transition-all flex items-center gap-1.5 {{ request()->routeIs('dashboard') ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-amber-600 dark:hover:text-amber-400' }}">
+                        class="px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-all flex items-center gap-1.5 {{ request()->routeIs('dashboard') ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-amber-600 dark:hover:text-amber-400' }}">
                         <i class="fa-solid fa-chart-pie"></i>
                         <span>Inicio</span>
                     </a>
 
                     <a href="{{ route('boveda.index') }}"
-                        class="px-2.5 py-1.5 rounded-lg text-xs font-bold uppercase transition-all flex items-center gap-1.5 {{ request()->routeIs('boveda.*') ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-amber-600 dark:hover:text-amber-400' }}">
-                        <i class="fa-solid fa-vault text-amber-500 dark:text-amber-400"></i>
-                        <span>Bóveda</span>
+                        class="px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-all flex items-center gap-1.5 {{ $isCajaActive ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-amber-600 dark:hover:text-amber-400' }}">
+                        <i class="fa-solid fa-vault {{ $isCajaActive ? 'text-slate-950' : 'text-amber-500 dark:text-amber-400' }}"></i>
+                        <span>Caja</span>
                     </a>
 
-                    <a href="{{ route('cierres.index') }}"
-                        class="px-2.5 py-1.5 rounded-lg text-xs font-bold uppercase transition-all flex items-center gap-1.5 {{ request()->routeIs('cierres.*') ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-amber-600 dark:hover:text-amber-400' }}">
-                        <i class="fa-solid fa-calendar-check text-emerald-600 dark:text-emerald-400"></i>
-                        <span>Cierre Diario</span>
-                        @php
-                            $cierreBadgeCount = \App\Models\CierreDiario::where('estado', 'pendiente')->where('origen', 'remoto')->count();
-                        @endphp
-                        <span id="nav-cierres-badge" class="{{ $cierreBadgeCount > 0 ? '' : 'hidden' }} ml-1 px-1.5 py-0.5 rounded-full text-[9px] font-black bg-rose-600 text-white animate-pulse">
+                    <a href="{{ route('produccion.index') }}"
+                        class="px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-all flex items-center gap-1.5 {{ request()->routeIs('produccion.*') ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-amber-600 dark:hover:text-amber-400' }}">
+                        <i class="fa-solid fa-kitchen-set {{ request()->routeIs('produccion.*') ? 'text-slate-950' : 'text-rose-500 dark:text-rose-400' }}"></i>
+                        <span>Cocina</span>
+                    </a>
+
+                    <a href="{{ route('carritos.index') }}"
+                        class="px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-all flex items-center gap-1.5 {{ $isCarritosActive ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-amber-600 dark:hover:text-amber-400' }}">
+                        <i class="fa-solid fa-store {{ $isCarritosActive ? 'text-slate-950' : 'text-purple-600 dark:text-purple-400' }}"></i>
+                        <span>Carritos</span>
+                        <span id="nav-cierres-badge" class="{{ $cierreBadgeCount > 0 ? '' : 'hidden' }} ml-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-black bg-rose-600 text-white animate-pulse">
                             {{ $cierreBadgeCount }}
                         </span>
                     </a>
 
-                    <a href="{{ route('compras.index') }}"
-                        class="px-2.5 py-1.5 rounded-lg text-xs font-bold uppercase transition-all flex items-center gap-1.5 {{ request()->routeIs('compras.*') ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-amber-600 dark:hover:text-amber-400' }}">
-                        <i class="fa-solid fa-cart-shopping text-cyan-600 dark:text-cyan-400"></i>
-                        <span>Compras</span>
-                    </a>
-
-                    <a href="{{ route('produccion.index') }}"
-                        class="px-2.5 py-1.5 rounded-lg text-xs font-bold uppercase transition-all flex items-center gap-1.5 {{ request()->routeIs('produccion.*') ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-amber-600 dark:hover:text-amber-400' }}">
-                        <i class="fa-solid fa-kitchen-set text-rose-500 dark:text-rose-400"></i>
-                        <span>Producción</span>
-                    </a>
-
-                    <a href="{{ route('carritos.index') }}"
-                        class="px-2.5 py-1.5 rounded-lg text-xs font-bold uppercase transition-all flex items-center gap-1.5 {{ request()->routeIs('carritos.*') ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-amber-600 dark:hover:text-amber-400' }}">
-                        <i class="fa-solid fa-store text-purple-600 dark:text-purple-400"></i>
-                        <span>Carritos</span>
-                    </a>
-
-                    <a href="{{ route('despachos.index') }}"
-                        class="px-2.5 py-1.5 rounded-lg text-xs font-bold uppercase transition-all flex items-center gap-1.5 {{ request()->routeIs('despachos.*') ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-amber-600 dark:hover:text-amber-400' }}">
-                        <i class="fa-solid fa-truck-fast text-orange-500 dark:text-orange-400"></i>
-                        <span>Despachos</span>
-                    </a>
-
                     <a href="{{ route('productos.index') }}"
-                        class="px-2.5 py-1.5 rounded-lg text-xs font-bold uppercase transition-all flex items-center gap-1.5 {{ request()->routeIs('productos.*') || request()->routeIs('insumos.*') || request()->routeIs('preparaciones.*') || request()->routeIs('variantes.*') ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-amber-600 dark:hover:text-amber-400' }}">
-                        <i class="fa-solid fa-boxes-stacked text-amber-500 dark:text-amber-400"></i>
-                        <span>Productos & Recetas</span>
+                        class="px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-all flex items-center gap-1.5 {{ $isRecetasActive ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-amber-600 dark:hover:text-amber-400' }}">
+                        <i class="fa-solid fa-book-open {{ $isRecetasActive ? 'text-slate-950' : 'text-amber-500 dark:text-amber-400' }}"></i>
+                        <span>Recetas</span>
                     </a>
 
-                    <a href="{{ route('promociones.index') }}"
-                        class="px-2.5 py-1.5 rounded-lg text-xs font-bold uppercase transition-all flex items-center gap-1.5 {{ request()->routeIs('promociones.*') ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-amber-600 dark:hover:text-amber-400' }}">
-                        <i class="fa-solid fa-tags text-indigo-600 dark:text-indigo-400"></i>
-                        <span>Promos</span>
-                    </a>
-
-                    <a href="{{ route('usuarios.index') }}"
-                        class="px-2.5 py-1.5 rounded-lg text-xs font-bold uppercase transition-all flex items-center gap-1.5 {{ request()->routeIs('usuarios.*') ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-amber-600 dark:hover:text-amber-400' }}">
-                        <i class="fa-solid fa-users text-rose-500 dark:text-rose-400"></i>
-                        <span>Usuarios</span>
-                    </a>
-
-                    <!-- User Actions: Notification Bell, Theme Toggle & Logout -->
+                    <!-- User Actions: Notification Bell, Profile/Users, Theme Toggle & Logout -->
                     <div class="ml-2 pl-2 border-l border-slate-200 dark:border-slate-800 flex items-center gap-1">
                         <!-- Campana de Notificaciones de Cierres de Carritos -->
                         <div class="relative" x-data="{ openNotifs: false }">
@@ -212,6 +185,11 @@
                             </div>
                         </div>
 
+                        <a href="{{ route('usuarios.index') }}" title="Usuarios y Mi Contraseña"
+                            class="p-2 rounded-lg transition-all text-xs flex items-center {{ request()->routeIs('usuarios.*') ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-amber-500 hover:bg-slate-100 dark:hover:bg-slate-800' }}">
+                            <i class="fa-solid fa-user-gear text-sm"></i>
+                        </a>
+
                         <button type="button" id="theme-toggle" onclick="toggleTheme()" title="Cambiar Modo Claro/Oscuro"
                             class="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-amber-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all text-xs flex items-center gap-1">
                             <i class="theme-toggle-dark-icon fa-solid fa-moon"></i>
@@ -228,8 +206,13 @@
                     </div>
                 </div>
 
-                <!-- Right Side Actions on Mobile (Theme Toggle + Hamburger) -->
-                <div class="flex items-center gap-2 md:hidden">
+                <!-- Right Side Actions on Mobile (Users Icon + Theme Toggle + Hamburger) -->
+                <div class="flex items-center gap-1.5 md:hidden">
+                    <a href="{{ route('usuarios.index') }}" title="Usuarios y Mi Contraseña"
+                        class="p-2 rounded-lg transition-all text-sm {{ request()->routeIs('usuarios.*') ? 'bg-amber-500 text-slate-950' : 'text-slate-500 dark:text-slate-400 hover:text-amber-500 hover:bg-slate-100 dark:hover:bg-slate-800' }}">
+                        <i class="fa-solid fa-user-gear"></i>
+                    </a>
+
                     <button type="button" onclick="toggleTheme()"
                         title="Cambiar Modo Claro/Oscuro"
                         class="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-amber-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all text-sm">
@@ -239,10 +222,14 @@
 
                     <!-- Dynamic Hamburger Toggle Button -->
                     <button type="button" @click="mobileMenuOpen = !mobileMenuOpen"
-                        class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:text-amber-500 transition-all focus:outline-none flex items-center justify-center border border-slate-200 dark:border-slate-700"
+                        class="relative p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:text-amber-500 transition-all focus:outline-none flex items-center justify-center border border-slate-200 dark:border-slate-700"
                         aria-label="Abrir Menú de Navegación">
                         <i class="fa-solid"
                             :class="mobileMenuOpen ? 'fa-xmark text-lg text-rose-500' : 'fa-bars text-lg text-amber-500'"></i>
+                        @if($cierreBadgeCount > 0)
+                            <span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-600 animate-ping"></span>
+                            <span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-600"></span>
+                        @endif
                     </button>
                 </div>
 
@@ -277,75 +264,38 @@
             <a href="{{ route('dashboard') }}" @click="mobileMenuOpen = false"
                 class="mobile-item-btn px-3.5 py-3 rounded-xl text-xs font-black uppercase transition-all flex items-center justify-between {{ request()->routeIs('dashboard') ? 'is-active bg-amber-500 text-slate-950 shadow-sm' : '' }}">
                 <span class="flex items-center gap-3"><i
-                        class="fa-solid fa-chart-pie text-sm text-amber-600 dark:text-amber-400"></i> Inicio /
-                    Dashboard</span>
+                        class="fa-solid fa-chart-pie text-sm text-amber-600 dark:text-amber-400"></i> Inicio</span>
                 <i class="fa-solid fa-chevron-right text-[10px] opacity-60"></i>
             </a>
 
             <a href="{{ route('boveda.index') }}" @click="mobileMenuOpen = false"
-                class="mobile-item-btn px-3.5 py-3 rounded-xl text-xs font-black uppercase transition-all flex items-center justify-between {{ request()->routeIs('boveda.*') ? 'is-active bg-amber-500 text-slate-950 shadow-sm' : '' }}">
-                <span class="flex items-center gap-3"><i class="fa-solid fa-vault text-amber-500 text-sm"></i> Bóveda
-                    Central</span>
-                <i class="fa-solid fa-chevron-right text-[10px] opacity-60"></i>
-            </a>
-
-            <a href="{{ route('cierres.index') }}" @click="mobileMenuOpen = false"
-                class="mobile-item-btn px-3.5 py-3 rounded-xl text-xs font-black uppercase transition-all flex items-center justify-between {{ request()->routeIs('cierres.*') ? 'is-active bg-amber-500 text-slate-950 shadow-sm' : '' }}">
-                <span class="flex items-center gap-3">
-                    <i class="fa-solid fa-calendar-check text-emerald-600 text-sm"></i> Cierre Diario
-                    <span id="mobile-cierres-badge" class="{{ $cierreBadgeCount > 0 ? '' : 'hidden' }} ml-1 px-2 py-0.5 rounded-full text-[9px] font-black bg-rose-600 text-white">
-                        {{ $cierreBadgeCount }} pendiente(s)
-                    </span>
-                </span>
-                <i class="fa-solid fa-chevron-right text-[10px] opacity-60"></i>
-            </a>
-
-            <a href="{{ route('compras.index') }}" @click="mobileMenuOpen = false"
-                class="mobile-item-btn px-3.5 py-3 rounded-xl text-xs font-black uppercase transition-all flex items-center justify-between {{ request()->routeIs('compras.*') ? 'is-active bg-amber-500 text-slate-950 shadow-sm' : '' }}">
-                <span class="flex items-center gap-3"><i class="fa-solid fa-cart-shopping text-cyan-600 text-sm"></i>
-                    Compras</span>
+                class="mobile-item-btn px-3.5 py-3 rounded-xl text-xs font-black uppercase transition-all flex items-center justify-between {{ $isCajaActive ? 'is-active bg-amber-500 text-slate-950 shadow-sm' : '' }}">
+                <span class="flex items-center gap-3"><i class="fa-solid fa-vault text-amber-500 text-sm"></i> Caja (Bóveda · Compras · Insumos)</span>
                 <i class="fa-solid fa-chevron-right text-[10px] opacity-60"></i>
             </a>
 
             <a href="{{ route('produccion.index') }}" @click="mobileMenuOpen = false"
                 class="mobile-item-btn px-3.5 py-3 rounded-xl text-xs font-black uppercase transition-all flex items-center justify-between {{ request()->routeIs('produccion.*') ? 'is-active bg-amber-500 text-slate-950 shadow-sm' : '' }}">
                 <span class="flex items-center gap-3"><i class="fa-solid fa-kitchen-set text-rose-500 text-sm"></i>
-                    Producción & Cocina</span>
+                    Cocina (Preparar · Armar)</span>
                 <i class="fa-solid fa-chevron-right text-[10px] opacity-60"></i>
             </a>
 
             <a href="{{ route('carritos.index') }}" @click="mobileMenuOpen = false"
-                class="mobile-item-btn px-3.5 py-3 rounded-xl text-xs font-black uppercase transition-all flex items-center justify-between {{ request()->routeIs('carritos.*') ? 'is-active bg-amber-500 text-slate-950 shadow-sm' : '' }}">
-                <span class="flex items-center gap-3"><i class="fa-solid fa-store text-purple-600 text-sm"></i> Carritos
-                    (Puntos de Venta)</span>
-                <i class="fa-solid fa-chevron-right text-[10px] opacity-60"></i>
-            </a>
-
-            <a href="{{ route('despachos.index') }}" @click="mobileMenuOpen = false"
-                class="mobile-item-btn px-3.5 py-3 rounded-xl text-xs font-black uppercase transition-all flex items-center justify-between {{ request()->routeIs('despachos.*') ? 'is-active bg-amber-500 text-slate-950 shadow-sm' : '' }}">
-                <span class="flex items-center gap-3"><i class="fa-solid fa-truck-fast text-orange-500 text-sm"></i>
-                    Despachos Diarios</span>
+                class="mobile-item-btn px-3.5 py-3 rounded-xl text-xs font-black uppercase transition-all flex items-center justify-between {{ $isCarritosActive ? 'is-active bg-amber-500 text-slate-950 shadow-sm' : '' }}">
+                <span class="flex items-center gap-3">
+                    <i class="fa-solid fa-store text-purple-600 text-sm"></i> Carritos (En Vivo · Despachos · Cierres)
+                    <span id="mobile-cierres-badge" class="{{ $cierreBadgeCount > 0 ? '' : 'hidden' }} ml-1 px-2 py-0.5 rounded-full text-[9px] font-black bg-rose-600 text-white">
+                        {{ $cierreBadgeCount }}
+                    </span>
+                </span>
                 <i class="fa-solid fa-chevron-right text-[10px] opacity-60"></i>
             </a>
 
             <a href="{{ route('productos.index') }}" @click="mobileMenuOpen = false"
-                class="mobile-item-btn px-3.5 py-3 rounded-xl text-xs font-black uppercase transition-all flex items-center justify-between {{ request()->routeIs('productos.*') || request()->routeIs('insumos.*') || request()->routeIs('preparaciones.*') || request()->routeIs('variantes.*') ? 'is-active bg-amber-500 text-slate-950 shadow-sm' : '' }}">
-                <span class="flex items-center gap-3"><i class="fa-solid fa-boxes-stacked text-amber-500 text-sm"></i>
-                    Productos & Recetas</span>
-                <i class="fa-solid fa-chevron-right text-[10px] opacity-60"></i>
-            </a>
-
-            <a href="{{ route('promociones.index') }}" @click="mobileMenuOpen = false"
-                class="mobile-item-btn px-3.5 py-3 rounded-xl text-xs font-black uppercase transition-all flex items-center justify-between {{ request()->routeIs('promociones.*') ? 'is-active bg-amber-500 text-slate-950 shadow-sm' : '' }}">
-                <span class="flex items-center gap-3"><i class="fa-solid fa-tags text-indigo-600 text-sm"></i>
-                    Promociones</span>
-                <i class="fa-solid fa-chevron-right text-[10px] opacity-60"></i>
-            </a>
-
-            <a href="{{ route('usuarios.index') }}" @click="mobileMenuOpen = false"
-                class="mobile-item-btn px-3.5 py-3 rounded-xl text-xs font-black uppercase transition-all flex items-center justify-between {{ request()->routeIs('usuarios.*') ? 'is-active bg-amber-500 text-slate-950 shadow-sm' : '' }}">
-                <span class="flex items-center gap-3"><i class="fa-solid fa-users text-rose-500 text-sm"></i>
-                    Usuarios</span>
+                class="mobile-item-btn px-3.5 py-3 rounded-xl text-xs font-black uppercase transition-all flex items-center justify-between {{ $isRecetasActive ? 'is-active bg-amber-500 text-slate-950 shadow-sm' : '' }}">
+                <span class="flex items-center gap-3"><i class="fa-solid fa-book-open text-amber-500 text-sm"></i>
+                    Recetas (Masas · Salteñas · Promos)</span>
                 <i class="fa-solid fa-chevron-right text-[10px] opacity-60"></i>
             </a>
 

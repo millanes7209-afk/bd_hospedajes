@@ -195,6 +195,42 @@ class SchemaSyncService
         }
 
         try {
+            if (!Schema::hasTable('variante_precios_historial')) {
+                Schema::create('variante_precios_historial', function (Blueprint $table) {
+                    $table->id();
+                    $table->foreignId('variante_id')->constrained('variantes_saltena')->onDelete('cascade');
+                    $table->decimal('precio_anterior', 10, 2)->nullable();
+                    $table->decimal('precio_nuevo', 10, 2)->default(0);
+                    $table->unsignedBigInteger('user_id')->nullable();
+                    $table->string('motivo', 255)->nullable();
+                    $table->timestamps();
+                });
+            }
+
+            if (Schema::hasTable('variantes_saltena') && Schema::hasTable('variante_precios_historial')) {
+                $sinHistorial = DB::table('variantes_saltena')
+                    ->leftJoin('variante_precios_historial', 'variantes_saltena.id', '=', 'variante_precios_historial.variante_id')
+                    ->whereNull('variante_precios_historial.id')
+                    ->select('variantes_saltena.id', 'variantes_saltena.precio_venta', 'variantes_saltena.created_at')
+                    ->get();
+
+                foreach ($sinHistorial as $v) {
+                    DB::table('variante_precios_historial')->insert([
+                        'variante_id' => $v->id,
+                        'precio_anterior' => null,
+                        'precio_nuevo' => $v->precio_venta,
+                        'user_id' => null,
+                        'motivo' => 'Precio base registrado',
+                        'created_at' => $v->created_at ?? now(),
+                        'updated_at' => $v->created_at ?? now(),
+                    ]);
+                }
+            }
+        } catch (\Throwable $e) {
+            // Ignorar
+        }
+
+        try {
             if (!Schema::hasTable('sessions')) {
                 Schema::create('sessions', function (Blueprint $table) {
                     $table->string('id')->primary();

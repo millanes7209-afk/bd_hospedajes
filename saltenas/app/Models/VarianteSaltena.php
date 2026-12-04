@@ -39,6 +39,13 @@ class VarianteSaltena extends Model
         return $this->hasMany(Promocion::class, 'variante_id');
     }
 
+    public function preciosHistorial()
+    {
+        return $this->hasMany(VariantePrecioHistorial::class, 'variante_id')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
+    }
+
     /**
      * Costo unitario dinámico total de producir 1 salteña de esta variante
      * Suma los insumos directos y las preparaciones (ej. masa) con el último precio de compra.

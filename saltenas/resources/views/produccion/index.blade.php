@@ -86,25 +86,25 @@
             </div>
         </div>
 
-        <!-- Navegación por Pestañas -->
-        <div class="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3 overflow-x-auto">
+        <!-- Navegación por Pestañas (3 pestañas fijas para móvil) -->
+        <div class="grid grid-cols-3 gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
             <button type="button" @click="activeTab = 'tandas'; history.replaceState(null, '', '?tab=tandas')"
                 :class="activeTab === 'tandas' ? 'bg-rose-600 text-white font-black shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800 font-bold'"
-                class="px-4 py-2 rounded-lg text-xs uppercase tracking-wider transition-all flex items-center gap-2 whitespace-nowrap">
+                class="px-2 sm:px-4 py-2.5 rounded-xl text-[11px] sm:text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 text-center">
                 <i class="fa-solid fa-bowl-rice"></i>
                 <span>1. PREPARAR</span>
             </button>
 
             <button type="button" @click="activeTab = 'armado'; history.replaceState(null, '', '?tab=armado')"
                 :class="activeTab === 'armado' ? 'bg-amber-500 text-slate-950 font-black shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800 font-bold'"
-                class="px-4 py-2 rounded-lg text-xs uppercase tracking-wider transition-all flex items-center gap-2 whitespace-nowrap">
+                class="px-2 sm:px-4 py-2.5 rounded-xl text-[11px] sm:text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 text-center">
                 <i class="fa-solid fa-cookie"></i>
                 <span>2. ARMAR</span>
             </button>
 
             <button type="button" @click="activeTab = 'historial'; history.replaceState(null, '', '?tab=historial')"
                 :class="activeTab === 'historial' ? 'bg-slate-800 text-white font-black shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800 font-bold'"
-                class="px-4 py-2 rounded-lg text-xs uppercase tracking-wider transition-all flex items-center gap-2 whitespace-nowrap">
+                class="px-2 sm:px-4 py-2.5 rounded-xl text-[11px] sm:text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 text-center">
                 <i class="fa-solid fa-clock-rotate-left"></i>
                 <span>HISTORIAL</span>
             </button>

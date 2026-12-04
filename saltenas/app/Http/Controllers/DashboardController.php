@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Carrito;
 use App\Models\CierreDiario;
 use App\Models\Compra;
+use App\Models\VarianteSaltena;
 use App\Services\BovedaService;
 use App\Services\ProyeccionVentasService;
 use App\Services\SchemaSyncService;
@@ -54,6 +55,14 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
+        $variantesMargen = VarianteSaltena::with([
+            'recetas.insumo.preciosHistorial',
+            'recetas.preparacion.receta.insumo.preciosHistorial',
+        ])
+        ->where('activo', true)
+        ->orderBy('nombre')
+        ->get();
+
         return view('dashboard', compact(
             'saldoBoveda',
             'totalCarritos',
@@ -61,7 +70,8 @@ class DashboardController extends Controller
             'totalUltimasCompras',
             'ultimosCierres',
             'cierresInconsistentesList',
-            'proyeccion'
+            'proyeccion',
+            'variantesMargen'
         ));
     }
 }

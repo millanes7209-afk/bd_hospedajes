@@ -4,6 +4,7 @@
 
 @section('content')
     <div class="space-y-6">
+        @include('partials.carritos-tabs', ['active' => 'vivo'])
 
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>

@@ -4,6 +4,7 @@
 
 @section('content')
     <div class="space-y-6" x-data="compraForm()">
+        @include('partials.caja-tabs', ['active' => 'compras'])
 
         <!-- Header Principal: Solo COMPRAS -->
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-xl shadow-sm">

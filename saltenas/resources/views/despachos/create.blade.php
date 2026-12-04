@@ -3,7 +3,10 @@
 @section('title', 'Nuevo Despacho — Salteñas')
 
 @section('content')
-    <div class="max-w-2xl mx-auto space-y-6">
+    <div class="space-y-6">
+        @include('partials.carritos-tabs', ['active' => 'despachos'])
+
+        <div class="max-w-2xl mx-auto space-y-6">
 
         {{-- Header --}}
         <div class="flex items-center gap-3">
@@ -182,7 +185,7 @@
                 </button>
             </div>
         </form>
-
+        </div>
     </div>
 
     {{-- Script reactivo para calcular en tiempo real el total acumulado de salteñas --}}

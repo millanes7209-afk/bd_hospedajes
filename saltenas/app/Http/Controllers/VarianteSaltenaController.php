@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Insumo;
 use App\Models\Preparacion;
+use App\Models\VariantePrecioHistorial;
 use App\Models\VarianteReceta;
 use App\Models\VarianteSaltena;
 use App\Services\SchemaSyncService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class VarianteSaltenaController extends Controller
@@ -58,6 +60,14 @@ class VarianteSaltenaController extends Controller
                     'nombre' => trim($request->nombre),
                     'precio_venta' => (float)$request->precio_venta,
                     'activo' => true,
+                ]);
+
+                VariantePrecioHistorial::create([
+                    'variante_id' => $createdVar->id,
+                    'precio_anterior' => null,
+                    'precio_nuevo' => (float)$request->precio_venta,
+                    'user_id' => Auth::id(),
+                    'motivo' => 'Precio inicial',
                 ]);
 
                 if ($request->has('componentes') && is_array($request->componentes)) {
@@ -129,12 +139,24 @@ class VarianteSaltenaController extends Controller
             ]);
 
             $var = VarianteSaltena::findOrFail($id);
+            $precioAnterior = round((float)$var->precio_venta, 2);
+            $precioNuevo = round((float)$request->precio_venta, 2);
 
-            DB::transaction(function () use ($request, $var) {
+            DB::transaction(function () use ($request, $var, $precioAnterior, $precioNuevo) {
                 $var->update([
                     'nombre' => trim($request->nombre),
-                    'precio_venta' => (float)$request->precio_venta,
+                    'precio_venta' => $precioNuevo,
                 ]);
+
+                if ($precioAnterior !== $precioNuevo) {
+                    VariantePrecioHistorial::create([
+                        'variante_id' => $var->id,
+                        'precio_anterior' => $precioAnterior,
+                        'precio_nuevo' => $precioNuevo,
+                        'user_id' => Auth::id(),
+                        'motivo' => trim((string)$request->input('motivo_precio', '')) ?: null,
+                    ]);
+                }
 
                 if ($request->has('componentes') || $request->boolean('sync_componentes')) {
                     VarianteReceta::where('variante_id', $var->id)->delete();

@@ -6,6 +6,7 @@ use App\Models\Insumo;
 use App\Services\SchemaSyncService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class InsumoController extends Controller
 {
@@ -47,7 +48,7 @@ class InsumoController extends Controller
         // Evitar duplicados por nombre
         $existente = Insumo::whereRaw('LOWER(nombre) = ?', [mb_strtolower($nombre)])->first();
         if ($existente) {
-            return redirect()->route('productos.index', ['tab' => 'insumos'])
+            return redirect()->route('insumos.index')
                 ->with('warning', 'El insumo "' . strtoupper($nombre) . '" ya existe en el catálogo.');
         }
 
@@ -58,7 +59,7 @@ class InsumoController extends Controller
             'stock_minimo' => $request->stock_minimo ? (float)$request->stock_minimo : 0,
         ]);
 
-        return redirect()->route('productos.index', ['tab' => 'insumos'])
+        return redirect()->route('insumos.index')
             ->with('success', 'Insumo "' . strtoupper($nombre) . '" creado correctamente.');
     }
 
@@ -89,7 +90,7 @@ class InsumoController extends Controller
             ->first();
 
         if ($duplicado) {
-            return redirect()->route('productos.index', ['tab' => 'insumos'])
+            return redirect()->route('insumos.index')
                 ->with('error', 'Ya existe otro insumo con el nombre "' . strtoupper($nombre) . '".');
         }
 
@@ -100,7 +101,7 @@ class InsumoController extends Controller
             'stock_minimo' => $request->has('stock_minimo') && $request->stock_minimo !== '' ? (float)$request->stock_minimo : $insumo->stock_minimo,
         ]);
 
-        return redirect()->route('productos.index', ['tab' => 'insumos'])
+        return redirect()->route('insumos.index')
             ->with('success', 'Insumo "' . strtoupper($insumo->nombre) . '" actualizado correctamente.');
     }
 
@@ -110,19 +111,24 @@ class InsumoController extends Controller
 
         $insumo = Insumo::findOrFail($id);
 
-        $enRecetasVar = DB::table('variante_receta')->where('insumo_id', $insumo->id)->count();
-        $enRecetasPrep = DB::table('preparacion_receta')->where('insumo_id', $insumo->id)->count();
-        $enCompras = DB::table('compra_detalles')->where('insumo_id', $insumo->id)->count();
+        $enRecetasVar = Schema::hasTable('variante_receta') ? DB::table('variante_receta')->where('insumo_id', $insumo->id)->count() : 0;
+        $enRecetasPrep = Schema::hasTable('preparacion_receta') ? DB::table('preparacion_receta')->where('insumo_id', $insumo->id)->count() : 0;
+        $enCompras = 0;
+        if (Schema::hasTable('compra_detalle')) {
+            $enCompras = DB::table('compra_detalle')->where('insumo_id', $insumo->id)->count();
+        } elseif (Schema::hasTable('compra_detalles')) {
+            $enCompras = DB::table('compra_detalles')->where('insumo_id', $insumo->id)->count();
+        }
 
         if ($enRecetasVar > 0 || $enRecetasPrep > 0 || $enCompras > 0) {
-            return redirect()->route('productos.index', ['tab' => 'insumos'])
+            return redirect()->route('insumos.index')
                 ->with('error', 'No se puede eliminar "' . strtoupper($insumo->nombre) . '" porque está en uso (' . ($enRecetasVar + $enRecetasPrep) . ' recetas y ' . $enCompras . ' compras asociadas). Puedes editar su nombre o stock en vez de borrarlo.');
         }
 
         $nombre = $insumo->nombre;
         $insumo->delete();
 
-        return redirect()->route('productos.index', ['tab' => 'insumos'])
+        return redirect()->route('insumos.index')
             ->with('success', 'Insumo "' . strtoupper($nombre) . '" eliminado correctamente.');
     }
 }

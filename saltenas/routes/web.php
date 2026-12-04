@@ -42,10 +42,8 @@ Route::middleware(['auth'])->group(function () {
     // Catálogo Unificado: Productos & Recetas (Variantes, Preparaciones, Insumos)
     Route::get('/productos', [\App\Http\Controllers\ProductoController::class, 'index'])->name('productos.index');
 
-    // Insumos (CRUD Completo)
-    Route::get('/insumos', function () {
-        return redirect()->route('productos.index', ['tab' => 'insumos']);
-    })->name('insumos.index');
+    // Insumos (CRUD Completo — Pestaña dentro de CAJA)
+    Route::get('/insumos', [InsumoController::class, 'index'])->name('insumos.index');
     Route::post('/insumos', [InsumoController::class, 'store'])->name('insumos.store');
     Route::put('/insumos/{id}', [InsumoController::class, 'update'])->name('insumos.update');
     Route::delete('/insumos/{id}', [InsumoController::class, 'destroy'])->name('insumos.destroy');
@@ -73,9 +71,14 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/produccion/armado', [ProduccionController::class, 'storeArmado'])->name('produccion.armado.store');
     Route::post('/produccion/ajuste/{id}', [ProduccionController::class, 'ajustarStock'])->name('produccion.ajuste');
 
-    // Promociones Explícitas (Combos 3x10Bs)
-    Route::get('/promociones', [PromocionController::class, 'index'])->name('promociones.index');
+    // Promociones Explícitas (Combos 3x10Bs — Pestaña dentro de RECETAS)
+    Route::get('/promociones', function () {
+        return redirect()->route('productos.index', ['tab' => 'promos']);
+    })->name('promociones.index');
     Route::post('/promociones', [PromocionController::class, 'store'])->name('promociones.store');
+    Route::put('/promociones/{id}', [PromocionController::class, 'update'])->name('promociones.update');
+    Route::delete('/promociones/{id}', [PromocionController::class, 'destroy'])->name('promociones.destroy');
+    Route::post('/promociones/{id}/toggle', [PromocionController::class, 'toggle'])->name('promociones.toggle');
 
     // Cierres Diarios & Validación de Inconsistencias
     Route::get('/cierres', [CierreDiarioController::class, 'index'])->name('cierres.index');

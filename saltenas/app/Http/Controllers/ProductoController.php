@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Insumo;
 use App\Models\Preparacion;
+use App\Models\Promocion;
 use App\Models\VarianteSaltena;
 use App\Services\SchemaSyncService;
 use Illuminate\Http\Request;
@@ -14,10 +15,21 @@ class ProductoController extends Controller
     {
         SchemaSyncService::ensureUpdatedColumns();
 
-        $tab = $request->get('tab', old('tab', 'insumos'));
-        if (!in_array($tab, ['insumos', 'preparaciones', 'variantes', 'costeo'])) {
-            $tab = 'insumos';
+        $requestedTab = $request->get('tab', old('tab', 'variantes'));
+
+        // Compatibilidad hacia atrás: Insumos ahora vive en CAJA -> INSUMOS
+        if ($requestedTab === 'insumos') {
+            return redirect()->route('insumos.index');
         }
+
+        // Compatibilidad hacia atrás: Rentabilidad ahora vive en INICIO (resumen) y en cada salteña
+        if ($requestedTab === 'costeo') {
+            $requestedTab = 'variantes';
+        }
+
+        $tab = in_array($requestedTab, ['preparaciones', 'variantes', 'promos'])
+            ? $requestedTab
+            : 'variantes';
 
         $insumos = Insumo::with([
             'preciosHistorial' => function ($q) {
@@ -35,17 +47,13 @@ class ProductoController extends Controller
         $variantes = VarianteSaltena::with([
             'recetas.insumo.preciosHistorial',
             'recetas.preparacion.receta.insumo.preciosHistorial',
-            'promociones'
+            'promociones',
+            'preciosHistorial.usuario',
         ])->orderBy('nombre')->get();
 
-        // Métricas de Costeo Dinámico (Fase 2)
-        $variantesConCosto = $variantes->filter(fn($v) => $v->costo_produccion > 0);
-        $costoPromedio = $variantesConCosto->isNotEmpty() ? $variantesConCosto->avg('costo_produccion') : 0;
-        $margenPromedio = $variantesConCosto->isNotEmpty() ? $variantesConCosto->avg(fn($v) => $v->margenPorcentaje()) : 0;
-        $varianteMasRentable = $variantesConCosto->sortByDesc(fn($v) => $v->margenPorcentaje())->first();
-        $insumosConPrecio = $insumos->filter(fn($i) => $i->ultimo_precio > 0)->count();
+        $promociones = Promocion::with('variante')->orderBy('nombre')->get();
 
-        // Datos JSON para reactividad instantánea con Alpine.js
+        // Datos JSON para reactividad instantánea en modales CRUD (Alpine.js)
         $insumosJson = $insumos->map(fn($i) => [
             'id' => $i->id,
             'nombre' => $i->nombre,
@@ -56,6 +64,7 @@ class ProductoController extends Controller
         $preparacionesJson = $preparaciones->map(fn($p) => [
             'id' => $p->id,
             'nombre' => $p->nombre,
+            'tipo_preparacion' => strtolower($p->tipo_preparacion ?? 'masa'),
             'rinde_cantidad' => (float)$p->rinde_cantidad,
             'costo_unitario' => (float)$p->costoEnFecha(),
             'costo_total_lote' => (float)$p->costoTotalLote(),
@@ -82,18 +91,25 @@ class ProductoController extends Controller
             ]),
         ])->values();
 
+        $promocionesJson = $promociones->map(fn($pr) => [
+            'id' => $pr->id,
+            'variante_id' => $pr->variante_id,
+            'nombre' => $pr->nombre,
+            'unidades_por_paquete' => (int)$pr->unidades_por_paquete,
+            'precio_paquete' => (float)$pr->precio_paquete,
+            'activo' => (bool)$pr->activo,
+        ])->values();
+
         return view('productos.index', compact(
             'insumos',
             'preparaciones',
             'variantes',
+            'promociones',
             'tab',
-            'costoPromedio',
-            'margenPromedio',
-            'varianteMasRentable',
-            'insumosConPrecio',
             'insumosJson',
             'preparacionesJson',
-            'variantesJson'
+            'variantesJson',
+            'promocionesJson'
         ));
     }
 }
