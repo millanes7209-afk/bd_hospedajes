@@ -44,7 +44,7 @@
                     {{ number_format($margenPromedio, 1) }}%
                 </span>
                 <span class="text-[10px] font-bold text-slate-400 block mt-1 uppercase">
-                    GANANCIA SOBRE P. VENTA
+                    GANANCIA BRUTA SOBRE PRECIO
                 </span>
             </div>
 
@@ -640,7 +640,7 @@
                                 </div>
                                 <div>
                                     <label class="block text-[11px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">
-                                        PRECIO VENTA (BS.) <span class="text-amber-500">*</span>
+                                        PRECIO (BS.) <span class="text-amber-500">*</span>
                                     </label>
                                     <input type="number" step="any" min="0.5" name="precio_venta" x-model.number="precioVenta" required placeholder="EJ. 8.00"
                                         @focus="$event.target.select()" @click="$event.target.select()"
@@ -766,11 +766,11 @@
                             <!-- Tarjeta de Rentabilidad en Vivo de la Salteña -->
                             <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
                                 <div class="flex justify-between items-center text-xs">
-                                    <span class="text-[10px] font-bold text-slate-500 uppercase">PRECIO VENTA AL PÚBLICO:</span>
+                                    <span class="text-[10px] font-bold text-slate-500 uppercase">PRECIO:</span>
                                     <span class="font-black text-slate-900 dark:text-white" x-text="`BS. ${(precioVenta || 0).toFixed(2)}`"></span>
                                 </div>
                                 <div class="flex justify-between items-center text-xs">
-                                    <span class="text-[10px] font-bold text-rose-500 uppercase">COSTO ESTIMADO PRODUCCIÓN:</span>
+                                    <span class="text-[10px] font-bold text-rose-500 uppercase">COSTO ESTIMADO:</span>
                                     <span class="font-black text-rose-600 dark:text-rose-400" x-text="`BS. ${calcularCostoTotal().toFixed(2)}`"></span>
                                 </div>
                                 <div class="pt-2 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center">
@@ -839,21 +839,21 @@
                                                 </span>
                                             </div>
                                             <span class="text-xs font-black text-slate-700 dark:text-slate-300 block mt-0.5">
-                                                PRECIO VENTA: <span class="text-amber-600 dark:text-amber-400">BS. {{ number_format($var->precio_venta, 2) }}</span>
+                                                PRECIO: <span class="text-amber-600 dark:text-amber-400">BS. {{ number_format($var->precio_venta, 2) }}</span>
                                             </span>
                                         </div>
 
                                         <!-- Indicadores de Costo, Margen y Acciones -->
                                         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
                                             <div class="text-right">
-                                                <span class="text-[9px] font-black text-slate-400 block uppercase">COSTO PRODUCCIÓN</span>
+                                                <span class="text-[9px] font-black text-slate-400 block uppercase">COSTO</span>
                                                 <span class="text-xs font-black text-rose-600 dark:text-rose-400 uppercase">
                                                     BS. {{ number_format($costoProd, 2) }}
                                                 </span>
                                             </div>
 
                                             <div class="text-right">
-                                                <span class="text-[9px] font-black text-slate-400 block uppercase">MARGEN NETO</span>
+                                                <span class="text-[9px] font-black text-slate-400 block uppercase">MARGEN BRUTO</span>
                                                 <span class="text-xs font-black px-2 py-0.5 rounded uppercase inline-block {{ $estado === 'excelente' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : ($estado === 'aceptable' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : ($estado === 'sin_receta' ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300')) }}">
                                                     Bs. {{ number_format($margen, 2) }} ({{ $porcMargen }}%)
                                                 </span>
@@ -871,7 +871,7 @@
                                             <button type="button" @click="expandedVar = (expandedVar === {{ $var->id }} ? null : {{ $var->id }})"
                                                 class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-[10px] font-black uppercase transition-all flex items-center gap-1">
                                                 <i class="fa-solid" :class="expandedVar === {{ $var->id }} ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
-                                                <span>COSTOS</span>
+                                                <span>INSUMOS</span>
                                             </button>
 
                                             <!-- Toggle Activo / Inactivo -->
@@ -987,7 +987,7 @@
                             <i class="fa-solid fa-scale-balanced text-amber-500"></i> MATRIZ GENERAL DE RENTABILIDAD
                         </h2>
                         <p class="text-xs text-slate-400 uppercase mt-0.5">
-                            ANÁLISIS COMPARATIVO DE PRECIO DE VENTA VS COSTO DE PRODUCCIÓN
+                            COMPARATIVA DE PRECIO VS COSTO DIRECTO (MARGEN BRUTO)
                         </p>
                     </div>
                 </div>
@@ -996,12 +996,12 @@
                     <table class="w-full text-left text-xs">
                         <thead>
                             <tr class="bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 text-[10px] font-black uppercase text-slate-500 dark:text-slate-400">
-                                <th class="py-3 px-4">VARIANTE DE SALTEÑA</th>
-                                <th class="py-3 px-3 text-right">PRECIO VENTA</th>
-                                <th class="py-3 px-3 text-right">COSTO PRODUCCIÓN</th>
-                                <th class="py-3 px-3 text-right">GANANCIA NETA</th>
+                                <th class="py-3 px-4">SALTEÑA</th>
+                                <th class="py-3 px-3 text-right">PRECIO</th>
+                                <th class="py-3 px-3 text-right">COSTO</th>
+                                <th class="py-3 px-3 text-right">MARGEN BRUTO</th>
                                 <th class="py-3 px-3 text-right">% MARGEN</th>
-                                <th class="py-3 px-4 text-center">SEMÁFORO / ESTADO</th>
+                                <th class="py-3 px-4 text-center">ESTADO</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
