@@ -65,10 +65,12 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/variantes/{id}', [VarianteSaltenaController::class, 'destroy'])->name('variantes.destroy');
     Route::post('/variantes/{id}/toggle', [VarianteSaltenaController::class, 'toggle'])->name('variantes.toggle');
 
-    // Producción Central: Preparaciones & Armado en 2 Tiempos (Fase 3)
+    // Producción Central: Preparaciones & Armado en 2 Tiempos (COCINA)
     Route::get('/produccion', [ProduccionController::class, 'index'])->name('produccion.index');
     Route::post('/produccion/tanda', [ProduccionController::class, 'storeTanda'])->name('produccion.tanda.store');
+    Route::delete('/produccion/tanda/{id}', [ProduccionController::class, 'destroyTanda'])->name('produccion.tanda.destroy');
     Route::post('/produccion/armado', [ProduccionController::class, 'storeArmado'])->name('produccion.armado.store');
+    Route::delete('/produccion/armado/{id}', [ProduccionController::class, 'destroyArmado'])->name('produccion.armado.destroy');
     Route::post('/produccion/ajuste/{id}', [ProduccionController::class, 'ajustarStock'])->name('produccion.ajuste');
 
     // Promociones Explícitas (Combos 3x10Bs — Pestaña dentro de RECETAS)

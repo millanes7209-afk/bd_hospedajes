@@ -90,7 +90,7 @@ class SchemaSyncService
                 $table->string('tipo_preparacion', 30)->default('masa');
             });
             try {
-                DB::statement("UPDATE preparaciones SET tipo_preparacion = 'jigote' WHERE tipo_preparacion IS NULL OR tipo_preparacion = '' OR (tipo_preparacion = 'masa' AND (LOWER(nombre) LIKE '%queso%' OR LOWER(nombre) LIKE '%jamon%' OR LOWER(nombre) LIKE '%jigote%' OR LOWER(nombre) LIKE '%relleno%' OR LOWER(nombre) LIKE '%carne%' OR LOWER(nombre) LIKE '%pollo%'))");
+                DB::statement("UPDATE preparaciones SET tipo_preparacion = 'masa' WHERE tipo_preparacion IS NULL OR tipo_preparacion = ''");
             } catch (\Throwable $e) {}
         }
 
@@ -146,8 +146,17 @@ class SchemaSyncService
                     $table->foreignId('jigote_preparacion_id')->nullable()->constrained('preparaciones')->onDelete('set null');
                     $table->decimal('jigote_porciones_usadas', 10, 2)->default(0);
                     $table->decimal('costo_total_armado', 10, 2)->default(0);
+                    $table->decimal('merma_tapas', 10, 2)->default(0);
+                    $table->longText('insumos_descontados_json')->nullable();
                     $table->text('observaciones')->nullable();
                     $table->timestamps();
+                });
+            } else {
+                self::addColumnSafe('produccion_armados', 'merma_tapas', function (Blueprint $table) {
+                    $table->decimal('merma_tapas', 10, 2)->default(0);
+                });
+                self::addColumnSafe('produccion_armados', 'insumos_descontados_json', function (Blueprint $table) {
+                    $table->longText('insumos_descontados_json')->nullable();
                 });
             }
         } catch (\Throwable $e) {}

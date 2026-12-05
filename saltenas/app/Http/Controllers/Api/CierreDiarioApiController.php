@@ -7,7 +7,6 @@ use App\Models\CierreDiario;
 use App\Models\Carrito;
 use App\Services\CierreValidationService;
 use App\Services\SchemaSyncService;
-use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -55,12 +54,6 @@ class CierreDiarioApiController extends Controller
         }
 
         $data = $validator->validated();
-
-        // Protección contra desfase horario UTC (+4h) desde carritos remotos después de las 20:00 hora Bolivia
-        $hoyBolivia = Carbon::now('America/La_Paz')->format('Y-m-d');
-        if ($data['fecha'] > $hoyBolivia) {
-            $data['fecha'] = $hoyBolivia;
-        }
 
         // Protección contra doble envío accidental (ej. reintento de red), sin bloquear un segundo turno en el mismo día
         $cierreReciente = CierreDiario::where('carrito_id', $data['carrito_id'])

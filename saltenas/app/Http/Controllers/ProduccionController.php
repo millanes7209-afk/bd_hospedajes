@@ -23,35 +23,37 @@ class ProduccionController extends Controller
             $tab = 'tandas';
         }
 
-        // Preparaciones organizadas por tipo
-        $preparaciones = Preparacion::with(['receta.insumo.preciosHistorial'])->orderBy('nombre')->get();
-        $masas = $preparaciones->filter(fn($p) => strtolower($p->tipo_preparacion) === 'masa' || str_contains(strtolower($p->nombre), 'masa') || str_contains(strtolower($p->nombre), 'tapa'));
-        $jigotes = $preparaciones->filter(fn($p) => strtolower($p->tipo_preparacion) === 'jigote' || str_contains(strtolower($p->nombre), 'jigote') || str_contains(strtolower($p->nombre), 'relleno'));
+        // Preparaciones separadas estrictamente por tipo_preparacion (stock disponible primero)
+        $preparaciones = Preparacion::with(['receta.insumo.preciosHistorial'])
+            ->orderByRaw('CASE WHEN stock_actual > 0 THEN 0 ELSE 1 END')
+            ->orderBy('nombre')
+            ->get();
 
-        if ($masas->isEmpty()) {
-            $masas = $preparaciones;
-        }
-        if ($jigotes->isEmpty()) {
-            $jigotes = $preparaciones;
-        }
+        $masas = $preparaciones->filter(fn($p) => strtolower($p->tipo_preparacion ?? 'masa') === 'masa')->values();
+        $jigotes = $preparaciones->filter(fn($p) => strtolower($p->tipo_preparacion ?? 'masa') === 'jigote')->values();
 
-        $variantes = VarianteSaltena::where('activo', true)->orderBy('nombre')->get();
+        $variantes = VarianteSaltena::with(['recetas.insumo.preciosHistorial'])
+            ->where('activo', true)
+            ->orderByRaw('CASE WHEN stock_armadas > 0 THEN 0 ELSE 1 END')
+            ->orderBy('nombre')
+            ->get();
+
         $insumos = Insumo::orderByRaw('CASE WHEN stock_actual > 0 THEN 0 ELSE 1 END')->orderBy('nombre')->get();
 
-        // Métricas de Stock Intermedio (Cámara Fría / Almacén de Producción)
-        $totalTapasStock = $preparaciones->filter(fn($p) => str_contains(strtolower($p->nombre), 'masa') || str_contains(strtolower($p->nombre), 'tapa') || strtolower($p->tipo_preparacion) === 'masa')->sum('stock_actual');
-        $totalJigoteStock = $preparaciones->filter(fn($p) => str_contains(strtolower($p->nombre), 'jigote') || str_contains(strtolower($p->nombre), 'relleno') || strtolower($p->tipo_preparacion) === 'jigote')->sum('stock_actual');
+        // Métricas de Stock Actual en Cocina
+        $totalTapasStock = $masas->sum('stock_actual');
+        $totalJigoteStock = $jigotes->sum('stock_actual');
         $totalSaltenasArmadas = $variantes->sum('stock_armadas');
 
         // Historiales recientes
-        $historialTandas = ProduccionTanda::with('preparacion')->orderByDesc('fecha')->orderByDesc('id')->take(20)->get();
-        $historialArmados = ProduccionArmado::with(['variante', 'tapaPreparacion', 'jigotePreparacion'])->orderByDesc('fecha')->orderByDesc('id')->take(20)->get();
+        $historialTandas = ProduccionTanda::with('preparacion')->orderByDesc('fecha')->orderByDesc('id')->take(30)->get();
+        $historialArmados = ProduccionArmado::with(['variante', 'tapaPreparacion', 'jigotePreparacion'])->orderByDesc('fecha')->orderByDesc('id')->take(30)->get();
 
-        // Datos JSON para cálculo reactivo en Alpine.js
+        // Datos JSON para modales reactivos (Alpine.js)
         $preparacionesJson = $preparaciones->map(fn($p) => [
             'id' => $p->id,
             'nombre' => $p->nombre,
-            'tipo_preparacion' => $p->tipo_preparacion ?? 'masa',
+            'tipo_preparacion' => strtolower($p->tipo_preparacion ?? 'masa'),
             'rinde_cantidad' => (float)$p->rinde_cantidad,
             'stock_actual' => (float)$p->stock_actual,
             'costo_unitario' => (float)$p->costoEnFecha(),
@@ -59,17 +61,26 @@ class ProduccionController extends Controller
             'receta' => $p->receta->map(fn($r) => [
                 'insumo_id' => $r->insumo_id,
                 'insumo_nombre' => $r->insumo->nombre ?? 'Insumo',
-                'unidad' => $r->insumo->unidad_medida ?? 'kg',
+                'unidad' => strtolower($r->insumo->unidad_medida ?? 'kg'),
                 'cantidad_base' => (float)$r->cantidad_usada,
                 'stock_disponible' => (float)($r->insumo->stock_actual ?? 0),
                 'precio_compra' => (float)($r->insumo->ultimo_precio ?? 0),
-            ]),
+            ])->values(),
         ])->values();
 
         $variantesJson = $variantes->map(fn($v) => [
             'id' => $v->id,
             'nombre' => $v->nombre,
             'stock_armadas' => (float)$v->stock_armadas,
+            'insumos_directos' => $v->recetas
+                ->filter(fn($r) => $r->tipo_componente === 'insumo' && $r->insumo)
+                ->map(fn($r) => [
+                    'insumo_id' => $r->insumo_id,
+                    'nombre' => $r->insumo->nombre,
+                    'unidad' => strtolower($r->insumo->unidad_medida ?? 'unidad'),
+                    'cantidad_por_saltena' => (float)$r->cantidad_usada,
+                    'stock_disponible' => (float)($r->insumo->stock_actual ?? 0),
+                ])->values(),
         ])->values();
 
         return view('produccion.index', compact(
@@ -91,7 +102,7 @@ class ProduccionController extends Controller
 
     /**
      * Paso 1: Registrar Preparación (Masa o Jigote).
-     * Descuenta los insumos de materia prima y suma al stock intermedio de tapas o jigote.
+     * Descuenta los insumos multiplicados por la proporción elegida (0.5x, 1x, 2x...) y suma al stock disponible.
      */
     public function storeTanda(Request $request)
     {
@@ -101,16 +112,22 @@ class ProduccionController extends Controller
         if (!$request->filled('fecha')) {
             $request->merge(['fecha' => $fechaHoy]);
         }
+        if ($request->has('tandas')) {
+            $request->merge(['tandas' => str_replace(',', '.', (string)$request->tandas)]);
+        }
+        if ($request->has('cantidad_producida')) {
+            $request->merge(['cantidad_producida' => str_replace(',', '.', (string)$request->cantidad_producida)]);
+        }
 
         $request->validate([
             'fecha' => 'required|date',
             'preparacion_id' => 'required|exists:preparaciones,id',
-            'tandas' => 'nullable|numeric|min:0.01',
+            'tandas' => 'nullable|numeric|min:0.1',
             'cantidad_producida' => 'required|numeric|min:0.5',
             'observaciones' => 'nullable|string|max:500',
         ], [
-            'preparacion_id.required' => 'Debes seleccionar qué masa o preparación vas a elaborar.',
-            'cantidad_producida.required' => 'Debes indicar la cantidad de tapas contadas o porciones aproximadas obtenidas.',
+            'preparacion_id.required' => 'Debes seleccionar qué masa o jigote preparaste.',
+            'cantidad_producida.required' => 'Debes indicar la cantidad producida.',
         ]);
 
         $prep = Preparacion::with('receta.insumo')->findOrFail($request->preparacion_id);
@@ -120,22 +137,18 @@ class ProduccionController extends Controller
         DB::transaction(function () use ($request, $prep, $numTandas, $cantidadProducida) {
             $costoTotal = 0;
 
-            // 1. Descontar insumos de almacén según la receta de la preparación
             foreach ($prep->receta as $item) {
                 if ($item->insumo) {
                     $cantidadTotalInsumo = (float)$item->cantidad_usada * $numTandas;
                     $precioInsumo = (float)$item->insumo->ultimo_precio;
                     $costoTotal += ($cantidadTotalInsumo * $precioInsumo);
 
-                    // Descontar del stock de almacén central de compras
                     $item->insumo->decrement('stock_actual', $cantidadTotalInsumo);
                 }
             }
 
-            // 2. Sumar al stock intermedio de tapas o jigote
             $prep->increment('stock_actual', $cantidadProducida);
 
-            // 3. Registrar el evento de producción
             ProduccionTanda::create([
                 'fecha' => $request->fecha,
                 'preparacion_id' => $prep->id,
@@ -146,14 +159,47 @@ class ProduccionController extends Controller
             ]);
         });
 
-        $tipo = str_contains(strtolower($prep->nombre), 'jigote') ? 'porciones aproximadas de jigote' : 'tapas contadas de masa';
+        $multLabel = $numTandas == 1 ? '1× receta' : rtrim(rtrim(number_format($numTandas, 2), '0'), '.') . '× receta';
         return redirect()->route('produccion.index', ['tab' => 'tandas'])
-            ->with('success', "¡Preparación registrada! Se descontaron los insumos del almacén y se sumaron +{$cantidadProducida} {$tipo} al stock intermedio listo en frío.");
+            ->with('success', "¡Preparación registrada! Se descontaron los insumos ({$multLabel}) y se sumaron +{$cantidadProducida} a '{$prep->nombre}'.");
     }
 
     /**
-     * Paso 2: Registrar Armado de Salteñas en Mesa.
-     * Descuenta las tapas y el jigote elegidos libremente, y suma al stock de salteñas armadas.
+     * Anular una preparación equivocada y devolver automáticamente los insumos y el stock.
+     */
+    public function destroyTanda($id)
+    {
+        SchemaSyncService::ensureUpdatedColumns();
+
+        $tanda = ProduccionTanda::with('preparacion.receta.insumo')->findOrFail($id);
+        $nombrePrep = $tanda->preparacion->nombre ?? 'Preparación';
+
+        DB::transaction(function () use ($tanda) {
+            $prep = $tanda->preparacion;
+            $numTandas = (float)$tanda->tandas > 0 ? (float)$tanda->tandas : 1;
+
+            if ($prep) {
+                foreach ($prep->receta as $item) {
+                    if ($item->insumo) {
+                        $cantDevolver = (float)$item->cantidad_usada * $numTandas;
+                        $item->insumo->increment('stock_actual', $cantDevolver);
+                    }
+                }
+
+                $nuevoStock = max(0, (float)$prep->stock_actual - (float)$tanda->cantidad_producida);
+                $prep->update(['stock_actual' => $nuevoStock]);
+            }
+
+            $tanda->delete();
+        });
+
+        return redirect()->route('produccion.index', ['tab' => 'historial'])
+            ->with('success', "Preparación de '{$nombrePrep}' anulada. Se devolvieron los insumos al almacén y se revirtió el stock.");
+    }
+
+    /**
+     * Paso 2: Registrar Armado de Salteñas Crudas.
+     * Descuenta la Masa elegida (+ merma si hubo), el Jigote elegido (nunca negativo) y los insumos directos marcados.
      */
     public function storeArmado(Request $request)
     {
@@ -172,61 +218,138 @@ class ProduccionController extends Controller
             'tapas_usadas' => 'nullable|numeric|min:0',
             'jigote_preparacion_id' => 'nullable|exists:preparaciones,id',
             'jigote_porciones_usadas' => 'nullable|numeric|min:0',
+            'insumos_directos' => 'nullable|array',
             'observaciones' => 'nullable|string|max:500',
         ], [
-            'variante_id.required' => 'Debes seleccionar qué tipo de salteña armaste.',
-            'cantidad_armada.required' => 'Debes indicar cuántas salteñas se armaron.',
+            'variante_id.required' => 'Debes seleccionar qué salteña armaste.',
+            'cantidad_armada.required' => 'Debes indicar cuántas salteñas armaste.',
         ]);
 
-        $var = VarianteSaltena::findOrFail($request->variante_id);
+        $var = VarianteSaltena::with('recetas.insumo')->findOrFail($request->variante_id);
         $cantidadArmada = (float)$request->cantidad_armada;
-        $tapasUsadas = $request->tapas_usadas !== null && $request->tapas_usadas !== '' ? (float)$request->tapas_usadas : $cantidadArmada;
-        $jigoteUsado = $request->jigote_porciones_usadas !== null && $request->jigote_porciones_usadas !== '' ? (float)$request->jigote_porciones_usadas : $cantidadArmada;
+        $tapasUsadas = ($request->tapas_usadas !== null && $request->tapas_usadas !== '') ? (float)$request->tapas_usadas : $cantidadArmada;
+        $mermaTapas = !empty($request->tapa_preparacion_id) ? max(0, $tapasUsadas - $cantidadArmada) : 0;
+        $jigoteSolicitado = ($request->jigote_porciones_usadas !== null && $request->jigote_porciones_usadas !== '') ? (float)$request->jigote_porciones_usadas : $cantidadArmada;
+        $terminarOlla = $request->boolean('terminar_olla');
 
-        DB::transaction(function () use ($request, $var, $cantidadArmada, $tapasUsadas, $jigoteUsado) {
+        DB::transaction(function () use ($request, $var, $cantidadArmada, $tapasUsadas, $mermaTapas, $jigoteSolicitado, $terminarOlla) {
             $costoTotalArmado = 0;
+            $jigoteDescontadoReal = 0;
+            $insumosDescontados = [];
 
-            // 1. Descontar Tapas de la Masa seleccionada libremente
+            // 1. Descontar Masa (tapas exactas + merma si hubo)
             if (!empty($request->tapa_preparacion_id) && $tapasUsadas > 0) {
                 $prepMasa = Preparacion::find($request->tapa_preparacion_id);
                 if ($prepMasa) {
-                    $prepMasa->decrement('stock_actual', $tapasUsadas);
+                    $nuevoStockMasa = max(0, (float)$prepMasa->stock_actual - $tapasUsadas);
+                    $prepMasa->update(['stock_actual' => $nuevoStockMasa]);
                     $costoTotalArmado += ($tapasUsadas * $prepMasa->costoEnFecha());
                 }
             }
 
-            // 2. Descontar Porciones del Jigote seleccionado libremente (Aproximado)
-            if (!empty($request->jigote_preparacion_id) && $jigoteUsado > 0) {
+            // 2. Descontar Jigote (aproximado: nunca queda en negativo; soporta "Se acabó la olla")
+            if (!empty($request->jigote_preparacion_id) && ($jigoteSolicitado > 0 || $terminarOlla)) {
                 $prepJigote = Preparacion::find($request->jigote_preparacion_id);
                 if ($prepJigote) {
-                    $prepJigote->decrement('stock_actual', $jigoteUsado);
-                    $costoTotalArmado += ($jigoteUsado * $prepJigote->costoEnFecha());
+                    $stockPrevio = (float)$prepJigote->stock_actual;
+                    if ($terminarOlla || $jigoteSolicitado >= $stockPrevio) {
+                        $jigoteDescontadoReal = max(0, $stockPrevio);
+                        $prepJigote->update(['stock_actual' => 0]);
+                    } else {
+                        $jigoteDescontadoReal = $jigoteSolicitado;
+                        $prepJigote->decrement('stock_actual', $jigoteSolicitado);
+                    }
+                    $costoTotalArmado += ($jigoteSolicitado * $prepJigote->costoEnFecha());
                 }
             }
 
-            // 3. Incrementar el stock de salteñas armadas listas en central
+            // 3. Descontar Insumos Directos opcionales marcados en el modal (ej. huevo, aceituna, pasa)
+            $idsMarcados = array_map('intval', (array)$request->input('insumos_directos', []));
+            if (!empty($idsMarcados)) {
+                foreach ($var->recetas as $receta) {
+                    if ($receta->tipo_componente === 'insumo' && $receta->insumo && in_array((int)$receta->insumo_id, $idsMarcados, true)) {
+                        $cantTotal = (float)$receta->cantidad_usada * $cantidadArmada;
+                        if ($cantTotal > 0) {
+                            $receta->insumo->decrement('stock_actual', $cantTotal);
+                            $costoTotalArmado += ($cantTotal * (float)$receta->insumo->ultimo_precio);
+                            $insumosDescontados[] = [
+                                'insumo_id' => $receta->insumo_id,
+                                'nombre' => $receta->insumo->nombre,
+                                'unidad' => strtolower($receta->insumo->unidad_medida ?? 'unidad'),
+                                'cantidad' => round($cantTotal, 4),
+                            ];
+                        }
+                    }
+                }
+            }
+
+            // 4. Sumar Salteñas Crudas (Armadas)
             $var->increment('stock_armadas', $cantidadArmada);
 
-            // 4. Registrar el evento de armado
+            // 5. Registrar evento de armado
             ProduccionArmado::create([
                 'fecha' => $request->fecha,
                 'variante_id' => $var->id,
                 'cantidad_armada' => $cantidadArmada,
                 'tapa_preparacion_id' => $request->tapa_preparacion_id ?: null,
-                'tapas_usadas' => $tapasUsadas,
+                'tapas_usadas' => !empty($request->tapa_preparacion_id) ? $tapasUsadas : 0,
+                'merma_tapas' => $mermaTapas,
                 'jigote_preparacion_id' => $request->jigote_preparacion_id ?: null,
-                'jigote_porciones_usadas' => $jigoteUsado,
+                'jigote_porciones_usadas' => !empty($request->jigote_preparacion_id) ? $jigoteDescontadoReal : 0,
                 'costo_total_armado' => $costoTotalArmado,
+                'insumos_descontados_json' => !empty($insumosDescontados) ? $insumosDescontados : null,
                 'observaciones' => $request->observaciones,
             ]);
         });
 
         return redirect()->route('produccion.index', ['tab' => 'armado'])
-            ->with('success', "¡Armado registrado! Se contabilizaron +{$cantidadArmada} Salteñas de '{$var->nombre}' listas y se descontaron las tapas y el jigote del stock intermedio.");
+            ->with('success', "¡Armado registrado! +{$cantidadArmada} Salteñas Crudas de '{$var->nombre}' agregadas al stock.");
     }
 
     /**
-     * Ajuste manual de stock de preparación (por si se rompieron tapas o sobró jigote al final del día)
+     * Anular un armado equivocado y devolver masa, jigote, insumos directos y revertir salteñas armadas.
+     */
+    public function destroyArmado($id)
+    {
+        SchemaSyncService::ensureUpdatedColumns();
+
+        $armado = ProduccionArmado::with(['variante', 'tapaPreparacion', 'jigotePreparacion'])->findOrFail($id);
+        $nombreVar = $armado->variante->nombre ?? 'Salteña';
+
+        DB::transaction(function () use ($armado) {
+            if ($armado->tapaPreparacion && (float)$armado->tapas_usadas > 0) {
+                $armado->tapaPreparacion->increment('stock_actual', (float)$armado->tapas_usadas);
+            }
+
+            if ($armado->jigotePreparacion && (float)$armado->jigote_porciones_usadas > 0) {
+                $armado->jigotePreparacion->increment('stock_actual', (float)$armado->jigote_porciones_usadas);
+            }
+
+            if (!empty($armado->insumos_descontados_json) && is_array($armado->insumos_descontados_json)) {
+                foreach ($armado->insumos_descontados_json as $item) {
+                    if (!empty($item['insumo_id']) && !empty($item['cantidad'])) {
+                        $ins = Insumo::find($item['insumo_id']);
+                        if ($ins) {
+                            $ins->increment('stock_actual', (float)$item['cantidad']);
+                        }
+                    }
+                }
+            }
+
+            if ($armado->variante) {
+                $nuevoStockArmadas = max(0, (float)$armado->variante->stock_armadas - (float)$armado->cantidad_armada);
+                $armado->variante->update(['stock_armadas' => $nuevoStockArmadas]);
+            }
+
+            $armado->delete();
+        });
+
+        return redirect()->route('produccion.index', ['tab' => 'historial'])
+            ->with('success', "Armado de '{$nombreVar}' anulado. Se restauraron masa, jigote e insumos.");
+    }
+
+    /**
+     * Ajuste manual de stock de preparación (o poner en 0 cuando se terminó la olla)
      */
     public function ajustarStock(Request $request, $id)
     {

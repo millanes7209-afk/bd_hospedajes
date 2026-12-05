@@ -1,4 +1,7 @@
 <?php
+// Zona horaria oficial de Bolivia (UTC-4) para fechas, turnos y cierres
+date_default_timezone_set('America/La_Paz');
+
 // Conexión a la base de datos de Carritos
 if (!function_exists('getDBConnection')) {
     function getDBConnection()
@@ -21,6 +24,7 @@ if (!function_exists('getDBConnection')) {
                         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                     ]
                 );
+                $pdo->exec("SET time_zone = '-04:00'");
             } catch (PDOException $e) {
                 // Fallback a servidor local XAMPP si el servidor remoto no responde en entorno local
                 try {
@@ -33,6 +37,7 @@ if (!function_exists('getDBConnection')) {
                             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                         ]
                     );
+                    $pdo->exec("SET time_zone = '-04:00'");
                 } catch (PDOException $eLocal) {
                     die("<div style='background:#fee;color:#a00;padding:20px;border-radius:10px;font-family:sans-serif;margin:20px;'><h3>Error de Conexión a la Base de Datos</h3><p>" . htmlspecialchars($e->getMessage()) . "</p></div>");
                 }

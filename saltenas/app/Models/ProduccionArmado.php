@@ -17,9 +17,11 @@ class ProduccionArmado extends Model
         'cantidad_armada',
         'tapa_preparacion_id',
         'tapas_usadas',
+        'merma_tapas',
         'jigote_preparacion_id',
         'jigote_porciones_usadas',
         'costo_total_armado',
+        'insumos_descontados_json',
         'observaciones',
     ];
 
@@ -27,8 +29,10 @@ class ProduccionArmado extends Model
         'fecha' => 'date',
         'cantidad_armada' => 'decimal:2',
         'tapas_usadas' => 'decimal:2',
+        'merma_tapas' => 'decimal:2',
         'jigote_porciones_usadas' => 'decimal:2',
         'costo_total_armado' => 'decimal:2',
+        'insumos_descontados_json' => 'array',
     ];
 
     public function variante()

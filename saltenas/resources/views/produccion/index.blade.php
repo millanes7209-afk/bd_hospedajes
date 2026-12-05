@@ -1,92 +1,54 @@
 @extends('layouts.app')
 
-@section('title', 'PRODUCCIÓN CENTRAL & ARMADO — SALTEÑAS')
+@section('title', 'COCINA — SALTEÑAS')
 
 @section('content')
-    <div class="space-y-6" x-data="produccionManager({
+    <div class="space-y-6" x-data="cocinaManager({
         activeTab: '{{ $tab }}',
         preparaciones: {{ json_encode($preparacionesJson) }},
         variantes: {{ json_encode($variantesJson) }}
     })">
 
-        <!-- Header Page & Título -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-                <h1 class="text-2xl font-black text-slate-900 dark:text-white uppercase flex items-center gap-2">
-                    <i class="fa-solid fa-kitchen-set text-rose-500"></i> PRODUCCIÓN CENTRAL & COCINA
-                </h1>
-                <p class="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase mt-0.5">
-                    FASE 3: PRODUCCIÓN EN 2 TIEMPOS — PREPARACIONES (MASA/JIGOTE) Y MESA DE ARMADO LIBRE
-                </p>
-            </div>
-        </div>
-
-        <!-- Alertas de Éxito / Error -->
-        @if(session('success'))
-            <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 font-bold text-xs uppercase flex items-center gap-2 shadow-sm">
-                <i class="fa-solid fa-circle-check text-base"></i>
-                <span>{{ session('success') }}</span>
-            </div>
-        @endif
-        @if(session('error'))
-            <div class="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 font-bold text-xs uppercase flex items-center gap-2 shadow-sm">
-                <i class="fa-solid fa-triangle-exclamation text-base"></i>
-                <span>{{ session('error') }}</span>
-            </div>
-        @endif
-
-        <!-- KPI Cards: Inventario Intermedio en Cámara Fría / Mesa -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm">
-                <span class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest block mb-1">
-                    🥟 TAPAS EN FRÍO (MASAS)
+        <!-- 3 KPI Cards Compactas: Masas, Jigotes y Salteñas Crudas (Armadas) -->
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 rounded-xl shadow-sm">
+                <span class="text-[9px] sm:text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
+                    🥟 MASAS
                 </span>
-                <span class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                    {{ number_format($totalTapasStock, 0) }} <span class="text-xs text-slate-400 font-bold uppercase">UDS.</span>
+                <span class="text-lg sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                    {{ number_format((float)$totalTapasStock, 0) }}
                 </span>
-                <span class="text-[10px] font-bold text-slate-400 block mt-1 uppercase">
-                    LISTAS PARA ARMAR
+                <span class="text-[9px] sm:text-[10px] font-bold text-slate-400 block uppercase">
+                    DISPONIBLES
                 </span>
             </div>
 
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm">
-                <span class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest block mb-1">
-                    🥣 JIGOTE EN FRÍO (APROX.)
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 rounded-xl shadow-sm">
+                <span class="text-[9px] sm:text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
+                    🥣 JIGOTES
                 </span>
-                <span class="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 tracking-tight">
-                    ~{{ number_format($totalJigoteStock, 0) }} <span class="text-xs text-slate-400 font-bold uppercase">PORCIONES</span>
+                <span class="text-lg sm:text-2xl font-black text-rose-600 dark:text-rose-400 tracking-tight">
+                    ~{{ number_format((float)$totalJigoteStock, 0) }}
                 </span>
-                <span class="text-[10px] font-bold text-slate-400 block mt-1 uppercase">
-                    EN OLLAS / RECIPIENTES
-                </span>
-            </div>
-
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm">
-                <span class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest block mb-1">
-                    🥟 SALTEÑAS ARMADAS LISTAS
-                </span>
-                <span class="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight">
-                    {{ number_format($totalSaltenasArmadas, 0) }} <span class="text-xs text-slate-400 font-bold uppercase">EN CENTRAL</span>
-                </span>
-                <span class="text-[10px] font-bold text-slate-400 block mt-1 uppercase">
-                    LISTAS PARA DESPACHO/HORNO
+                <span class="text-[9px] sm:text-[10px] font-bold text-slate-400 block uppercase">
+                    DISPONIBLES
                 </span>
             </div>
 
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm">
-                <span class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest block mb-1">
-                    📦 INSUMOS EN ALMACÉN
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 rounded-xl shadow-sm">
+                <span class="text-[9px] sm:text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
+                    ❄️ CRUDAS
                 </span>
-                <span class="text-xl sm:text-2xl font-black text-indigo-600 dark:text-indigo-400 tracking-tight">
-                    {{ $insumos->count() }} <span class="text-xs text-slate-400 font-bold uppercase">INSUMOS</span>
+                <span class="text-lg sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight">
+                    {{ number_format((float)$totalSaltenasArmadas, 0) }}
                 </span>
-                <span class="text-[10px] font-bold text-slate-400 block mt-1 uppercase">
-                    {{ $insumos->where('stock_actual', '>', 0)->count() }} CON STOCK DISPONIBLE
+                <span class="text-[9px] sm:text-[10px] font-bold text-slate-400 block uppercase">
+                    ARMADAS
                 </span>
             </div>
         </div>
 
-        <!-- Navegación por Pestañas (3 pestañas fijas para móvil) -->
+        <!-- 3 Pestañas Fijas para Móvil -->
         <div class="grid grid-cols-3 gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
             <button type="button" @click="activeTab = 'tandas'; history.replaceState(null, '', '?tab=tandas')"
                 :class="activeTab === 'tandas' ? 'bg-rose-600 text-white font-black shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800 font-bold'"
@@ -111,377 +73,202 @@
         </div>
 
         <!-- ============================================================== -->
-        <!-- PESTAÑA 1: PASO 1 — PREPARAR MASA O JIGOTE                     -->
+        <!-- PESTAÑA 1: 1. PREPARAR (SIN FORMULARIO ABIERTO)                -->
         <!-- ============================================================== -->
-        <div x-show="activeTab === 'tandas'" class="space-y-6">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-                <!-- Formulario de Registro de Preparación (Col 5) -->
-                <div class="lg:col-span-5">
-                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4 shadow-sm">
-                        <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
-                            <h2 class="text-xs font-black text-slate-900 dark:text-rose-400 uppercase tracking-wider flex items-center gap-2">
-                                <i class="fa-solid fa-bowl-rice text-rose-500"></i> REGISTRAR PREPARACIÓN (MASA / JIGOTE)
-                            </h2>
-                            <p class="text-[10px] text-slate-400 font-bold uppercase mt-1">
-                                Descuenta automáticamente harina, manteca, carne, etc. de compras y suma las tapas o porciones listas a tu frío.
-                            </p>
-                        </div>
-
-                        @if($preparaciones->isEmpty())
-                            <!-- Mensaje de Alerta si no hay preparaciones registradas aún -->
-                            <div class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-bold space-y-2 uppercase">
-                                <div class="flex items-center gap-2">
-                                    <i class="fa-solid fa-circle-info text-base text-amber-500"></i>
-                                    <span>AÚN NO TIENES RECETAS DE MASAS O JIGOTES REGISTRADAS</span>
-                                </div>
-                                <p class="text-[11px] font-medium text-slate-600 dark:text-slate-400">
-                                    Para registrar una preparación y descontar insumos, primero debes definir su receta base (los ingredientes que lleva) en Productos & Recetas.
-                                </p>
-                                <a href="{{ route('productos.index', ['tab' => 'preparaciones']) }}"
-                                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase shadow transition-all">
-                                    <i class="fa-solid fa-plus-circle"></i> CREAR MI PRIMERA MASA O JIGOTE AQUÍ
-                                </a>
-                            </div>
-                        @else
-                            <form action="{{ route('produccion.tanda.store') }}" method="POST" class="space-y-4" x-data="tandaForm()">
-                                @csrf
-                                <input type="hidden" name="tandas" value="1">
-
-                                <!-- Fecha Actual (No editable / Solo lectura) -->
-                                <div>
-                                    <label class="block text-[11px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">
-                                        FECHA DE PREPARACIÓN
-                                    </label>
-                                    <div class="flex items-center gap-2.5 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-black text-slate-800 dark:text-slate-200 uppercase">
-                                        <i class="fa-solid fa-calendar-day text-rose-500 text-sm"></i>
-                                        <span>{{ \Carbon\Carbon::now('America/La_Paz')->translatedFormat('d/m/Y') }} (HOY)</span>
-                                    </div>
-                                    <input type="hidden" name="fecha" value="{{ \Carbon\Carbon::now('America/La_Paz')->format('Y-m-d') }}">
-                                </div>
-
-                                <!-- Selector de Preparación -->
-                                <div>
-                                    <label class="block text-[11px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">
-                                        ¿QUÉ PREPARASTE? (MASA / JIGOTE) <span class="text-amber-500">*</span>
-                                    </label>
-                                    <select name="preparacion_id" x-model="selectedPrepId" @change="onPrepChange()" required
-                                        class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 dark:text-white uppercase focus:border-rose-500 focus:outline-none">
-                                        <option value="">SELECCIONAR PREPARACIÓN...</option>
-                                        <template x-for="p in preparacionesList" :key="p.id">
-                                            <option :value="p.id" x-text="`${p.nombre.toUpperCase()} (RINDE BASE: ~${p.rinde_cantidad} UDS.)`"></option>
-                                        </template>
-                                    </select>
-                                </div>
-
-                                <!-- Campo Cantidad Producida (Exacto para tapas / Aprox para jigote) -->
-                                <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
-                                    <label class="block text-[11px] font-bold uppercase text-slate-700 dark:text-slate-300">
-                                        <span x-text="esJigote() ? 'PORCIONES OBTENIDAS (APROXIMADO):' : 'TAPAS OBTENIDAS (CONTEO EXACTO):'"></span>
-                                        <span class="text-amber-500">*</span>
-                                    </label>
-                                    <input type="number" step="any" min="1" name="cantidad_producida" x-model.number="cantidadProducida" required
-                                        @focus="$event.target.select()" @click="$event.target.select()"
-                                        class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-black text-rose-600 dark:text-rose-400 focus:border-rose-500 focus:outline-none uppercase">
-                                    <p class="text-[9px] font-bold text-slate-400 uppercase" x-show="esJigote()">
-                                        ℹ️ En el jigote es un rendimiento estimado; el sistema descontará de manera flexible sin trancar si sobra un poco en la olla.
-                                    </p>
-                                    <p class="text-[9px] font-bold text-slate-400 uppercase" x-show="!esJigote()">
-                                        ℹ️ En la masa puedes anotar el número exacto de tapas que cortaste y contaste al finalizar.
-                                    </p>
-                                </div>
-
-                                <!-- Desglose de Insumos que se Descontarán de Almacén -->
-                                <div x-show="currentReceta.length > 0" class="space-y-2">
-                                    <span class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest block">
-                                        📉 INSUMOS QUE SE DESCONTARÁN DE ALMACÉN:
-                                    </span>
-                                    <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
-                                        <table class="w-full text-left text-[11px]">
-                                            <thead class="bg-slate-50 dark:bg-slate-950 text-[9px] font-black text-slate-400 uppercase border-b border-slate-200 dark:border-slate-800">
-                                                <tr>
-                                                    <th class="py-1.5 px-2">Insumo</th>
-                                                    <th class="py-1.5 px-2 text-right">A Descontar</th>
-                                                    <th class="py-1.5 px-2 text-right">Stock Almacén</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                                                <template x-for="r in currentReceta" :key="r.insumo_id">
-                                                    <tr>
-                                                        <td class="py-1.5 px-2 font-bold text-slate-800 dark:text-slate-200 uppercase" x-text="r.insumo_nombre"></td>
-                                                        <td class="py-1.5 px-2 text-right font-black text-rose-600 dark:text-rose-400" x-text="`${r.cantidad_base.toFixed(3)} ${r.unidad.toUpperCase()}`"></td>
-                                                        <td class="py-1.5 px-2 text-right font-bold" :class="r.stock_disponible < r.cantidad_base ? 'text-rose-500' : 'text-slate-400'"
-                                                            x-text="`${r.stock_disponible.toFixed(2)} ${r.unidad.toUpperCase()}`"></td>
-                                                    </tr>
-                                                </template>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">NOTAS / OBSERVACIONES (OPCIONAL)</label>
-                                    <input type="text" name="observaciones" placeholder="Ej. Masa salada, harina marca X"
-                                        class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-800 dark:text-white uppercase focus:border-rose-500 focus:outline-none">
-                                </div>
-
-                                <button type="submit"
-                                    class="w-full py-2.5 px-4 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase tracking-wider shadow-sm transition-all flex items-center justify-center gap-2">
-                                    <i class="fa-solid fa-bowl-rice"></i> REGISTRAR PREPARACIÓN & DESCONTAR INSUMOS
-                                </button>
-                            </form>
-                        @endif
-                    </div>
+        <div x-show="activeTab === 'tandas'" x-cloak class="space-y-4" x-data="{ adjustingId: null, nuevoStock: '' }">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h1 class="text-lg sm:text-xl font-black text-slate-900 dark:text-white uppercase flex items-center gap-2">
+                        <i class="fa-solid fa-bowl-rice text-rose-500"></i> MASAS Y JIGOTES DISPONIBLES
+                    </h1>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 font-bold uppercase">
+                        LISTOS PARA ARMAR SALTEÑAS
+                    </p>
                 </div>
-
-                <!-- Lista y Control de Stock de Preparaciones en Frío (Col 7) -->
-                <div class="lg:col-span-7 space-y-4" x-data="{ adjustingId: null, nuevoStock: '' }">
-                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
-                        <div class="px-5 py-3 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
-                            <h2 class="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                                <i class="fa-solid fa-cubes-stacked text-rose-500"></i> INVENTARIO INTERMEDIO EN CÁMARA FRÍA
-                            </h2>
-                            <span class="text-[10px] font-bold text-slate-400 uppercase">{{ $preparaciones->count() }} TIPOS</span>
-                        </div>
-
-                        <div class="divide-y divide-slate-100 dark:divide-slate-800">
-                            @forelse($preparaciones as $prep)
-                                @php
-                                    $esMasa = str_contains(strtolower($prep->nombre), 'masa') || str_contains(strtolower($prep->nombre), 'tapa') || strtolower($prep->tipo_preparacion) === 'masa';
-                                @endphp
-                                <div class="p-4 space-y-2 hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
-                                    <div class="flex items-center justify-between">
-                                        <div>
-                                            <span class="font-black text-slate-900 dark:text-white text-sm uppercase flex items-center gap-2">
-                                                {{ $esMasa ? '🥟' : '🥣' }} {{ strtoupper($prep->nombre) }}
-                                                <span class="text-[9px] px-2 py-0.5 rounded uppercase font-black {{ $esMasa ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-400' : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-400' }}">
-                                                    {{ $esMasa ? 'MASA / TAPAS' : 'JIGOTE / RELLENO' }}
-                                                </span>
-                                            </span>
-                                            <span class="text-[10px] font-bold text-slate-400 uppercase block mt-0.5">
-                                                Rinde receta base: {{ $prep->rinde_cantidad }} uds. • Costo: Bs. {{ number_format($prep->costoEnFecha(), 3) }} / ud.
-                                            </span>
-                                        </div>
-
-                                        <div class="flex items-center gap-3">
-                                            <div class="text-right">
-                                                <span class="text-[9px] font-black text-slate-400 uppercase block">STOCK DISPONIBLE</span>
-                                                <span class="text-base font-black {{ $prep->stock_actual > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }} uppercase">
-                                                    {{ number_format((float)$prep->stock_actual, 0) }} {{ $esMasa ? 'TAPAS' : 'PORCIONES' }}
-                                                </span>
-                                            </div>
-
-                                            <button type="button" @click="adjustingId = (adjustingId === {{ $prep->id }} ? null : {{ $prep->id }}); nuevoStock = '{{ (float)$prep->stock_actual }}'"
-                                                class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-[10px] font-bold uppercase transition-all"
-                                                title="Ajustar Stock Manualmente">
-                                                <i class="fa-solid fa-sliders"></i> AJUSTAR
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <!-- Formulario Inline de Ajuste de Stock -->
-                                    <div x-show="adjustingId === {{ $prep->id }}" x-cloak class="p-3 bg-amber-50 dark:bg-amber-950/30 rounded-lg border border-amber-200 dark:border-amber-800 mt-2">
-                                        <form action="{{ route('produccion.ajuste', $prep->id) }}" method="POST" class="flex items-center gap-2">
-                                            @csrf
-                                            <span class="text-[10px] font-bold text-amber-800 dark:text-amber-300 uppercase shrink-0">CORREGIR CONTEO:</span>
-                                            <input type="number" step="any" min="0" name="nuevo_stock" x-model="nuevoStock" required
-                                                @focus="$event.target.select()" @click="$event.target.select()"
-                                                class="w-28 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-black text-slate-900 dark:text-white">
-                                            <button type="submit" class="px-2.5 py-1 rounded bg-amber-500 text-slate-950 font-black text-[10px] uppercase shadow">
-                                                GUARDAR AJUSTE
-                                            </button>
-                                            <button type="button" @click="adjustingId = null" class="text-slate-400 hover:text-slate-600 text-xs">
-                                                <i class="fa-solid fa-xmark"></i>
-                                            </button>
-                                        </form>
-                                    </div>
-                                </div>
-                            @empty
-                                <div class="p-8 text-center text-slate-400 font-bold uppercase text-xs">
-                                    NO HAY PREPARACIONES REGISTRADAS AÚN. CREA TUS MASAS Y JIGOTES EN "PRODUCTOS & RECETAS".
-                                </div>
-                            @endforelse
-                        </div>
-                    </div>
-                </div>
-
+                <button type="button" @click="$dispatch('abrir-modal-preparar')"
+                    class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase tracking-wider shadow-sm transition-all flex items-center gap-1.5 shrink-0">
+                    <i class="fa-solid fa-plus"></i> PREPARAR
+                </button>
             </div>
-        </div>
 
-        <!-- ============================================================== -->
-        <!-- PESTAÑA 2: PASO 2 — MESA DE ARMADO (SALTEÑAS LIBRES)           -->
-        <!-- ============================================================== -->
-        <div x-show="activeTab === 'armado'" class="space-y-6">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-                <!-- Formulario de Mesa de Armado Libre (Col 5) -->
-                <div class="lg:col-span-5">
-                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4 shadow-sm">
-                        <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
-                            <h2 class="text-xs font-black text-slate-900 dark:text-amber-400 uppercase tracking-wider flex items-center gap-2">
-                                <i class="fa-solid fa-cookie text-amber-500"></i> ARMAR SALTEÑAS (MESA DE TRABAJO)
-                            </h2>
-                            <p class="text-[10px] text-slate-400 font-bold uppercase mt-1">
-                                Elige libremente qué masa y qué jigote usar para armar cada salteña.
-                            </p>
-                        </div>
-
-                        <form action="{{ route('produccion.armado.store') }}" method="POST" class="space-y-4" x-data="armadoForm()">
-                            @csrf
-
-                            <!-- Fecha Actual (No editable / Solo lectura) -->
-                            <div>
-                                <label class="block text-[11px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">
-                                    FECHA DE ARMADO
-                                </label>
-                                <div class="flex items-center gap-2.5 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-black text-slate-800 dark:text-slate-200 uppercase">
-                                    <i class="fa-solid fa-calendar-day text-amber-500 text-sm"></i>
-                                    <span>{{ \Carbon\Carbon::now('America/La_Paz')->translatedFormat('d/m/Y') }} (HOY)</span>
-                                </div>
-                                <input type="hidden" name="fecha" value="{{ \Carbon\Carbon::now('America/La_Paz')->format('Y-m-d') }}">
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label class="block text-[11px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">
-                                        SALTEÑA A ARMAR <span class="text-amber-500">*</span>
-                                    </label>
-                                    <select name="variante_id" x-model="selectedVarId" required
-                                        class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 dark:text-white uppercase focus:border-amber-500 focus:outline-none">
-                                        <option value="">SELECCIONAR...</option>
-                                        <template x-for="v in variantesList" :key="v.id">
-                                            <option :value="v.id" x-text="`${v.nombre.toUpperCase()} (EN CENTRAL: ${v.stock_armadas} UDS.)`"></option>
-                                        </template>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="block text-[11px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">
-                                        CANTIDAD ARMADA <span class="text-amber-500">*</span>
-                                    </label>
-                                    <input type="number" step="any" min="1" name="cantidad_armada" x-model.number="cantidadArmada" @input="syncCantidades()" required placeholder="Ej. 80"
-                                        @focus="$event.target.select()" @click="$event.target.select()"
-                                        class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-black text-amber-600 dark:text-amber-400 uppercase focus:border-amber-500 focus:outline-none">
-                                </div>
-                            </div>
-
-                            <!-- SELECCIÓN LIBRE DE MASA / TAPAS -->
-                            <div class="p-3 rounded-lg bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 space-y-2">
-                                <label class="block text-[11px] font-black uppercase text-amber-700 dark:text-amber-400">
-                                    🥟 1. MASA / TAPAS A UTILIZAR (ELECCIÓN LIBRE)
-                                </label>
-                                <div class="grid grid-cols-12 gap-2">
-                                    <div class="col-span-8">
-                                        <select name="tapa_preparacion_id" x-model="selectedTapaId"
-                                            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-white uppercase">
-                                            <option value="">NINGUNA / SIN DESCONTAR MASA</option>
-                                            <template x-for="p in preparacionesList" :key="p.id">
-                                                <option :value="p.id" x-text="`${p.nombre.toUpperCase()} (STOCK: ${p.stock_actual})`"></option>
-                                            </template>
-                                        </select>
-                                    </div>
-                                    <div class="col-span-4">
-                                        <input type="number" step="any" min="0" name="tapas_usadas" x-model.number="tapasUsadas" placeholder="Uds."
-                                            @focus="$event.target.select()" @click="$event.target.select()"
-                                            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-white uppercase" title="Tapas usadas">
-                                    </div>
-                                </div>
-                                <span class="text-[9px] font-bold text-slate-400 uppercase block">
-                                    Puedes elegir Tapas 50g, Tapas Dulces o cualquier masa disponible en frío.
-                                </span>
-                            </div>
-
-                            <!-- SELECCIÓN LIBRE DE JIGOTE (APROXIMADO) -->
-                            <div class="p-3 rounded-lg bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 space-y-2">
-                                <label class="block text-[11px] font-black uppercase text-rose-700 dark:text-rose-400">
-                                    🥣 2. JIGOTE A UTILIZAR (APROXIMADO)
-                                </label>
-                                <div class="grid grid-cols-12 gap-2">
-                                    <div class="col-span-8">
-                                        <select name="jigote_preparacion_id" x-model="selectedJigoteId"
-                                            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-white uppercase">
-                                            <option value="">NINGUNO / SIN DESCONTAR JIGOTE</option>
-                                            <template x-for="p in preparacionesList" :key="p.id">
-                                                <option :value="p.id" x-text="`${p.nombre.toUpperCase()} (STOCK APROX: ${p.stock_actual})`"></option>
-                                            </template>
-                                        </select>
-                                    </div>
-                                    <div class="col-span-4">
-                                        <input type="number" step="any" min="0" name="jigote_porciones_usadas" x-model.number="jigoteUsado" placeholder="Aprox."
-                                            @focus="$event.target.select()" @click="$event.target.select()"
-                                            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-white uppercase" title="Porciones de jigote usadas">
-                                    </div>
-                                </div>
-                                <span class="text-[9px] font-bold text-slate-400 uppercase block">
-                                    El descuento de jigote es aproximado para adaptarse a la olla real.
-                                </span>
-                            </div>
-
-                            <div>
-                                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">NOTAS / OBSERVACIONES (OPCIONAL)</label>
-                                <input type="text" name="observaciones" placeholder="Ej. Masa salada con jigote suave"
-                                    class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-800 dark:text-white uppercase focus:border-amber-500 focus:outline-none">
-                            </div>
-
-                            <button type="submit"
-                                class="w-full py-2.5 px-4 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-sm transition-all flex items-center justify-center gap-2">
-                                <i class="fa-solid fa-cookie"></i> CONFIRMAR ARMADO & DESCONTAR PREPARACIONES
-                            </button>
-                        </form>
-                    </div>
-                </div>
-
-                <!-- Stock de Salteñas Armadas Listas en Central (Col 7) -->
-                <div class="lg:col-span-7 space-y-4">
-                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
-                        <div class="px-5 py-3 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
-                            <h2 class="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                                <i class="fa-solid fa-boxes-packing text-amber-500"></i> SALTEÑAS ARMADAS EN CENTRAL (LISTAS)
-                            </h2>
-                            <span class="text-[10px] font-bold text-slate-400 uppercase">PARA HORNO / DESPACHOS</span>
-                        </div>
-
-                        <div class="divide-y divide-slate-100 dark:divide-slate-800">
-                            @forelse($variantes as $v)
-                                <div class="p-4 flex items-center justify-between hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
-                                    <div>
-                                        <span class="font-black text-slate-900 dark:text-white text-sm uppercase flex items-center gap-2">
-                                            🥟 {{ strtoupper($v->nombre) }}
-                                        </span>
-                                        <span class="text-[10px] font-bold text-slate-400 uppercase block mt-0.5">
-                                            Precio Venta: Bs. {{ number_format($v->precio_venta, 2) }}
-                                        </span>
-                                    </div>
-
-                                    <div class="text-right">
-                                        <span class="text-[9px] font-black text-slate-400 uppercase block">ARMADAS DISPONIBLES</span>
-                                        <span class="text-lg font-black {{ $v->stock_armadas > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }} uppercase">
-                                            {{ number_format((float)$v->stock_armadas, 0) }} UDS.
-                                        </span>
-                                    </div>
-                                </div>
-                            @empty
-                                <div class="p-8 text-center text-slate-400 font-bold uppercase text-xs">
-                                    NO HAY VARIANTES REGISTRADAS.
-                                </div>
-                            @endforelse
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-
-        <!-- ============================================================== -->
-        <!-- PESTAÑA 3: HISTORIAL & AUDITORÍA DE PRODUCCIÓN                 -->
-        <!-- ============================================================== -->
-        <div x-show="activeTab === 'historial'" class="space-y-6">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-                <!-- Historial de Preparaciones de Masa & Jigote -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <!-- Bloque A: MASAS DISPONIBLES -->
                 <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
-                    <div class="px-5 py-3 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
+                    <div class="px-4 py-3 bg-amber-50/70 dark:bg-amber-950/20 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                        <h2 class="text-xs font-black text-amber-800 dark:text-amber-400 uppercase tracking-wider flex items-center gap-2">
+                            🥟 MASAS DISPONIBLES
+                        </h2>
+                        <span class="text-[10px] font-black text-slate-500 uppercase">{{ number_format((float)$totalTapasStock, 0) }} UDS.</span>
+                    </div>
+
+                    <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                        @forelse($masas as $prep)
+                            <div class="p-4 space-y-2 hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div>
+                                        <span class="font-black text-slate-900 dark:text-white text-sm uppercase block">
+                                            {{ strtoupper($prep->nombre) }}
+                                        </span>
+                                        <span class="text-[10px] font-bold text-slate-400 uppercase">
+                                            RECETA BASE: {{ (float)$prep->rinde_cantidad }} · COSTO: BS. {{ number_format($prep->costoEnFecha(), 3) }}
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-base font-black {{ $prep->stock_actual > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }}">
+                                            {{ number_format((float)$prep->stock_actual, 0) }}
+                                        </span>
+                                        <button type="button"
+                                            @click="adjustingId = (adjustingId === {{ $prep->id }} ? null : {{ $prep->id }}); nuevoStock = '{{ (float)$prep->stock_actual }}'"
+                                            class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-amber-500 transition-all text-xs"
+                                            title="Ajustar stock manualmente">
+                                            <i class="fa-solid fa-sliders"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div x-show="adjustingId === {{ $prep->id }}" x-cloak class="p-2.5 bg-amber-50 dark:bg-amber-950/30 rounded-lg border border-amber-200 dark:border-amber-800">
+                                    <form action="{{ route('produccion.ajuste', $prep->id) }}" method="POST" class="flex items-center gap-2">
+                                        @csrf
+                                        <span class="text-[10px] font-bold text-amber-800 dark:text-amber-300 uppercase shrink-0">AJUSTAR:</span>
+                                        <input type="number" step="any" min="0" name="nuevo_stock" x-model="nuevoStock" required
+                                            @focus="$event.target.select()" @click="$event.target.select()"
+                                            class="w-24 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-black text-slate-900 dark:text-white">
+                                        <button type="submit" class="px-2.5 py-1 rounded bg-amber-500 text-slate-950 font-black text-[10px] uppercase">OK</button>
+                                        <button type="button" @click="adjustingId = null" class="text-slate-400 hover:text-slate-600 text-xs ml-auto"><i class="fa-solid fa-xmark"></i></button>
+                                    </form>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="p-6 text-center text-slate-400 font-bold uppercase text-xs">
+                                NO HAY MASAS CREADAS EN RECETAS.
+                            </div>
+                        @endforelse
+                    </div>
+                </div>
+
+                <!-- Bloque B: JIGOTES DISPONIBLES -->
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
+                    <div class="px-4 py-3 bg-rose-50/70 dark:bg-rose-950/20 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                        <h2 class="text-xs font-black text-rose-700 dark:text-rose-400 uppercase tracking-wider flex items-center gap-2">
+                            🥣 JIGOTES DISPONIBLES
+                        </h2>
+                        <span class="text-[10px] font-black text-slate-500 uppercase">~{{ number_format((float)$totalJigoteStock, 0) }} UDS.</span>
+                    </div>
+
+                    <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                        @forelse($jigotes as $prep)
+                            <div class="p-4 space-y-2 hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div>
+                                        <span class="font-black text-slate-900 dark:text-white text-sm uppercase block">
+                                            {{ strtoupper($prep->nombre) }}
+                                        </span>
+                                        <span class="text-[10px] font-bold text-slate-400 uppercase">
+                                            RECETA BASE: ~{{ (float)$prep->rinde_cantidad }} · COSTO: BS. {{ number_format($prep->costoEnFecha(), 3) }}
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-base font-black {{ $prep->stock_actual > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400' }} mr-1">
+                                            ~{{ number_format((float)$prep->stock_actual, 0) }}
+                                        </span>
+                                        @if((float)$prep->stock_actual > 0)
+                                            <form action="{{ route('produccion.ajuste', $prep->id) }}" method="POST" class="inline" onsubmit="return confirm('¿Marcar que se acabó la olla de {{ $prep->nombre }} (poner en 0)?');">
+                                                @csrf
+                                                <input type="hidden" name="nuevo_stock" value="0">
+                                                <button type="submit" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-950/50 text-slate-500 hover:text-rose-600 text-[10px] font-black uppercase" title="Se acabó la olla (poner en 0)">
+                                                    0
+                                                </button>
+                                            </form>
+                                        @endif
+                                        <button type="button"
+                                            @click="adjustingId = (adjustingId === {{ $prep->id }} ? null : {{ $prep->id }}); nuevoStock = '{{ (float)$prep->stock_actual }}'"
+                                            class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-amber-500 transition-all text-xs"
+                                            title="Ajustar stock manualmente">
+                                            <i class="fa-solid fa-sliders"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div x-show="adjustingId === {{ $prep->id }}" x-cloak class="p-2.5 bg-amber-50 dark:bg-amber-950/30 rounded-lg border border-amber-200 dark:border-amber-800">
+                                    <form action="{{ route('produccion.ajuste', $prep->id) }}" method="POST" class="flex items-center gap-2">
+                                        @csrf
+                                        <span class="text-[10px] font-bold text-amber-800 dark:text-amber-300 uppercase shrink-0">AJUSTAR:</span>
+                                        <input type="number" step="any" min="0" name="nuevo_stock" x-model="nuevoStock" required
+                                            @focus="$event.target.select()" @click="$event.target.select()"
+                                            class="w-24 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-black text-slate-900 dark:text-white">
+                                        <button type="submit" class="px-2.5 py-1 rounded bg-amber-500 text-slate-950 font-black text-[10px] uppercase">OK</button>
+                                        <button type="button" @click="adjustingId = null" class="text-slate-400 hover:text-slate-600 text-xs ml-auto"><i class="fa-solid fa-xmark"></i></button>
+                                    </form>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="p-6 text-center text-slate-400 font-bold uppercase text-xs">
+                                NO HAY JIGOTES CREADOS EN RECETAS.
+                            </div>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- PESTAÑA 2: 2. ARMAR — SALTEÑAS CRUDAS (SIN FORMULARIO ABIERTO) -->
+        <!-- ============================================================== -->
+        <div x-show="activeTab === 'armado'" x-cloak class="space-y-4">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h1 class="text-lg sm:text-xl font-black text-slate-900 dark:text-white uppercase flex items-center gap-2">
+                        <i class="fa-solid fa-cookie text-amber-500"></i> SALTEÑAS CRUDAS (ARMADAS)
+                    </h1>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 font-bold uppercase">
+                        EN REFRIGERADOR — LISTAS PARA HORNEAR
+                    </p>
+                </div>
+                <button type="button" @click="$dispatch('abrir-modal-armar')"
+                    class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-sm transition-all flex items-center gap-1.5 shrink-0">
+                    <i class="fa-solid fa-plus"></i> ARMAR
+                </button>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
+                <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                    @forelse($variantes as $v)
+                        <div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
+                            <div>
+                                <span class="font-black text-slate-900 dark:text-white text-sm uppercase flex items-center gap-2">
+                                    🥟 {{ strtoupper($v->nombre) }}
+                                </span>
+                                <span class="text-[10px] font-bold text-slate-400 uppercase block mt-0.5">
+                                    PRECIO: BS. {{ number_format($v->precio_venta, 2) }}
+                                </span>
+                            </div>
+
+                            <div class="text-right">
+                                <span class="text-[9px] font-black text-slate-400 uppercase block">CRUDAS DISPONIBLES</span>
+                                <span class="text-lg font-black {{ $v->stock_armadas > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }}">
+                                    {{ number_format((float)$v->stock_armadas, 0) }} <span class="text-xs">UDS.</span>
+                                </span>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="p-8 text-center text-slate-400 font-bold uppercase text-xs">
+                            NO HAY SALTEÑAS REGISTRADAS EN RECETAS.
+                        </div>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- PESTAÑA 3: HISTORIAL CON ANULACIÓN DE ERRORES                  -->
+        <!-- ============================================================== -->
+        <div x-show="activeTab === 'historial'" x-cloak class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Historial de Preparaciones -->
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
+                    <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800">
                         <h2 class="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                            <i class="fa-solid fa-bowl-rice text-rose-500"></i> ÚLTIMAS PREPARACIONES ELABORADAS
+                            <i class="fa-solid fa-bowl-rice text-rose-500"></i> ÚLTIMAS PREPARACIONES
                         </h2>
                     </div>
 
@@ -489,21 +276,40 @@
                         <table class="w-full text-left text-xs">
                             <thead class="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-[9px] font-black text-slate-400 uppercase">
                                 <tr>
-                                    <th class="py-2.5 px-3">Fecha</th>
-                                    <th class="py-2.5 px-3">Preparación</th>
-                                    <th class="py-2.5 px-3 text-right">Cantidad Obtenida</th>
+                                    <th class="py-2 px-3">FECHA</th>
+                                    <th class="py-2 px-3">PREPARACIÓN</th>
+                                    <th class="py-2 px-3 text-right">PRODUCIDO</th>
+                                    <th class="py-2 px-2 text-center"></th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                                 @forelse($historialTandas as $ht)
                                     <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
-                                        <td class="py-2.5 px-3 font-bold text-slate-500 uppercase">{{ $ht->fecha->format('d/m/Y') }}</td>
-                                        <td class="py-2.5 px-3 font-black text-slate-900 dark:text-white uppercase">{{ $ht->preparacion->nombre ?? 'Masa' }}</td>
-                                        <td class="py-2.5 px-3 text-right font-black text-rose-600 dark:text-rose-400">+{{ number_format((float)$ht->cantidad_producida, 0) }} Uds.</td>
+                                        <td class="py-2.5 px-3 font-bold text-slate-500 whitespace-nowrap">{{ $ht->fecha->format('d/m/Y') }}</td>
+                                        <td class="py-2.5 px-3">
+                                            <span class="font-black text-slate-900 dark:text-white uppercase block">{{ $ht->preparacion->nombre ?? '—' }}</span>
+                                            <span class="text-[9px] font-bold text-slate-400 uppercase">
+                                                {{ rtrim(rtrim(number_format((float)$ht->tandas, 2), '0'), '.') }}× RECETA
+                                                @if($ht->observaciones) · {{ $ht->observaciones }} @endif
+                                            </span>
+                                        </td>
+                                        <td class="py-2.5 px-3 text-right font-black text-rose-600 dark:text-rose-400 whitespace-nowrap">
+                                            +{{ number_format((float)$ht->cantidad_producida, 0) }}
+                                        </td>
+                                        <td class="py-2.5 px-2 text-center">
+                                            <form action="{{ route('produccion.tanda.destroy', $ht->id) }}" method="POST" class="inline"
+                                                onsubmit="return confirm('¿Anular esta preparación? Se devolverán los insumos al almacén y se revertirá el stock.');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="p-1.5 rounded hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600 text-xs" title="Anular y devolver stock">
+                                                    <i class="fa-solid fa-trash-can"></i>
+                                                </button>
+                                            </form>
+                                        </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="3" class="p-6 text-center text-slate-400 font-bold uppercase text-xs">No hay preparaciones registradas aún.</td>
+                                        <td colspan="4" class="p-6 text-center text-slate-400 font-bold uppercase text-xs">SIN PREPARACIONES REGISTRADAS.</td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -511,11 +317,11 @@
                     </div>
                 </div>
 
-                <!-- Historial de Salteñas Armadas en Mesa -->
+                <!-- Historial de Armados -->
                 <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
-                    <div class="px-5 py-3 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
+                    <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800">
                         <h2 class="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                            <i class="fa-solid fa-cookie text-amber-500"></i> ÚLTIMOS ARMADOS EN MESA
+                            <i class="fa-solid fa-cookie text-amber-500"></i> ÚLTIMOS ARMADOS (CRUDAS)
                         </h2>
                     </div>
 
@@ -523,37 +329,351 @@
                         <table class="w-full text-left text-xs">
                             <thead class="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-[9px] font-black text-slate-400 uppercase">
                                 <tr>
-                                    <th class="py-2.5 px-3">Fecha</th>
-                                    <th class="py-2.5 px-3">Salteña Armada</th>
-                                    <th class="py-2.5 px-3 text-right">Armadas</th>
-                                    <th class="py-2.5 px-3">Masa & Jigote Usados</th>
+                                    <th class="py-2 px-3">FECHA</th>
+                                    <th class="py-2 px-3">SALTEÑA Y COMPONENTES</th>
+                                    <th class="py-2 px-3 text-right">ARMADAS</th>
+                                    <th class="py-2 px-2 text-center"></th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                                 @forelse($historialArmados as $ha)
                                     <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
-                                        <td class="py-2.5 px-3 font-bold text-slate-500 uppercase">{{ $ha->fecha->format('d/m/Y') }}</td>
-                                        <td class="py-2.5 px-3 font-black text-slate-900 dark:text-white uppercase">{{ $ha->variante->nombre ?? 'Salteña' }}</td>
-                                        <td class="py-2.5 px-3 text-right font-black text-emerald-600 dark:text-emerald-400">+{{ number_format((float)$ha->cantidad_armada, 0) }}</td>
-                                        <td class="py-2.5 px-3 text-[10px] font-bold text-slate-400 uppercase">
-                                            @if($ha->tapaPreparacion)
-                                                <span>{{ $ha->tapaPreparacion->nombre }} ({{ (float)$ha->tapas_usadas }})</span>
-                                            @endif
-                                            @if($ha->jigotePreparacion)
-                                                <span class="block text-rose-500">{{ $ha->jigotePreparacion->nombre }} (~{{ (float)$ha->jigote_porciones_usadas }})</span>
-                                            @endif
+                                        <td class="py-2.5 px-3 font-bold text-slate-500 whitespace-nowrap">{{ $ha->fecha->format('d/m/Y') }}</td>
+                                        <td class="py-2.5 px-3">
+                                            <span class="font-black text-slate-900 dark:text-white uppercase block">{{ $ha->variante->nombre ?? '—' }}</span>
+                                            <div class="text-[9px] font-bold text-slate-400 uppercase space-y-0.5 mt-0.5">
+                                                @if($ha->tapaPreparacion)
+                                                    <span class="block">
+                                                        🥟 {{ $ha->tapaPreparacion->nombre }}: {{ number_format((float)$ha->tapas_usadas, 0) }}
+                                                        @if((float)$ha->merma_tapas > 0)
+                                                            <span class="text-rose-500">(MERMA: {{ number_format((float)$ha->merma_tapas, 0) }})</span>
+                                                        @endif
+                                                    </span>
+                                                @endif
+                                                @if($ha->jigotePreparacion)
+                                                    <span class="block text-rose-500">🥣 {{ $ha->jigotePreparacion->nombre }}: ~{{ number_format((float)$ha->jigote_porciones_usadas, 0) }}</span>
+                                                @endif
+                                                @if(!empty($ha->insumos_descontados_json))
+                                                    <span class="block text-amber-600 dark:text-amber-400">
+                                                        📦 {{ collect($ha->insumos_descontados_json)->pluck('nombre')->implode(', ') }}
+                                                    </span>
+                                                @endif
+                                            </div>
+                                        </td>
+                                        <td class="py-2.5 px-3 text-right font-black text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                                            +{{ number_format((float)$ha->cantidad_armada, 0) }}
+                                        </td>
+                                        <td class="py-2.5 px-2 text-center">
+                                            <form action="{{ route('produccion.armado.destroy', $ha->id) }}" method="POST" class="inline"
+                                                onsubmit="return confirm('¿Anular este armado? Se devolverán masa, jigote e insumos y se restarán las salteñas armadas.');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="p-1.5 rounded hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600 text-xs" title="Anular y devolver stock">
+                                                    <i class="fa-solid fa-trash-can"></i>
+                                                </button>
+                                            </form>
                                         </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="4" class="p-6 text-center text-slate-400 font-bold uppercase text-xs">No hay armados registrados aún.</td>
+                                        <td colspan="4" class="p-6 text-center text-slate-400 font-bold uppercase text-xs">SIN ARMADOS REGISTRADOS.</td>
                                     </tr>
                                 @endforelse
                             </tbody>
                         </table>
                     </div>
                 </div>
+            </div>
+        </div>
 
+        <!-- ============================================================== -->
+        <!-- MODAL 1: + PREPARAR (MASA O JIGOTE)                            -->
+        <!-- ============================================================== -->
+        <div x-data="prepararModal()"
+            @abrir-modal-preparar.window="open()"
+            @keydown.escape.window="close()"
+            x-show="isOpen" x-cloak
+            class="fixed inset-0 z-[10000] flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-sm">
+            <div @click.away="close()"
+                class="w-full max-w-lg max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+                    <h2 class="text-sm font-black text-slate-900 dark:text-rose-400 uppercase flex items-center gap-2">
+                        <i class="fa-solid fa-bowl-rice text-rose-500"></i> REGISTRAR PREPARACIÓN
+                    </h2>
+                    <button type="button" @click="close()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white">
+                        <i class="fa-solid fa-xmark text-base"></i>
+                    </button>
+                </div>
+
+                <div class="p-5 overflow-y-auto space-y-4">
+                    @if($preparaciones->isEmpty())
+                        <div class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-bold uppercase space-y-2">
+                            <p>AÚN NO TIENES RECETAS DE MASAS O JIGOTES.</p>
+                            <a href="{{ route('productos.index', ['tab' => 'preparaciones']) }}"
+                                class="inline-block px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-black text-xs uppercase">+ CREAR EN RECETAS</a>
+                        </div>
+                    @else
+                        <form action="{{ route('produccion.tanda.store') }}" method="POST" class="space-y-4">
+                            @csrf
+                            <input type="hidden" name="fecha" value="{{ \Carbon\Carbon::now('America/La_Paz')->format('Y-m-d') }}">
+
+                            <!-- Fecha Hoy -->
+                            <div class="flex items-center justify-between bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-black text-slate-700 dark:text-slate-200 uppercase">
+                                <span><i class="fa-solid fa-calendar-day text-rose-500 mr-1.5"></i> FECHA</span>
+                                <span>{{ \Carbon\Carbon::now('America/La_Paz')->format('d/m/Y') }} (HOY)</span>
+                            </div>
+
+                            <!-- Selector agrupado en MASAS y JIGOTES -->
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">
+                                    RECETA (MASA O JIGOTE) <span class="text-amber-500">*</span>
+                                </label>
+                                <select name="preparacion_id" x-model="selectedPrepId" @change="onPrepChange()" required
+                                    class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 dark:text-white uppercase focus:border-rose-500 focus:outline-none">
+                                    <option value="">SELECCIONAR...</option>
+                                    @if($masas->isNotEmpty())
+                                        <optgroup label="🥟 MASAS">
+                                            @foreach($masas as $m)
+                                                <option value="{{ $m->id }}">{{ strtoupper($m->nombre) }} (BASE: {{ (float)$m->rinde_cantidad }})</option>
+                                            @endforeach
+                                        </optgroup>
+                                    @endif
+                                    @if($jigotes->isNotEmpty())
+                                        <optgroup label="🥣 JIGOTES">
+                                            @foreach($jigotes as $j)
+                                                <option value="{{ $j->id }}">{{ strtoupper($j->nombre) }} (BASE: ~{{ (float)$j->rinde_cantidad }})</option>
+                                            @endforeach
+                                        </optgroup>
+                                    @endif
+                                </select>
+                            </div>
+
+                            <!-- Proporción de receta (½, 1×, 2×, 3× o libre) + Cantidad Producida -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+                                    <label class="block text-[10px] font-black uppercase text-slate-500">PROPORCIÓN DE RECETA</label>
+                                    <div class="grid grid-cols-4 gap-1">
+                                        <button type="button" @click="setMultiplicador(0.5)" :class="multiplicador == 0.5 ? 'bg-rose-600 text-white' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'" class="py-1 rounded text-[11px] font-black">½</button>
+                                        <button type="button" @click="setMultiplicador(1)" :class="multiplicador == 1 ? 'bg-rose-600 text-white' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'" class="py-1 rounded text-[11px] font-black">1×</button>
+                                        <button type="button" @click="setMultiplicador(2)" :class="multiplicador == 2 ? 'bg-rose-600 text-white' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'" class="py-1 rounded text-[11px] font-black">2×</button>
+                                        <button type="button" @click="setMultiplicador(3)" :class="multiplicador == 3 ? 'bg-rose-600 text-white' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'" class="py-1 rounded text-[11px] font-black">3×</button>
+                                    </div>
+                                    <input type="number" step="any" min="0.1" name="tandas" x-model.number="multiplicador" @input="recalcularSugerido()" required
+                                        @focus="$event.target.select()" @click="$event.target.select()"
+                                        class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-black text-slate-900 dark:text-white text-center">
+                                </div>
+
+                                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2 flex flex-col justify-between">
+                                    <label class="block text-[10px] font-black uppercase text-slate-600 dark:text-slate-300">
+                                        CANTIDAD PRODUCIDA <span class="text-amber-500">*</span>
+                                    </label>
+                                    <input type="number" step="any" min="0.5" name="cantidad_producida" x-model.number="cantidadProducida" required
+                                        @focus="$event.target.select()" @click="$event.target.select()"
+                                        class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-lg font-black text-rose-600 dark:text-rose-400 text-center focus:border-rose-500 focus:outline-none">
+                                </div>
+                            </div>
+
+                            <!-- Insumos que se descontarán del almacén -->
+                            <div x-show="currentReceta.length > 0" x-cloak class="space-y-1.5">
+                                <span class="text-[10px] font-black text-slate-500 uppercase block">
+                                    📉 INSUMOS A DESCONTAR DE ALMACÉN:
+                                </span>
+                                <div class="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden">
+                                    <table class="w-full text-left text-[11px]">
+                                        <thead class="bg-slate-50 dark:bg-slate-950 text-[9px] font-black text-slate-400 uppercase border-b border-slate-200 dark:border-slate-800">
+                                            <tr>
+                                                <th class="py-1.5 px-2.5">INSUMO</th>
+                                                <th class="py-1.5 px-2.5 text-right">DESCUENTA</th>
+                                                <th class="py-1.5 px-2.5 text-right">ALMACÉN</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                            <template x-for="r in currentReceta" :key="r.insumo_id">
+                                                <tr>
+                                                    <td class="py-1.5 px-2.5 font-bold text-slate-800 dark:text-slate-200 uppercase" x-text="r.insumo_nombre"></td>
+                                                    <td class="py-1.5 px-2.5 text-right font-black text-rose-600 dark:text-rose-400"
+                                                        x-text="formatCant(r.cantidad_base * (multiplicador || 1), r.unidad)"></td>
+                                                    <td class="py-1.5 px-2.5 text-right font-bold"
+                                                        :class="r.stock_disponible < (r.cantidad_base * (multiplicador || 1)) ? 'text-rose-500' : 'text-slate-400'"
+                                                        x-text="formatCant(r.stock_disponible, r.unidad)"></td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">NOTA (OPCIONAL)</label>
+                                <input type="text" name="observaciones" placeholder="EJ. MASA PARA TURNO MAÑANA"
+                                    class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-800 dark:text-white uppercase">
+                            </div>
+
+                            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                                <button type="button" @click="close()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold uppercase">
+                                    CANCELAR
+                                </button>
+                                <button type="submit" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase shadow-sm flex items-center gap-1.5">
+                                    <i class="fa-solid fa-check"></i> CONFIRMAR PREPARACIÓN
+                                </button>
+                            </div>
+                        </form>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- MODAL 2: + ARMAR SALTEÑAS CRUDAS                               -->
+        <!-- ============================================================== -->
+        <div x-data="armarModal()"
+            @abrir-modal-armar.window="open()"
+            @keydown.escape.window="close()"
+            x-show="isOpen" x-cloak
+            class="fixed inset-0 z-[10000] flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-sm">
+            <div @click.away="close()"
+                class="w-full max-w-lg max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+                    <h2 class="text-sm font-black text-slate-900 dark:text-amber-400 uppercase flex items-center gap-2">
+                        <i class="fa-solid fa-cookie text-amber-500"></i> ARMAR SALTEÑAS (CRUDAS)
+                    </h2>
+                    <button type="button" @click="close()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white">
+                        <i class="fa-solid fa-xmark text-base"></i>
+                    </button>
+                </div>
+
+                <div class="p-5 overflow-y-auto space-y-4">
+                    <form action="{{ route('produccion.armado.store') }}" method="POST" class="space-y-4">
+                        @csrf
+                        <input type="hidden" name="fecha" value="{{ \Carbon\Carbon::now('America/La_Paz')->format('Y-m-d') }}">
+
+                        <!-- Fecha Hoy -->
+                        <div class="flex items-center justify-between bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-black text-slate-700 dark:text-slate-200 uppercase">
+                            <span><i class="fa-solid fa-calendar-day text-amber-500 mr-1.5"></i> FECHA</span>
+                            <span>{{ \Carbon\Carbon::now('America/La_Paz')->format('d/m/Y') }} (HOY)</span>
+                        </div>
+
+                        <!-- Salteña y Cantidad Armada -->
+                        <div class="grid grid-cols-12 gap-3">
+                            <div class="col-span-7">
+                                <label class="block text-[11px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">
+                                    SALTEÑA <span class="text-amber-500">*</span>
+                                </label>
+                                <select name="variante_id" x-model="selectedVarId" @change="onVarianteChange()" required
+                                    class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 dark:text-white uppercase focus:border-amber-500 focus:outline-none">
+                                    <option value="">SELECCIONAR...</option>
+                                    <template x-for="v in variantesList" :key="v.id">
+                                        <option :value="String(v.id)" x-text="`${v.nombre.toUpperCase()} (${v.stock_armadas})`"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div class="col-span-5">
+                                <label class="block text-[11px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">
+                                    CANTIDAD <span class="text-amber-500">*</span>
+                                </label>
+                                <input type="number" step="1" min="1" name="cantidad_armada" x-model.number="cantidadArmada" @input="syncCantidades()" required
+                                    @focus="$event.target.select()" @click="$event.target.select()"
+                                    class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-black text-amber-600 dark:text-amber-400 text-center focus:border-amber-500 focus:outline-none">
+                            </div>
+                        </div>
+
+                        <!-- 1. MASA (SOLO MASAS) -->
+                        <div class="p-3 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-[11px] font-black uppercase text-amber-700 dark:text-amber-400">
+                                    🥟 1. MASA UTILIZADA
+                                </label>
+                                <span x-show="selectedTapaId && tapasUsadas > cantidadArmada" x-cloak
+                                    class="text-[9px] font-black px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 uppercase">
+                                    MERMA: <span x-text="tapasUsadas - cantidadArmada"></span>
+                                </span>
+                            </div>
+                            <div class="grid grid-cols-12 gap-2">
+                                <div class="col-span-8">
+                                    <select name="tapa_preparacion_id" x-model="selectedTapaId"
+                                        class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-white uppercase">
+                                        <option value="">SIN DESCONTAR MASA</option>
+                                        <template x-for="m in masasOnly()" :key="m.id">
+                                            <option :value="String(m.id)" x-text="`${m.nombre.toUpperCase()} (DISP: ${m.stock_actual})`"></option>
+                                        </template>
+                                    </select>
+                                </div>
+                                <div class="col-span-4">
+                                    <input type="number" step="1" min="0" name="tapas_usadas" x-model.number="tapasUsadas" placeholder="Cant."
+                                        @focus="$event.target.select()" @click="$event.target.select()"
+                                        class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-black text-slate-900 dark:text-white text-center"
+                                        title="Cantidad usada (si se rompió alguna tapa, suma la merma aquí)">
+                                </div>
+                            </div>
+                            <p x-show="excedeStockMasa()" x-cloak class="text-[10px] font-bold text-rose-600 uppercase">
+                                ⚠️ Estás descontando más masa de la registrada (<span x-text="stockMasaSeleccionada()"></span> disponibles).
+                            </p>
+                        </div>
+
+                        <!-- 2. JIGOTE (SOLO JIGOTES) -->
+                        <div class="p-3 rounded-xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/50 space-y-2">
+                            <label class="block text-[11px] font-black uppercase text-rose-700 dark:text-rose-400">
+                                🥣 2. JIGOTE UTILIZADO
+                            </label>
+                            <div class="grid grid-cols-12 gap-2">
+                                <div class="col-span-8">
+                                    <select name="jigote_preparacion_id" x-model="selectedJigoteId"
+                                        class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-white uppercase">
+                                        <option value="">SIN DESCONTAR JIGOTE</option>
+                                        <template x-for="j in jigotesOnly()" :key="j.id">
+                                            <option :value="String(j.id)" x-text="`${j.nombre.toUpperCase()} (DISP: ~${j.stock_actual})`"></option>
+                                        </template>
+                                    </select>
+                                </div>
+                                <div class="col-span-4">
+                                    <input type="number" step="any" min="0" name="jigote_porciones_usadas" x-model.number="jigoteUsado" placeholder="Cant."
+                                        @focus="$event.target.select()" @click="$event.target.select()"
+                                        class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-black text-slate-900 dark:text-white text-center">
+                                </div>
+                            </div>
+                            <label x-show="selectedJigoteId" x-cloak class="flex items-center gap-2 text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase cursor-pointer">
+                                <input type="checkbox" name="terminar_olla" value="1" x-model="terminarOlla" class="rounded border-slate-300 text-rose-600 focus:ring-rose-500">
+                                <span>SE ACABÓ LA OLLA (DEJAR STOCK DE ESTE JIGOTE EN 0)</span>
+                            </label>
+                        </div>
+
+                        <!-- 3. INSUMOS DIRECTOS OPCIONALES (EJ. HUEVO, ACEITUNA, PASA) -->
+                        <div x-show="insumosDirectosActuales().length > 0" x-cloak
+                            class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+                            <span class="text-[10px] font-black uppercase text-slate-600 dark:text-slate-300 block">
+                                📦 3. INSUMOS DIRECTOS AL ARMAR (DESMARCA SI NO SE USARON)
+                            </span>
+                            <div class="space-y-1.5">
+                                <template x-for="ins in insumosDirectosActuales()" :key="ins.insumo_id">
+                                    <label class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs cursor-pointer">
+                                        <span class="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-200 uppercase">
+                                            <input type="checkbox" name="insumos_directos[]" :value="String(ins.insumo_id)" x-model="insumosMarcados"
+                                                class="rounded border-slate-300 text-amber-500 focus:ring-amber-500">
+                                            <span x-text="ins.nombre"></span>
+                                        </span>
+                                        <span class="font-black text-amber-600 dark:text-amber-400"
+                                            x-text="formatCant(ins.cantidad_por_saltena * (cantidadArmada || 0), ins.unidad)"></span>
+                                    </label>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">NOTA (OPCIONAL)</label>
+                            <input type="text" name="observaciones" placeholder="EJ. BANDEJA 1 Y 2"
+                                class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-800 dark:text-white uppercase">
+                        </div>
+
+                        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                            <button type="button" @click="close()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold uppercase">
+                                CANCELAR
+                            </button>
+                            <button type="submit" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase shadow-sm flex items-center gap-1.5">
+                                <i class="fa-solid fa-check"></i> CONFIRMAR ARMADO
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
 
@@ -562,50 +682,119 @@
 
 @section('scripts')
     <script>
-        function produccionManager(config) {
+        function formatCantidadLegible(cant, unidad) {
+            const val = parseFloat(cant) || 0;
+            const u = (unidad || '').toLowerCase();
+            if (u === 'kg' && val > 0 && val < 1) {
+                return `${Math.round(val * 1000 * 100) / 100} G`;
+            }
+            if ((u === 'litro' || u === 'l') && val > 0 && val < 1) {
+                return `${Math.round(val * 1000 * 100) / 100} ML`;
+            }
+            const clean = Math.round(val * 1000) / 1000;
+            return `${clean} ${u.toUpperCase()}`;
+        }
+
+        function cocinaManager(config) {
             return {
                 activeTab: config.activeTab || 'tandas',
                 preparacionesList: config.preparaciones || [],
                 variantesList: config.variantes || [],
+                formatCant: formatCantidadLegible,
             };
         }
 
-        function tandaForm() {
+        function prepararModal() {
             return {
+                isOpen: false,
                 selectedPrepId: '',
-                cantidadProducida: 100,
+                multiplicador: 1,
+                cantidadProducida: 30,
                 currentReceta: [],
+                open() {
+                    this.selectedPrepId = '';
+                    this.multiplicador = 1;
+                    this.cantidadProducida = 30;
+                    this.currentReceta = [];
+                    this.isOpen = true;
+                },
+                close() {
+                    this.isOpen = false;
+                },
                 onPrepChange() {
-                    const prep = this.preparacionesList.find(p => p.id == this.selectedPrepId);
+                    const prep = this.preparacionesList.find(p => String(p.id) === String(this.selectedPrepId));
                     if (prep) {
                         this.currentReceta = prep.receta || [];
-                        this.cantidadProducida = parseFloat(prep.rinde_cantidad) || 100;
+                        this.recalcularSugerido();
                     } else {
                         this.currentReceta = [];
-                        this.cantidadProducida = 100;
                     }
                 },
-                esJigote() {
-                    const prep = this.preparacionesList.find(p => p.id == this.selectedPrepId);
-                    if (!prep) return false;
-                    const name = prep.nombre.toLowerCase();
-                    return name.includes('jigote') || name.includes('relleno') || (prep.tipo_preparacion === 'jigote');
+                setMultiplicador(m) {
+                    this.multiplicador = m;
+                    this.recalcularSugerido();
+                },
+                recalcularSugerido() {
+                    const prep = this.preparacionesList.find(p => String(p.id) === String(this.selectedPrepId));
+                    if (prep) {
+                        const base = parseFloat(prep.rinde_cantidad) || 0;
+                        const mult = parseFloat(this.multiplicador) || 1;
+                        this.cantidadProducida = Math.round(base * mult * 10) / 10;
+                    }
                 }
             };
         }
 
-        function armadoForm() {
+        function armarModal() {
             return {
-                cantidadArmada: 80,
+                isOpen: false,
                 selectedVarId: '',
+                cantidadArmada: 30,
                 selectedTapaId: '',
-                tapasUsadas: 80,
+                tapasUsadas: 30,
                 selectedJigoteId: '',
-                jigoteUsado: 80,
+                jigoteUsado: 30,
+                terminarOlla: false,
+                insumosMarcados: [],
+                open() {
+                    this.selectedVarId = '';
+                    this.cantidadArmada = 30;
+                    this.selectedTapaId = '';
+                    this.tapasUsadas = 30;
+                    this.selectedJigoteId = '';
+                    this.jigoteUsado = 30;
+                    this.terminarOlla = false;
+                    this.insumosMarcados = [];
+                    this.isOpen = true;
+                },
+                close() {
+                    this.isOpen = false;
+                },
+                masasOnly() {
+                    return this.preparacionesList.filter(p => p.tipo_preparacion === 'masa');
+                },
+                jigotesOnly() {
+                    return this.preparacionesList.filter(p => p.tipo_preparacion === 'jigote');
+                },
+                insumosDirectosActuales() {
+                    const v = this.variantesList.find(item => String(item.id) === String(this.selectedVarId));
+                    return v ? (v.insumos_directos || []) : [];
+                },
+                onVarianteChange() {
+                    this.insumosMarcados = this.insumosDirectosActuales().map(i => String(i.insumo_id));
+                },
                 syncCantidades() {
                     const cant = parseFloat(this.cantidadArmada) || 0;
                     this.tapasUsadas = cant;
                     this.jigoteUsado = cant;
+                },
+                stockMasaSeleccionada() {
+                    const m = this.masasOnly().find(p => String(p.id) === String(this.selectedTapaId));
+                    return m ? (parseFloat(m.stock_actual) || 0) : 0;
+                },
+                excedeStockMasa() {
+                    if (!this.selectedTapaId) return false;
+                    return (parseFloat(this.tapasUsadas) || 0) > this.stockMasaSeleccionada();
                 }
             };
         }
