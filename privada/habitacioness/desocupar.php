@@ -41,9 +41,9 @@ if ($habitacionID) {
                 }
             }
 
-            // 2. Finalizar el hospedaje (Estado unificado: INACTIVO)
-            $db->ejecutar("UPDATE hospedajes SET estado = 'INACTIVO', checkout = ?, _fec_modificacion = ?, _usuario = ? 
-                          WHERE hospedajeID = ? AND empresaID = ?", [$ahora, $ahora, $usuarioID, $hospedaje['hospedajeID'], $empresaID]);
+            // 2. Finalizar el hospedaje (Estado unificado: INACTIVO, conservando el _usuario que lo registró)
+            $db->ejecutar("UPDATE hospedajes SET estado = 'INACTIVO', checkout = ?, _fec_modificacion = ? 
+                          WHERE hospedajeID = ? AND empresaID = ?", [$ahora, $ahora, $hospedaje['hospedajeID'], $empresaID]);
 
             // 3. Cambiar habitación a LIMPIEZA (Base de datos real)
             $db->ejecutar("UPDATE habitaciones SET estado = 'LIMPIEZA' WHERE habitacionID = ? AND empresaID = ?", [$habitacionID, $empresaID]);

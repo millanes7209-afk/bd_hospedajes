@@ -22,8 +22,8 @@ if (isset($_GET['habitacionID'])) {
         $hospedaje = $db->obtenerFila($sql, [$habitacionID, $empresaID]);
 
         if ($hospedaje) {
-            $db->ejecutar("UPDATE hospedajes SET estado = 'INACTIVO', _fec_modificacion = ?, _usuario = ? 
-                          WHERE hospedajeID = ? AND empresaID = ?", [$ahora, $usuarioID, $hospedaje['hospedajeID'], $empresaID]);
+            $db->ejecutar("UPDATE hospedajes SET estado = 'INACTIVO', _fec_modificacion = ? 
+                          WHERE hospedajeID = ? AND empresaID = ?", [$ahora, $hospedaje['hospedajeID'], $empresaID]);
 
             $db->ejecutar("UPDATE habitaciones SET estado = 'LIMPIEZA' WHERE habitacionID = ? AND empresaID = ?", [$habitacionID, $empresaID]);
             $_SESSION['mensaje'] = "Habitación liberada (LIMPIEZA).";
