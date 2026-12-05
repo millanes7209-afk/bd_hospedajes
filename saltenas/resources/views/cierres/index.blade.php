@@ -143,7 +143,7 @@
                                         </span>
                                     </div>
                                     <span class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 block">
-                                        Recibido: {{ $cp->created_at ? $cp->created_at->format('H:i') . ' hrs' : 'Hoy' }} | Origen: POS Móvil
+                                        Recibido: {{ $cp->created_at ? $cp->created_at->copy()->timezone('America/La_Paz')->format('H:i') . ' hrs' : 'Hoy' }} | Origen: POS Móvil
                                     </span>
                                 </div>
 

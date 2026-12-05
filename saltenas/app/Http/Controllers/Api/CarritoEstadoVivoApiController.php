@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\CarritoTurnoVivo;
 use App\Services\SchemaSyncService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -114,13 +115,19 @@ class CarritoEstadoVivoApiController extends Controller
             ? $existente->abierto_at
             : ($estado === 'abierto' ? now() : ($existente->abierto_at ?? now()));
 
+        $hoyBolivia = Carbon::now('America/La_Paz')->toDateString();
+        $fechaTurno = $data['fecha'] ?? $hoyBolivia;
+        if ($fechaTurno > $hoyBolivia) {
+            $fechaTurno = $hoyBolivia;
+        }
+
         $turnoVivo = CarritoTurnoVivo::updateOrCreate(
             ['carrito_id' => $carritoId],
             [
                 'turno_remoto_id' => $turnoRemotoId,
                 'estado' => $estado,
                 'stock_aceptado' => (bool) ($data['stock_aceptado'] ?? false),
-                'fecha' => $data['fecha'] ?? now()->timezone('America/La_Paz')->toDateString(),
+                'fecha' => $fechaTurno,
                 'abierto_at' => $abiertoAt,
                 'cerrado_at' => $estado === 'cerrado' ? now() : null,
                 'total_enviadas' => $totalEnviadas,
