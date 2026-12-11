@@ -3,28 +3,40 @@
 @section('title', 'COMPRAS — SALTEÑAS')
 
 @section('content')
-    <div class="space-y-6" x-data="compraForm()">
+    <div class="space-y-5" x-data="compraForm()"
+        x-effect="document.body.style.overflow = modalOpen ? 'hidden' : ''"
+        @keydown.escape.window="closeModal()">
         @include('partials.caja-tabs', ['active' => 'compras'])
 
-        <!-- Header Principal: Solo COMPRAS -->
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-xl shadow-sm">
-            <h1 class="text-xl font-black text-slate-900 dark:text-white uppercase flex items-center gap-2">
-                <i class="fa-solid fa-cart-shopping text-cyan-600 dark:text-cyan-400"></i> COMPRAS
-            </h1>
+        <!-- Header Principal + Botón CRUD Tradicional -->
+        <div class="flex items-center justify-between gap-3">
+            <div>
+                <h1 class="text-xl font-black text-slate-900 dark:text-white uppercase flex items-center gap-2">
+                    <i class="fa-solid fa-cart-shopping text-cyan-600 dark:text-cyan-400"></i> COMPRAS
+                </h1>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 font-bold uppercase mt-0.5">
+                    HISTORIAL DE COMPRAS Y GASTOS DE MATERIA PRIMA
+                </p>
+            </div>
+            <button type="button" @click="openModal()"
+                class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-black text-xs uppercase tracking-wider shadow-sm transition-all flex items-center gap-1.5 shrink-0">
+                <i class="fa-solid fa-plus"></i>
+                <span>NUEVA COMPRA</span>
+            </button>
         </div>
 
-        <!-- KPI Cards: Métricas Rápidas (Compras de Hoy y del Mes Lado a Lado) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- KPI Cards: Compras de Hoy y del Mes Lado a Lado -->
+        <div class="grid grid-cols-2 gap-3 sm:gap-4">
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm flex items-center justify-between">
                 <div>
                     <span class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest block mb-1">
                         🛒 COMPRAS DE HOY
                     </span>
-                    <span class="text-2xl font-black text-rose-600 dark:text-rose-400 tracking-tight">
+                    <span class="text-xl sm:text-2xl font-black text-rose-600 dark:text-rose-400 tracking-tight">
                         Bs. {{ number_format($totalComprasHoy, 2) }}
                     </span>
                 </div>
-                <div class="p-3 bg-rose-50 dark:bg-rose-500/10 rounded-xl text-rose-600 dark:text-rose-400">
+                <div class="hidden sm:flex p-3 bg-rose-50 dark:bg-rose-500/10 rounded-xl text-rose-600 dark:text-rose-400">
                     <i class="fa-solid fa-calendar-day text-xl"></i>
                 </div>
             </div>
@@ -34,25 +46,33 @@
                     <span class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest block mb-1">
                         📅 TOTAL ESTE MES
                     </span>
-                    <span class="text-2xl font-black text-cyan-600 dark:text-cyan-400 tracking-tight">
+                    <span class="text-xl sm:text-2xl font-black text-cyan-600 dark:text-cyan-400 tracking-tight">
                         Bs. {{ number_format($totalComprasMes, 2) }}
                     </span>
                 </div>
-                <div class="p-3 bg-cyan-50 dark:bg-cyan-500/10 rounded-xl text-cyan-600 dark:text-cyan-400">
+                <div class="hidden sm:flex p-3 bg-cyan-50 dark:bg-cyan-500/10 rounded-xl text-cyan-600 dark:text-cyan-400">
                     <i class="fa-solid fa-receipt text-xl"></i>
                 </div>
             </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-            <!-- Formulario Registrar Compra (Col 8) -->
-            <div class="lg:col-span-8">
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4 shadow-sm">
-                    <h2 class="text-xs font-black text-slate-900 dark:text-cyan-400 uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-                        <i class="fa-solid fa-cart-plus text-cyan-500"></i> REGISTRAR COMPRA
+        <!-- Modal CRUD: Registrar Nueva Compra (PC y Móvil) -->
+        <div x-show="modalOpen" x-cloak
+            class="fixed inset-0 z-[10000] flex items-center justify-center p-2 sm:p-4 bg-slate-950/75 backdrop-blur-sm">
+            <div @click.away="closeModal()"
+                class="w-full max-w-4xl max-h-[92vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+                <!-- Cabecera Fija del Modal -->
+                <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+                    <h2 class="text-sm font-black text-slate-900 dark:text-cyan-400 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-cart-plus text-cyan-500"></i> REGISTRAR NUEVA COMPRA
                     </h2>
+                    <button type="button" @click="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
 
+                <!-- Cuerpo Scrollable del Modal -->
+                <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
                     <form action="{{ route('compras.store') }}" method="POST" class="space-y-4">
                         @csrf
 
@@ -62,7 +82,7 @@
                                 <label class="block text-[11px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">
                                     FECHA DE COMPRA <span class="text-amber-500">*</span>
                                 </label>
-                                <input type="date" name="fecha" required value="{{ date('Y-m-d') }}"
+                                <input type="date" name="fecha" required value="{{ \Carbon\Carbon::now('America/La_Paz')->format('Y-m-d') }}"
                                     @focus="$event.target.select()" @click="$event.target.select()"
                                     class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-amber-600 dark:text-amber-400 focus:border-cyan-500 focus:outline-none">
                             </div>
@@ -563,71 +583,18 @@
                                 class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-medium text-slate-900 dark:text-slate-200 focus:border-cyan-500 focus:outline-none uppercase"></textarea>
                         </div>
 
-                        <button type="submit" :disabled="rows.length === 0"
-                            :class="rows.length === 0 ? 'opacity-50 cursor-not-allowed bg-slate-400' : 'bg-cyan-600 hover:bg-cyan-500'"
-                            class="w-full py-3 px-4 rounded-lg text-white font-black text-xs uppercase tracking-wider shadow-sm transition-all flex items-center justify-center gap-2">
-                            <i class="fa-solid fa-cart-check text-sm"></i> REGISTRAR COMPRA
-                        </button>
+                        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                            <button type="button" @click="closeModal()"
+                                class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-xs uppercase">
+                                CANCELAR
+                            </button>
+                            <button type="submit" :disabled="rows.length === 0"
+                                :class="rows.length === 0 ? 'opacity-50 cursor-not-allowed bg-slate-400' : 'bg-cyan-600 hover:bg-cyan-500'"
+                                class="px-5 py-2.5 rounded-xl text-white font-black text-xs uppercase tracking-wider shadow-sm transition-all flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-cart-check text-sm"></i> REGISTRAR COMPRA
+                            </button>
+                        </div>
                     </form>
-                </div>
-            </div>
-
-            <!-- Panel Lateral: Stock Actual de Insumos (Col 4) -->
-            <div class="lg:col-span-4 space-y-4">
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
-                    <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                        <h2 class="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                            <i class="fa-solid fa-boxes-stacked text-amber-500"></i> STOCK EN ALMACÉN
-                        </h2>
-                        <span class="text-[10px] font-bold text-slate-400 uppercase">{{ $insumos->count() }} ÍTEMS</span>
-                    </div>
-
-                    <div class="max-h-[500px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 text-xs">
-                        @forelse($insumos as $ins)
-                            @php
-                                $stock = (float)$ins->stock_actual;
-                                $ultimoPrecio = $ins->ultimo_precio;
-                            @endphp
-                            <div class="p-3.5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
-                                <div>
-                                    <div class="font-bold text-slate-900 dark:text-white uppercase">
-                                        {{ $ins->nombre }}
-                                    </div>
-                                    <div class="text-[10px] text-slate-500 dark:text-slate-400 uppercase mt-0.5">
-                                        Último: <span class="font-bold text-slate-700 dark:text-slate-300">Bs. {{ number_format($ultimoPrecio, 2) }}</span> / {{ strtoupper($ins->unidad_medida) }}
-                                    </div>
-                                </div>
-                                <div class="text-right">
-                                    @if($stock > 0)
-                                        <span class="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400 font-black text-[11px] uppercase">
-                                            @if(strtolower($ins->unidad_medida) === 'kg' && $stock < 1)
-                                                {{ round($stock * 1000) }} g ({{ number_format($stock, 2) }} KG)
-                                            @elseif(strtolower($ins->unidad_medida) === 'litro' && $stock < 1)
-                                                {{ round($stock * 1000) }} ml ({{ number_format($stock, 2) }} L)
-                                            @else
-                                                {{ (float)$stock == (int)$stock ? number_format($stock, 0) : number_format($stock, 2) }} {{ strtoupper($ins->unidad_medida) }}
-                                            @endif
-                                        </span>
-                                    @else
-                                        <span class="px-2.5 py-1 rounded-full bg-rose-100 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-400 font-bold text-[10px] uppercase">
-                                            0.00
-                                        </span>
-                                    @endif
-                                </div>
-                            </div>
-                        @empty
-                            <div class="p-6 text-center text-slate-400 uppercase text-xs font-bold">
-                                No hay insumos registrados aún.
-                            </div>
-                        @endforelse
-                    </div>
-
-                    <div class="p-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40 text-center">
-                        <a href="{{ route('productos.index', ['tab' => 'insumos']) }}"
-                            class="text-[11px] font-black uppercase text-cyan-600 dark:text-cyan-400 hover:underline">
-                            Administrar Insumos &rarr;
-                        </a>
-                    </div>
                 </div>
             </div>
         </div>
@@ -739,10 +706,17 @@
 <script>
     function compraForm() {
         return {
+            modalOpen: false,
             metodoPago: 'efectivo',
             insumosList: {!! json_encode($insumosList ?? []) !!},
             rows: [],
             inputError: '',
+            openModal() {
+                this.modalOpen = true;
+            },
+            closeModal() {
+                this.modalOpen = false;
+            },
             inputItem: {
                 insumo_id: '',
                 nombre: '',
