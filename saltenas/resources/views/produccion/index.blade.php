@@ -490,11 +490,16 @@
                                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                                             <template x-for="r in currentReceta" :key="r.insumo_id">
                                                 <tr>
-                                                    <td class="py-1.5 px-2.5 font-bold text-slate-800 dark:text-slate-200 uppercase" x-text="r.insumo_nombre"></td>
+                                                    <td class="py-1.5 px-2.5 font-bold text-slate-800 dark:text-slate-200 uppercase">
+                                                        <span x-text="r.insumo_nombre"></span>
+                                                        <span x-show="(r.rendimiento_porcentaje || 100) < 100" x-cloak
+                                                            class="block text-[9px] font-bold text-amber-600 dark:text-amber-400"
+                                                            x-text="`${formatCant(r.cantidad_base * (multiplicador || 1), r.unidad)} neto (${r.rendimiento_porcentaje}% útil)`"></span>
+                                                    </td>
                                                     <td class="py-1.5 px-2.5 text-right font-black text-rose-600 dark:text-rose-400"
-                                                        x-text="formatCant(r.cantidad_base * (multiplicador || 1), r.unidad)"></td>
+                                                        x-text="formatCant((r.cantidad_bruta_base || r.cantidad_base) * (multiplicador || 1), r.unidad)"></td>
                                                     <td class="py-1.5 px-2.5 text-right font-bold"
-                                                        :class="r.stock_disponible < (r.cantidad_base * (multiplicador || 1)) ? 'text-rose-500' : 'text-slate-400'"
+                                                        :class="r.stock_disponible < ((r.cantidad_bruta_base || r.cantidad_base) * (multiplicador || 1)) ? 'text-rose-500' : 'text-slate-400'"
                                                         x-text="formatCant(r.stock_disponible, r.unidad)"></td>
                                                 </tr>
                                             </template>
@@ -652,7 +657,7 @@
                                             <span x-text="ins.nombre"></span>
                                         </span>
                                         <span class="font-black text-amber-600 dark:text-amber-400"
-                                            x-text="formatCant(ins.cantidad_por_saltena * (cantidadArmada || 0), ins.unidad)"></span>
+                                            x-text="formatCant((ins.cantidad_bruta_por_saltena || ins.cantidad_por_saltena) * (cantidadArmada || 0), ins.unidad)"></span>
                                     </label>
                                 </template>
                             </div>

@@ -59,7 +59,7 @@ class VarianteSaltena extends Model
             if ($cantidad <= 0) continue;
 
             if ($receta->tipo_componente === 'insumo' && $receta->insumo) {
-                $precioInsumo = $fecha ? $receta->insumo->precioEnFecha($fecha) : $receta->insumo->ultimo_precio;
+                $precioInsumo = $receta->insumo->precioNetoEnFecha($fecha);
                 $costoTotalUnitario += ($cantidad * $precioInsumo);
             } elseif ($receta->tipo_componente === 'preparacion' && $receta->preparacion) {
                 $costoPrepUnidad = $receta->preparacion->costoEnFecha($fecha);
@@ -134,7 +134,7 @@ class VarianteSaltena extends Model
             if ($cant <= 0) continue;
 
             if ($receta->tipo_componente === 'insumo' && $receta->insumo) {
-                $precio = $fecha ? $receta->insumo->precioEnFecha($fecha) : $receta->insumo->ultimo_precio;
+                $precio = $receta->insumo->precioNetoEnFecha($fecha);
                 $subtotal = $cant * $precio;
                 $porcentaje = $costoTotal > 0 ? ($subtotal / $costoTotal) * 100 : 0;
 
@@ -143,6 +143,7 @@ class VarianteSaltena extends Model
                     'id' => $receta->insumo->id,
                     'nombre' => $receta->insumo->nombre,
                     'unidad' => $receta->insumo->unidad_medida,
+                    'rendimiento_porcentaje' => (float)($receta->insumo->rendimiento_porcentaje ?? 100),
                     'cantidad' => $cant,
                     'precio_unitario' => (float)$precio,
                     'costo_aporte' => (float)$subtotal,

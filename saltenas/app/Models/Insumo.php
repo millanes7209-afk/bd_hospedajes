@@ -16,12 +16,52 @@ class Insumo extends Model
         'unidad_medida',
         'stock_actual',
         'stock_minimo',
+        'rendimiento_porcentaje',
     ];
 
     protected $casts = [
         'stock_actual' => 'decimal:3',
         'stock_minimo' => 'decimal:3',
+        'rendimiento_porcentaje' => 'decimal:2',
     ];
+
+    /**
+     * Factor de rendimiento útil (0.01 a 1.00). Ej. 83.33% -> 0.8333
+     */
+    public function getFactorRendimientoAttribute(): float
+    {
+        $rend = (float)($this->rendimiento_porcentaje ?? 100);
+        if ($rend <= 0 || $rend > 100) {
+            return 1.0;
+        }
+        return $rend / 100.0;
+    }
+
+    /**
+     * Convierte una cantidad limpia/pelada (peso neto usado en receta)
+     * al peso bruto equivalente que realmente se consume del almacén.
+     */
+    public function cantidadBruta(float $cantidadNeta): float
+    {
+        return $cantidadNeta / $this->factor_rendimiento;
+    }
+
+    /**
+     * Costo unitario real del insumo ya limpio/pelado (ajustado por merma).
+     */
+    public function precioNetoEnFecha($fecha = null): float
+    {
+        $precioBruto = (float)$this->precioEnFecha($fecha);
+        if ($precioBruto <= 0) {
+            return 0.0;
+        }
+        return $precioBruto / $this->factor_rendimiento;
+    }
+
+    public function getPrecioNetoAttribute(): float
+    {
+        return $this->precioNetoEnFecha();
+    }
 
     public function preciosHistorial()
     {

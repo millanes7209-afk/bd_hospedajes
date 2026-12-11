@@ -63,6 +63,8 @@ class ProduccionController extends Controller
                 'insumo_nombre' => $r->insumo->nombre ?? 'Insumo',
                 'unidad' => strtolower($r->insumo->unidad_medida ?? 'kg'),
                 'cantidad_base' => (float)$r->cantidad_usada,
+                'rendimiento_porcentaje' => (float)($r->insumo->rendimiento_porcentaje ?? 100),
+                'cantidad_bruta_base' => $r->insumo ? round($r->insumo->cantidadBruta((float)$r->cantidad_usada), 4) : (float)$r->cantidad_usada,
                 'stock_disponible' => (float)($r->insumo->stock_actual ?? 0),
                 'precio_compra' => (float)($r->insumo->ultimo_precio ?? 0),
             ])->values(),
@@ -79,6 +81,8 @@ class ProduccionController extends Controller
                     'nombre' => $r->insumo->nombre,
                     'unidad' => strtolower($r->insumo->unidad_medida ?? 'unidad'),
                     'cantidad_por_saltena' => (float)$r->cantidad_usada,
+                    'rendimiento_porcentaje' => (float)($r->insumo->rendimiento_porcentaje ?? 100),
+                    'cantidad_bruta_por_saltena' => round($r->insumo->cantidadBruta((float)$r->cantidad_usada), 4),
                     'stock_disponible' => (float)($r->insumo->stock_actual ?? 0),
                 ])->values(),
         ])->values();
@@ -139,11 +143,12 @@ class ProduccionController extends Controller
 
             foreach ($prep->receta as $item) {
                 if ($item->insumo) {
-                    $cantidadTotalInsumo = (float)$item->cantidad_usada * $numTandas;
+                    $cantidadNeta = (float)$item->cantidad_usada * $numTandas;
+                    $cantidadBruta = $item->insumo->cantidadBruta($cantidadNeta);
                     $precioInsumo = (float)$item->insumo->ultimo_precio;
-                    $costoTotal += ($cantidadTotalInsumo * $precioInsumo);
+                    $costoTotal += ($cantidadBruta * $precioInsumo);
 
-                    $item->insumo->decrement('stock_actual', $cantidadTotalInsumo);
+                    $item->insumo->decrement('stock_actual', $cantidadBruta);
                 }
             }
 
@@ -181,7 +186,7 @@ class ProduccionController extends Controller
             if ($prep) {
                 foreach ($prep->receta as $item) {
                     if ($item->insumo) {
-                        $cantDevolver = (float)$item->cantidad_usada * $numTandas;
+                        $cantDevolver = $item->insumo->cantidadBruta((float)$item->cantidad_usada * $numTandas);
                         $item->insumo->increment('stock_actual', $cantDevolver);
                     }
                 }
@@ -268,15 +273,16 @@ class ProduccionController extends Controller
             if (!empty($idsMarcados)) {
                 foreach ($var->recetas as $receta) {
                     if ($receta->tipo_componente === 'insumo' && $receta->insumo && in_array((int)$receta->insumo_id, $idsMarcados, true)) {
-                        $cantTotal = (float)$receta->cantidad_usada * $cantidadArmada;
-                        if ($cantTotal > 0) {
-                            $receta->insumo->decrement('stock_actual', $cantTotal);
-                            $costoTotalArmado += ($cantTotal * (float)$receta->insumo->ultimo_precio);
+                        $cantNeta = (float)$receta->cantidad_usada * $cantidadArmada;
+                        $cantBruta = $receta->insumo->cantidadBruta($cantNeta);
+                        if ($cantBruta > 0) {
+                            $receta->insumo->decrement('stock_actual', $cantBruta);
+                            $costoTotalArmado += ($cantBruta * (float)$receta->insumo->ultimo_precio);
                             $insumosDescontados[] = [
                                 'insumo_id' => $receta->insumo_id,
                                 'nombre' => $receta->insumo->nombre,
                                 'unidad' => strtolower($receta->insumo->unidad_medida ?? 'unidad'),
-                                'cantidad' => round($cantTotal, 4),
+                                'cantidad' => round($cantBruta, 4),
                             ];
                         }
                     }

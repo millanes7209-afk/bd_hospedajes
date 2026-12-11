@@ -42,9 +42,12 @@ Route::middleware(['auth'])->group(function () {
     // Catálogo Unificado: Productos & Recetas (Variantes, Preparaciones, Insumos)
     Route::get('/productos', [\App\Http\Controllers\ProductoController::class, 'index'])->name('productos.index');
 
-    // Insumos (CRUD Completo — Pestaña dentro de CAJA)
+    // Insumos (CRUD Completo + Pelado + Salidas — Pestaña dentro de CAJA)
     Route::get('/insumos', [InsumoController::class, 'index'])->name('insumos.index');
     Route::post('/insumos', [InsumoController::class, 'store'])->name('insumos.store');
+    Route::post('/insumos/pelar', [InsumoController::class, 'pelar'])->name('insumos.pelar');
+    Route::post('/insumos/salida', [InsumoController::class, 'registrarSalida'])->name('insumos.salida');
+    Route::delete('/insumos/movimiento/{id}', [InsumoController::class, 'destroyMovimiento'])->name('insumos.movimiento.destroy');
     Route::put('/insumos/{id}', [InsumoController::class, 'update'])->name('insumos.update');
     Route::delete('/insumos/{id}', [InsumoController::class, 'destroy'])->name('insumos.destroy');
 

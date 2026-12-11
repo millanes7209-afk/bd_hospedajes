@@ -37,11 +37,33 @@ class SchemaSyncService
             self::addColumnSafe('insumos', 'stock_minimo', function (Blueprint $table) {
                 $table->decimal('stock_minimo', 12, 3)->default(0);
             });
+            self::addColumnSafe('insumos', 'rendimiento_porcentaje', function (Blueprint $table) {
+                $table->decimal('rendimiento_porcentaje', 5, 2)->default(100);
+            });
             try {
                 DB::statement("ALTER TABLE insumos MODIFY COLUMN stock_actual DECIMAL(12, 3) NOT NULL DEFAULT 0.000");
                 DB::statement("ALTER TABLE insumos MODIFY COLUMN stock_minimo DECIMAL(12, 3) NOT NULL DEFAULT 0.000");
+                DB::statement("UPDATE insumos SET rendimiento_porcentaje = 100 WHERE rendimiento_porcentaje IS NULL OR rendimiento_porcentaje <= 0");
             } catch (\Throwable $e) {}
         }
+
+        try {
+            if (!Schema::hasTable('insumo_movimientos')) {
+                Schema::create('insumo_movimientos', function (Blueprint $table) {
+                    $table->id();
+                    $table->date('fecha');
+                    $table->foreignId('insumo_id')->constrained('insumos')->onDelete('cascade');
+                    $table->unsignedBigInteger('insumo_destino_id')->nullable();
+                    $table->string('tipo', 30); // consumo_casa, danado, pelado
+                    $table->decimal('cantidad', 12, 3)->default(0);
+                    $table->decimal('cantidad_destino', 12, 3)->nullable();
+                    $table->decimal('costo_estimado', 10, 2)->default(0);
+                    $table->string('observacion', 255)->nullable();
+                    $table->unsignedBigInteger('user_id')->nullable();
+                    $table->timestamps();
+                });
+            }
+        } catch (\Throwable $e) {}
 
         if (Schema::hasTable('compra_detalle')) {
             try {

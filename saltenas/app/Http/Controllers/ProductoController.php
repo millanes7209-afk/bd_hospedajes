@@ -58,7 +58,9 @@ class ProductoController extends Controller
             'id' => $i->id,
             'nombre' => $i->nombre,
             'unidad_medida' => strtolower($i->unidad_medida),
-            'ultimo_precio' => (float)$i->ultimo_precio,
+            'ultimo_precio' => (float)$i->precio_neto,
+            'precio_bruto' => (float)$i->ultimo_precio,
+            'rendimiento_porcentaje' => (float)($i->rendimiento_porcentaje ?? 100),
         ])->values();
 
         $preparacionesJson = $preparaciones->map(fn($p) => [

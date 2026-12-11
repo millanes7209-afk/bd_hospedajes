@@ -34,7 +34,7 @@ class Preparacion extends Model
     }
 
     /**
-     * Costo total del lote completo (ej. toda la tanda de masa preparada)
+     * Costo total del lote completo (ajustado por rendimiento útil / merma de cada insumo)
      */
     public function costoTotalLote($fecha = null): float
     {
@@ -42,8 +42,8 @@ class Preparacion extends Model
 
         foreach ($this->receta as $item) {
             if ($item->insumo) {
-                $precio = $fecha ? $item->insumo->precioEnFecha($fecha) : $item->insumo->ultimo_precio;
-                $costoTotal += ((float)$item->cantidad_usada * $precio);
+                $precioNeto = $item->insumo->precioNetoEnFecha($fecha);
+                $costoTotal += ((float)$item->cantidad_usada * $precioNeto);
             }
         }
 
@@ -82,8 +82,10 @@ class Preparacion extends Model
 
         foreach ($this->receta as $item) {
             if (!$item->insumo) continue;
-            $precioUnit = $fecha ? $item->insumo->precioEnFecha($fecha) : $item->insumo->ultimo_precio;
-            $subtotalLote = (float)$item->cantidad_usada * $precioUnit;
+            $precioUnitNeto = $item->insumo->precioNetoEnFecha($fecha);
+            $cantNeta = (float)$item->cantidad_usada;
+            $cantBruta = $item->insumo->cantidadBruta($cantNeta);
+            $subtotalLote = $cantNeta * $precioUnitNeto;
             $costoPorSaltena = $subtotalLote / $rinde;
             $porcentaje = $totalLote > 0 ? ($subtotalLote / $totalLote) * 100 : 0;
 
@@ -91,8 +93,10 @@ class Preparacion extends Model
                 'insumo_id' => $item->insumo->id,
                 'nombre' => $item->insumo->nombre,
                 'unidad' => $item->insumo->unidad_medida,
-                'cantidad_lote' => (float)$item->cantidad_usada,
-                'precio_compra' => (float)$precioUnit,
+                'rendimiento_porcentaje' => (float)($item->insumo->rendimiento_porcentaje ?? 100),
+                'cantidad_lote' => $cantNeta,
+                'cantidad_bruta' => round($cantBruta, 4),
+                'precio_compra' => (float)$precioUnitNeto,
                 'subtotal_lote' => (float)$subtotalLote,
                 'costo_por_saltena' => (float)$costoPorSaltena,
                 'porcentaje_lote' => round($porcentaje, 1),
