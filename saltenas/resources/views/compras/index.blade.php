@@ -136,18 +136,11 @@
                                     placeholder="ESCRIBE O ELIGE UN INSUMO (EJ. HARINA, QUESO, PAPA)..."
                                     class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 dark:text-white uppercase focus:border-cyan-500 focus:outline-none">
 
-                                <!-- Indicador compacto del insumo detectado -->
-                                <div x-show="hasSelectedInsumo()" x-cloak class="flex items-center justify-between text-[10px]">
-                                    <template x-if="!inputItem.es_nuevo && inputItem.insumo_id">
-                                        <span class="font-extrabold text-emerald-600 dark:text-emerald-400 uppercase flex items-center gap-1">
-                                            <i class="fa-solid fa-circle-check"></i> MEDIDA HEREDADA: <span x-text="inputItem.unidad_medida.toUpperCase()"></span>
-                                        </span>
-                                    </template>
-                                    <template x-if="inputItem.es_nuevo">
-                                        <span class="font-extrabold text-cyan-600 dark:text-cyan-400 uppercase flex items-center gap-1">
-                                            <i class="fa-solid fa-circle-plus"></i> INSUMO NUEVO — ELIGE SU MEDIDA
-                                        </span>
-                                    </template>
+                                <!-- Solo avisar si es un insumo nuevo por crear -->
+                                <div x-show="inputItem.es_nuevo && hasSelectedInsumo()" x-cloak class="text-[10px]">
+                                    <span class="font-extrabold text-cyan-600 dark:text-cyan-400 uppercase flex items-center gap-1">
+                                        <i class="fa-solid fa-circle-plus"></i> INSUMO NUEVO — ELIGE SU MEDIDA
+                                    </span>
                                 </div>
                             </div>
 
@@ -358,10 +351,10 @@
                             <div x-show="inputError" x-cloak class="text-[11px] font-bold text-rose-500 uppercase" x-text="inputError"></div>
                         </div>
 
-                        <!-- Carrito: Solo visible cuando ya se agregó al menos 1 insumo -->
-                        <div x-show="rows.length > 0" x-cloak class="space-y-3 bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
-                            <div class="flex items-center justify-between pb-1 border-b border-slate-200 dark:border-slate-800">
-                                <span class="text-xs font-black uppercase text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                        <!-- Carrito Compacto: Solo visible cuando ya se agregó al menos 1 insumo -->
+                        <div x-show="rows.length > 0" x-cloak class="space-y-2 bg-slate-50 dark:bg-slate-950 p-2.5 sm:p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                            <div class="flex items-center justify-between pb-1.5 border-b border-slate-200 dark:border-slate-800">
+                                <span class="text-[11px] font-black uppercase text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                                     <i class="fa-solid fa-cart-shopping text-cyan-600"></i> CARRITO (<span x-text="rows.length"></span>)
                                 </span>
                                 <span class="text-sm font-black text-rose-600 dark:text-rose-400">
@@ -369,86 +362,62 @@
                                 </span>
                             </div>
 
-                            <!-- Tabla del Carrito con Ítems Agregados -->
+                            <!-- Tabla Compacta del Carrito -->
                             <div class="overflow-x-auto">
                                 <table class="w-full text-left border-collapse text-xs">
                                     <thead>
-                                        <tr class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-[10px] font-black uppercase text-slate-500 dark:text-slate-400">
-                                            <th class="py-2.5 px-3">INSUMO</th>
-                                            <th class="py-2.5 px-3 text-center">MEDIDA</th>
-                                            <th class="py-2.5 px-3 text-center">CANTIDAD / PESO</th>
-                                            <th class="py-2.5 px-3 text-right">PRECIO BASE</th>
-                                            <th class="py-2.5 px-3 text-right">SUBTOTAL</th>
-                                            <th class="py-2.5 px-2 text-center">QUITAR</th>
+                                        <tr class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-[9px] font-black uppercase text-slate-500 dark:text-slate-400">
+                                            <th class="py-1.5 px-2">INSUMO</th>
+                                            <th class="py-1.5 px-1.5 text-center">CANT.</th>
+                                            <th class="py-1.5 px-1.5 text-right">BS.</th>
+                                            <th class="py-1.5 px-2 text-right">SUBTOTAL</th>
+                                            <th class="py-1.5 px-1 text-center"></th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60 bg-white dark:bg-slate-900">
                                         <template x-for="(row, idx) in rows" :key="idx">
                                             <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
-                                                <td class="py-2.5 px-3">
-                                                    <!-- Inputs ocultos para el envío del formulario -->
+                                                <td class="py-1.5 px-2">
                                                     <input type="hidden" :name="'items[' + idx + '][insumo_id]'" :value="row.insumo_id">
                                                     <input type="hidden" :name="'items[' + idx + '][nombre]'" :value="row.nombre">
                                                     <input type="hidden" :name="'items[' + idx + '][unidad_medida]'" :value="row.unidad_medida">
 
-                                                    <div class="font-black text-slate-900 dark:text-white uppercase flex items-center gap-1.5">
-                                                        <span>📦</span>
-                                                        <span x-text="row.nombre"></span>
-                                                    </div>
+                                                    <div class="font-black text-slate-900 dark:text-white uppercase leading-tight" x-text="row.nombre"></div>
                                                     <template x-if="row.detalle_envase">
-                                                        <span class="text-[10px] font-extrabold text-cyan-600 dark:text-cyan-400 uppercase block" x-text="'🥫 ' + row.detalle_envase"></span>
+                                                        <span class="text-[9px] font-bold text-cyan-600 dark:text-cyan-400 uppercase block" x-text="row.detalle_envase"></span>
                                                     </template>
                                                     <template x-if="row.es_nuevo">
-                                                        <span class="text-[9px] font-extrabold text-cyan-600 dark:text-cyan-400 uppercase block">
-                                                            ★ Nuevo (Se registrará en catálogo)
-                                                        </span>
+                                                        <span class="text-[9px] font-bold text-cyan-600 dark:text-cyan-400 uppercase block">★ Nuevo</span>
                                                     </template>
                                                 </td>
 
-                                                <td class="py-2.5 px-3 text-center font-black text-amber-600 dark:text-amber-400 uppercase">
-                                                    <span class="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-[10px]"
-                                                        x-text="row.unidad_medida.toUpperCase()"></span>
-                                                </td>
-
-                                                <td class="py-2.5 px-3 text-center">
-                                                    <div class="inline-flex items-center justify-center gap-1">
+                                                <td class="py-1.5 px-1.5 text-center whitespace-nowrap">
+                                                    <div class="inline-flex items-center gap-1">
                                                         <input type="number" step="any" min="0.001" :name="'items[' + idx + '][cantidad]'"
                                                             x-model="row.cantidad" @focus="$event.target.select()" @click="$event.target.select()" @input="calcSubtotal(idx)"
-                                                            class="w-24 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-black text-center text-slate-900 dark:text-white focus:border-cyan-500 focus:outline-none">
-                                                        <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase" x-text="row.unidad_medida"></span>
+                                                            class="w-16 sm:w-20 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-1.5 py-1 text-xs font-black text-center text-slate-900 dark:text-white focus:border-cyan-500 focus:outline-none">
+                                                        <span class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase" x-text="row.unidad_medida"></span>
                                                     </div>
-                                                    <template x-if="getDetailNote(row)">
-                                                        <div class="text-[10px] font-black text-cyan-600 dark:text-cyan-400 mt-1 uppercase"
-                                                            x-text="getDetailNote(row)"></div>
-                                                    </template>
                                                     <template x-if="row.unidad_medida === 'kg' && parseFloat(row.cantidad) >= 50">
-                                                        <div class="text-[9px] font-black text-rose-500 mt-0.5 uppercase">
-                                                            ⚠️ ¿Pusiste Kilos o Gramos?
-                                                        </div>
+                                                        <div class="text-[9px] font-black text-rose-500 uppercase">⚠️ ¿Kg o g?</div>
                                                     </template>
                                                 </td>
 
-                                                <td class="py-2.5 px-3 text-right">
-                                                    <div class="inline-flex items-center justify-end gap-1">
-                                                        <span class="text-[10px] text-slate-400 font-bold">Bs.</span>
-                                                        <input type="number" step="any" min="0.0001" :name="'items[' + idx + '][precio_unitario]'"
-                                                            x-model="row.precio_unitario" @focus="$event.target.select()" @click="$event.target.select()" @input="calcSubtotal(idx)"
-                                                            class="w-24 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-bold text-right text-slate-900 dark:text-white focus:border-cyan-500 focus:outline-none">
-                                                    </div>
-                                                    <span class="text-[9px] font-bold text-slate-400 dark:text-slate-500 block text-right uppercase mt-0.5">
-                                                        x <span x-text="row.unidad_medida.toUpperCase()"></span>
-                                                    </span>
+                                                <td class="py-1.5 px-1.5 text-right whitespace-nowrap">
+                                                    <input type="number" step="any" min="0.0001" :name="'items[' + idx + '][precio_unitario]'"
+                                                        x-model="row.precio_unitario" @focus="$event.target.select()" @click="$event.target.select()" @input="calcSubtotal(idx)"
+                                                        class="w-16 sm:w-20 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-1.5 py-1 text-xs font-bold text-right text-slate-900 dark:text-white focus:border-cyan-500 focus:outline-none">
                                                 </td>
 
-                                                <td class="py-2.5 px-3 text-right font-black text-rose-600 dark:text-rose-400">
+                                                <td class="py-1.5 px-2 text-right font-black text-rose-600 dark:text-rose-400 whitespace-nowrap">
                                                     Bs. <span x-text="row.subtotal"></span>
                                                 </td>
 
-                                                <td class="py-2.5 px-2 text-center">
+                                                <td class="py-1.5 px-1 text-center">
                                                     <button type="button" @click="removeRow(idx)"
-                                                        class="p-1.5 text-slate-400 hover:text-rose-500 transition-colors"
-                                                        title="Quitar del carrito">
-                                                        <i class="fa-solid fa-trash-can text-sm"></i>
+                                                        class="p-1 text-slate-400 hover:text-rose-500 transition-colors"
+                                                        title="Quitar">
+                                                        <i class="fa-solid fa-trash-can text-xs"></i>
                                                     </button>
                                                 </td>
                                             </tr>
