@@ -77,406 +77,300 @@
                         @csrf
 
                         <!-- Cabecera de la Compra -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-[11px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">
-                                    FECHA DE COMPRA <span class="text-amber-500">*</span>
+                                <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+                                    FECHA <span class="text-amber-500">*</span>
                                 </label>
                                 <input type="date" name="fecha" required value="{{ \Carbon\Carbon::now('America/La_Paz')->format('Y-m-d') }}"
                                     @focus="$event.target.select()" @click="$event.target.select()"
                                     class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-amber-600 dark:text-amber-400 focus:border-cyan-500 focus:outline-none">
                             </div>
 
-                            <!-- Forma de Pago -->
+                            <!-- Forma de Pago (Efectivo o QR) -->
                             <div>
-                                <label class="block text-[11px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">
+                                <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
                                     FORMA DE PAGO <span class="text-amber-500">*</span>
                                 </label>
                                 <div class="grid grid-cols-2 gap-2">
-                                    <label class="cursor-pointer border rounded-lg p-2 flex items-center gap-2 transition-all text-xs font-black uppercase"
+                                    <label class="cursor-pointer border rounded-lg p-2 flex items-center justify-center gap-1.5 transition-all text-xs font-black uppercase"
                                         :class="metodoPago === 'efectivo' ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-500 text-emerald-700 dark:text-emerald-400' : 'bg-slate-50 dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-500'">
                                         <input type="radio" name="metodo_pago" value="efectivo" x-model="metodoPago" class="sr-only">
                                         <i class="fa-solid fa-money-bill-wave text-emerald-500"></i>
-                                        <span>💵 EFECTIVO</span>
+                                        <span>EFECTIVO</span>
                                     </label>
 
-                                    <label class="cursor-pointer border rounded-lg p-2 flex items-center gap-2 transition-all text-xs font-black uppercase"
+                                    <label class="cursor-pointer border rounded-lg p-2 flex items-center justify-center gap-1.5 transition-all text-xs font-black uppercase"
                                         :class="metodoPago === 'qr' ? 'bg-purple-50 dark:bg-purple-500/10 border-purple-500 text-purple-700 dark:text-purple-400' : 'bg-slate-50 dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-500'">
                                         <input type="radio" name="metodo_pago" value="qr" x-model="metodoPago" class="sr-only">
                                         <i class="fa-solid fa-qrcode text-purple-500"></i>
-                                        <span>📱 QR / BANCO</span>
+                                        <span>QR</span>
                                     </label>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Barra de Ingreso Directo de Insumos (Estilo Carrito) -->
-                        <div class="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-cyan-500/30 dark:border-cyan-500/20 space-y-3 shadow-xs">
-                            <div class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-slate-200 dark:border-slate-800">
-                                <span class="text-xs font-black uppercase text-cyan-600 dark:text-cyan-400 flex items-center gap-1.5">
-                                    <i class="fa-solid fa-cart-arrow-down"></i> AGREGAR INSUMO AL CARRITO
-                                </span>
-                                <!-- Selector de Modo: Directo vs Envase / Lata / Pack -->
-                                <div class="inline-flex rounded-lg p-0.5 bg-slate-200 dark:bg-slate-800 text-[10px] font-black uppercase">
-                                    <button type="button" @click="setModoEnvase(false)"
-                                        :class="!inputItem.modo_envase ? 'bg-cyan-600 text-white shadow-2xs' : 'text-slate-600 dark:text-slate-400 hover:text-cyan-500'"
-                                        class="px-2.5 py-1 rounded-md transition-all flex items-center gap-1">
-                                        <i class="fa-solid fa-scale-balanced"></i> PESO / MEDIDA DIRECTA
-                                    </button>
-                                    <button type="button" @click="setModoEnvase(true)"
-                                        :class="inputItem.modo_envase ? 'bg-cyan-600 text-white shadow-2xs' : 'text-slate-600 dark:text-slate-400 hover:text-cyan-500'"
-                                        class="px-2.5 py-1 rounded-md transition-all flex items-center gap-1">
-                                        <i class="fa-solid fa-box-open"></i> POR ENVASE / LATA / PACK
-                                    </button>
+                        <!-- Bloque Compacto: Seleccionar Insumo y Agregar -->
+                        <div class="bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-cyan-500/30 dark:border-cyan-500/20 space-y-3">
+                            <!-- Buscador de Insumo (Siempre visible primero) -->
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label class="text-[10px] font-black uppercase text-cyan-600 dark:text-cyan-400">
+                                        INSUMO <span class="text-amber-500">*</span>
+                                    </label>
+                                    <!-- Switch Directo vs Envase: solo visible cuando ya eligió un insumo -->
+                                    <div x-show="hasSelectedInsumo()" x-cloak class="inline-flex rounded-lg p-0.5 bg-slate-200 dark:bg-slate-800 text-[9px] font-black uppercase">
+                                        <button type="button" @click="setModoEnvase(false)"
+                                            :class="!inputItem.modo_envase ? 'bg-cyan-600 text-white' : 'text-slate-600 dark:text-slate-400'"
+                                            class="px-2 py-0.5 rounded transition-all">DIRECTO</button>
+                                        <button type="button" @click="setModoEnvase(true)"
+                                            :class="inputItem.modo_envase ? 'bg-cyan-600 text-white' : 'text-slate-600 dark:text-slate-400'"
+                                            class="px-2 py-0.5 rounded transition-all">ENVASE / PACK</button>
+                                    </div>
+                                </div>
+
+                                <input type="text" id="input-insumo-nombre" list="datalist-insumos" x-model="inputItem.nombre"
+                                    @focus="$event.target.select()" @click="$event.target.select()"
+                                    @input="onInputNombreChange()" @change="onInputNombreChange()"
+                                    @keydown.enter.prevent="agregarItem()"
+                                    placeholder="ESCRIBE O ELIGE UN INSUMO (EJ. HARINA, QUESO, PAPA)..."
+                                    class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 dark:text-white uppercase focus:border-cyan-500 focus:outline-none">
+
+                                <!-- Indicador compacto del insumo detectado -->
+                                <div x-show="hasSelectedInsumo()" x-cloak class="flex items-center justify-between text-[10px]">
+                                    <template x-if="!inputItem.es_nuevo && inputItem.insumo_id">
+                                        <span class="font-extrabold text-emerald-600 dark:text-emerald-400 uppercase flex items-center gap-1">
+                                            <i class="fa-solid fa-circle-check"></i> MEDIDA HEREDADA: <span x-text="inputItem.unidad_medida.toUpperCase()"></span>
+                                        </span>
+                                    </template>
+                                    <template x-if="inputItem.es_nuevo">
+                                        <span class="font-extrabold text-cyan-600 dark:text-cyan-400 uppercase flex items-center gap-1">
+                                            <i class="fa-solid fa-circle-plus"></i> INSUMO NUEVO — ELIGE SU MEDIDA
+                                        </span>
+                                    </template>
                                 </div>
                             </div>
 
-                            <!-- VISTA 1: Modo Directo (Peso / Volumen / Cantidad) -->
-                            <template x-if="!inputItem.modo_envase">
-                                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-                                    <!-- Insumo -->
-                                    <div class="sm:col-span-4">
-                                        <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
-                                            INSUMO <span class="text-amber-500">*</span>
-                                        </label>
-                                        <input type="text" id="input-insumo-nombre" list="datalist-insumos" x-model="inputItem.nombre"
-                                            @focus="$event.target.select()" @click="$event.target.select()"
-                                            @input="onInputNombreChange()" @change="onInputNombreChange()"
-                                            @keydown.enter.prevent="agregarItem()"
-                                            placeholder="Escribe el insumo (ej. Harina, Queso)..."
-                                            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white uppercase focus:border-cyan-500 focus:outline-none">
-                                    </div>
+                            <!-- Campos Dinámicos: SOLO aparecen una vez elegido o escrito el insumo -->
+                            <div x-show="hasSelectedInsumo()" x-cloak class="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
 
-                                    <!-- Medida -->
-                                    <div class="sm:col-span-2">
-                                        <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
-                                            MEDIDA <span class="text-amber-500">*</span>
-                                        </label>
-                                        <template x-if="!inputItem.es_nuevo && inputItem.insumo_id">
-                                            <div class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-black text-amber-600 dark:text-amber-400 text-center uppercase">
-                                                <span x-text="inputItem.unidad_medida.toUpperCase()"></span>
+                                <!-- VISTA 1: Modo Directo -->
+                                <template x-if="!inputItem.modo_envase">
+                                    <div class="grid grid-cols-2 sm:grid-cols-12 gap-2.5 items-end">
+                                        <!-- Medida: SOLO se elige si el insumo es NUEVO (los existentes heredan su medida) -->
+                                        <template x-if="inputItem.es_nuevo">
+                                            <div class="col-span-2 sm:col-span-3">
+                                                <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+                                                    MEDIDA <span class="text-amber-500">*</span>
+                                                </label>
+                                                <select x-model="inputItem.unidad_medida" @change="onUnidadMedidaChange()"
+                                                    class="w-full bg-white dark:bg-slate-900 border border-cyan-400 dark:border-cyan-700 rounded-lg px-2 py-2 text-xs font-bold text-slate-900 dark:text-white uppercase focus:outline-none">
+                                                    <option value="kg">KG</option>
+                                                    <option value="g">GRAMO (G)</option>
+                                                    <option value="litro">LITRO</option>
+                                                    <option value="ml">ML</option>
+                                                    <option value="unidad">UNIDAD</option>
+                                                    <option value="docena">DOCENA</option>
+                                                    <option value="paquete">PAQUETE</option>
+                                                    <option value="lata">LATA</option>
+                                                </select>
                                             </div>
                                         </template>
-                                        <template x-if="inputItem.es_nuevo || !inputItem.insumo_id">
-                                            <select x-model="inputItem.unidad_medida" @change="onUnidadMedidaChange()"
-                                                class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-white uppercase focus:border-cyan-500 focus:outline-none">
-                                                <option value="kg">KG (KILOGRAMO)</option>
-                                                <option value="g">G (GRAMO)</option>
-                                                <option value="quintal">QUINTAL</option>
-                                                <option value="libra">LIBRA</option>
-                                                <option value="litro">LITRO</option>
-                                                <option value="ml">ML (MILILITRO)</option>
-                                                <option value="unidad">UNIDAD</option>
-                                                <option value="docena">DOCENA</option>
-                                                <option value="paquete">PAQUETE</option>
-                                                <option value="caja">CAJA</option>
-                                                <option value="bolsa">BOLSA</option>
+
+                                        <!-- Cantidad / Peso / Litros / Unidades (etiqueta dinámica según medida) -->
+                                        <div :class="inputItem.es_nuevo ? 'col-span-2 sm:col-span-3' : 'col-span-2 sm:col-span-4'">
+                                            <div class="flex items-center justify-between mb-1">
+                                                <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">
+                                                    <span x-text="getCantidadLabel()"></span> <span class="text-amber-500">*</span>
+                                                </label>
+                                                <!-- Switch KG/G solo si la medida heredada es KG -->
+                                                <template x-if="inputItem.unidad_medida === 'kg'">
+                                                    <div class="inline-flex rounded p-0.5 bg-slate-200 dark:bg-slate-800 text-[9px] font-black uppercase">
+                                                        <button type="button" @click="setUnitMode('kg')"
+                                                            :class="inputItem.input_mode === 'kg' ? 'bg-cyan-600 text-white' : 'text-slate-600 dark:text-slate-400'"
+                                                            class="px-1.5 py-0.5 rounded">KG</button>
+                                                        <button type="button" @click="setUnitMode('g')"
+                                                            :class="inputItem.input_mode === 'g' ? 'bg-cyan-600 text-white' : 'text-slate-600 dark:text-slate-400'"
+                                                            class="px-1.5 py-0.5 rounded">G</button>
+                                                    </div>
+                                                </template>
+                                                <!-- Switch L/ML solo si la medida heredada es LITRO -->
+                                                <template x-if="inputItem.unidad_medida === 'litro'">
+                                                    <div class="inline-flex rounded p-0.5 bg-slate-200 dark:bg-slate-800 text-[9px] font-black uppercase">
+                                                        <button type="button" @click="setUnitMode('litro')"
+                                                            :class="inputItem.input_mode === 'litro' ? 'bg-cyan-600 text-white' : 'text-slate-600 dark:text-slate-400'"
+                                                            class="px-1.5 py-0.5 rounded">L</button>
+                                                        <button type="button" @click="setUnitMode('ml')"
+                                                            :class="inputItem.input_mode === 'ml' ? 'bg-cyan-600 text-white' : 'text-slate-600 dark:text-slate-400'"
+                                                            class="px-1.5 py-0.5 rounded">ML</button>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                            <input type="number" step="any" min="0.001" x-model="inputItem.raw_cantidad"
+                                                @focus="$event.target.select()" @click="$event.target.select()"
+                                                @input="onCantidadChange()"
+                                                @keydown.enter.prevent="agregarItem()"
+                                                :placeholder="getCantidadPlaceholder()"
+                                                class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold text-slate-900 dark:text-white focus:border-cyan-500 focus:outline-none">
+                                        </div>
+
+                                        <!-- Precio Unitario -->
+                                        <div :class="inputItem.es_nuevo ? 'col-span-1 sm:col-span-3' : 'col-span-1 sm:col-span-4'">
+                                            <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+                                                <span x-text="getPrecioLabel()"></span> <span class="text-amber-500">*</span>
+                                            </label>
+                                            <input type="number" step="any" min="0.0001" x-model="inputItem.precio_unitario"
+                                                @focus="$event.target.select()" @click="$event.target.select()"
+                                                @input="onPrecioChange()"
+                                                @keydown.enter.prevent="agregarItem()" placeholder="0.00"
+                                                class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold text-slate-900 dark:text-white focus:border-cyan-500 focus:outline-none">
+                                        </div>
+
+                                        <!-- Total Pagado (Bidireccional) -->
+                                        <div :class="inputItem.es_nuevo ? 'col-span-1 sm:col-span-3' : 'col-span-1 sm:col-span-4'">
+                                            <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+                                                TOTAL (BS.)
+                                            </label>
+                                            <input type="number" step="any" min="0.01" x-model="inputItem.total_pagado"
+                                                @focus="$event.target.select()" @click="$event.target.select()"
+                                                @input="onTotalPagadoChange()"
+                                                @keydown.enter.prevent="agregarItem()" placeholder="0.00"
+                                                class="w-full bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-300 dark:border-emerald-700/60 rounded-lg px-2.5 py-2 text-xs font-black text-emerald-700 dark:text-emerald-400 focus:border-emerald-500 focus:outline-none">
+                                        </div>
+                                    </div>
+                                </template>
+
+                                <!-- VISTA 2: Modo Por Envase / Lata / Pack -->
+                                <template x-if="inputItem.modo_envase">
+                                    <div class="grid grid-cols-2 sm:grid-cols-12 gap-2.5 items-end">
+                                        <div class="col-span-1 sm:col-span-3">
+                                            <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">ENVASE</label>
+                                            <select x-model="inputItem.envase_tipo" @change="calcEnvase()"
+                                                class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-2 text-xs font-bold text-slate-900 dark:text-white uppercase">
                                                 <option value="lata">LATA</option>
+                                                <option value="caja">CAJA</option>
+                                                <option value="paquete">PAQUETE</option>
+                                                <option value="bolsa">BOLSA</option>
                                                 <option value="botella">BOTELLA</option>
+                                                <option value="frasco">FRASCO</option>
+                                                <option value="quintal">QUINTAL</option>
                                             </select>
+                                        </div>
+
+                                        <div class="col-span-1 sm:col-span-2">
+                                            <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+                                                <span x-text="inputItem.envase_tipo.toUpperCase() + 'S'"></span>
+                                            </label>
+                                            <input type="number" step="any" min="1" x-model="inputItem.envase_cant"
+                                                @focus="$event.target.select()" @click="$event.target.select()"
+                                                @input="calcEnvase()" @keydown.enter.prevent="agregarItem()" placeholder="1"
+                                                class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-2 text-xs font-black text-center text-slate-900 dark:text-white">
+                                        </div>
+
+                                        <div class="col-span-1 sm:col-span-3">
+                                            <div class="flex items-center justify-between mb-1">
+                                                <label class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">PESO C/U</label>
+                                                <div class="inline-flex rounded p-0.5 bg-slate-200 dark:bg-slate-800 text-[9px] font-black uppercase">
+                                                    <button type="button" @click="inputItem.envase_unidad_contenido = 'g'; calcEnvase()"
+                                                        :class="inputItem.envase_unidad_contenido === 'g' ? 'bg-cyan-600 text-white' : 'text-slate-500'" class="px-1 rounded">G</button>
+                                                    <button type="button" @click="inputItem.envase_unidad_contenido = 'ml'; calcEnvase()"
+                                                        :class="inputItem.envase_unidad_contenido === 'ml' ? 'bg-cyan-600 text-white' : 'text-slate-500'" class="px-1 rounded">ML</button>
+                                                    <button type="button" @click="inputItem.envase_unidad_contenido = 'kg'; calcEnvase()"
+                                                        :class="inputItem.envase_unidad_contenido === 'kg' ? 'bg-cyan-600 text-white' : 'text-slate-500'" class="px-1 rounded">KG</button>
+                                                </div>
+                                            </div>
+                                            <input type="number" step="any" min="0.001" x-model="inputItem.envase_contenido"
+                                                @focus="$event.target.select()" @click="$event.target.select()"
+                                                @input="calcEnvase()" @keydown.enter.prevent="agregarItem()" placeholder="170"
+                                                class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold text-slate-900 dark:text-white">
+                                        </div>
+
+                                        <div class="col-span-1 sm:col-span-4">
+                                            <div class="flex items-center justify-between mb-1">
+                                                <label class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400"
+                                                    x-text="inputItem.envase_precio_modo === 'por_envase' ? 'PRECIO C/U' : 'TOTAL LOTE'"></label>
+                                                <button type="button" @click="toggleEnvasePrecioModo()"
+                                                    class="text-[9px] font-extrabold text-cyan-600 dark:text-cyan-400 underline uppercase"
+                                                    x-text="inputItem.envase_precio_modo === 'por_envase' ? 'A Total' : 'A c/u'"></button>
+                                            </div>
+                                            <input type="number" step="any" min="0.01" x-model="inputItem.envase_precio_input"
+                                                @focus="$event.target.select()" @click="$event.target.select()"
+                                                @input="calcEnvase()" @keydown.enter.prevent="agregarItem()" placeholder="0.00"
+                                                class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold text-slate-900 dark:text-white">
+                                        </div>
+                                    </div>
+                                </template>
+
+                                <!-- Atajos Rápidos (solo si aplica a la medida del insumo elegido) -->
+                                <template x-if="!inputItem.modo_envase && ['kg', 'litro', 'docena'].includes(inputItem.unidad_medida)">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <template x-if="inputItem.unidad_medida === 'kg'">
+                                            <div class="flex flex-wrap items-center gap-1.5">
+                                                <button type="button" @click="setQuickWeight('0.25', '250')" class="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-[10px] font-black uppercase">¼ Kg</button>
+                                                <button type="button" @click="setQuickWeight('0.5', '500')" class="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-[10px] font-black uppercase">½ Kg</button>
+                                                <button type="button" @click="setQuickWeight('0.75', '750')" class="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-[10px] font-black uppercase">¾ Kg</button>
+                                                <button type="button" @click="setQuickWeight('1', '1000')" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-[10px] font-black uppercase">1 Kg</button>
+                                                <button type="button" @click="setQuickWeight('2', '2000')" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-[10px] font-black uppercase">2 Kg</button>
+                                            </div>
+                                        </template>
+                                        <template x-if="inputItem.unidad_medida === 'litro'">
+                                            <div class="flex flex-wrap items-center gap-1.5">
+                                                <button type="button" @click="setQuickVolume('0.25', '250')" class="px-2 py-0.5 rounded bg-purple-50 dark:bg-purple-950/50 border border-purple-300 dark:border-purple-700 text-purple-700 dark:text-purple-300 text-[10px] font-black uppercase">¼ L</button>
+                                                <button type="button" @click="setQuickVolume('0.5', '500')" class="px-2 py-0.5 rounded bg-purple-50 dark:bg-purple-950/50 border border-purple-300 dark:border-purple-700 text-purple-700 dark:text-purple-300 text-[10px] font-black uppercase">½ L</button>
+                                                <button type="button" @click="setQuickVolume('1', '1000')" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-[10px] font-black uppercase">1 L</button>
+                                            </div>
+                                        </template>
+                                        <template x-if="inputItem.unidad_medida === 'docena'">
+                                            <div class="flex flex-wrap items-center gap-1.5">
+                                                <button type="button" @click="setQuickDocena('0.5')" class="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-[10px] font-black uppercase">½ Doc.</button>
+                                                <button type="button" @click="setQuickDocena('1')" class="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-[10px] font-black uppercase">1 Doc.</button>
+                                                <button type="button" @click="setQuickDocena('2')" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-[10px] font-black uppercase">2 Doc.</button>
+                                            </div>
                                         </template>
                                     </div>
+                                </template>
 
-                                    <!-- Cantidad / Peso con Switch de sub-unidad -->
-                                    <div class="sm:col-span-2">
-                                        <div class="flex items-center justify-between mb-1">
-                                            <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">
-                                                <span x-text="getCantidadLabel()"></span> <span class="text-amber-500">*</span>
-                                            </label>
-                                            <!-- Selector de modo Kg vs Gramos si la medida base es KG -->
-                                            <template x-if="inputItem.unidad_medida === 'kg'">
-                                                <div class="inline-flex rounded-md p-0.5 bg-slate-200 dark:bg-slate-800 text-[9px] font-black uppercase">
-                                                    <button type="button" @click="setUnitMode('kg')"
-                                                        :class="inputItem.input_mode === 'kg' ? 'bg-cyan-600 text-white shadow-2xs' : 'text-slate-600 dark:text-slate-400 hover:text-cyan-500'"
-                                                        class="px-1.5 py-0.5 rounded transition-all">
-                                                        KG
-                                                    </button>
-                                                    <button type="button" @click="setUnitMode('g')"
-                                                        :class="inputItem.input_mode === 'g' ? 'bg-cyan-600 text-white shadow-2xs' : 'text-slate-600 dark:text-slate-400 hover:text-cyan-500'"
-                                                        class="px-1.5 py-0.5 rounded transition-all">
-                                                        G
-                                                    </button>
-                                                </div>
-                                            </template>
-                                            <!-- Selector de modo Litro vs ML si la medida base es LITRO -->
-                                            <template x-if="inputItem.unidad_medida === 'litro'">
-                                                <div class="inline-flex rounded-md p-0.5 bg-slate-200 dark:bg-slate-800 text-[9px] font-black uppercase">
-                                                    <button type="button" @click="setUnitMode('litro')"
-                                                        :class="inputItem.input_mode === 'litro' ? 'bg-cyan-600 text-white shadow-2xs' : 'text-slate-600 dark:text-slate-400 hover:text-cyan-500'"
-                                                        class="px-1.5 py-0.5 rounded transition-all">
-                                                        L
-                                                    </button>
-                                                    <button type="button" @click="setUnitMode('ml')"
-                                                        :class="inputItem.input_mode === 'ml' ? 'bg-cyan-600 text-white shadow-2xs' : 'text-slate-600 dark:text-slate-400 hover:text-cyan-500'"
-                                                        class="px-1.5 py-0.5 rounded transition-all">
-                                                        ML
-                                                    </button>
-                                                </div>
-                                            </template>
-                                        </div>
-                                        <input type="number" step="any" min="0.001" x-model="inputItem.raw_cantidad"
-                                            @focus="$event.target.select()" @click="$event.target.select()"
-                                            @input="onCantidadChange()"
-                                            @keydown.enter.prevent="agregarItem()"
-                                            :placeholder="getCantidadPlaceholder()"
-                                            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white uppercase focus:border-cyan-500 focus:outline-none">
-                                    </div>
-
-                                    <!-- Precio Unitario en la Medida Base -->
-                                    <div class="sm:col-span-2">
-                                        <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
-                                            <span x-text="getPrecioLabel()"></span> <span class="text-amber-500">*</span>
-                                        </label>
-                                        <input type="number" step="any" min="0.0001" x-model="inputItem.precio_unitario"
-                                            @focus="$event.target.select()" @click="$event.target.select()"
-                                            @input="onPrecioChange()"
-                                            @keydown.enter.prevent="agregarItem()" placeholder="0.00"
-                                            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white uppercase focus:border-cyan-500 focus:outline-none">
-                                    </div>
-
-                                    <!-- Total a Pagar de esta línea (Bidireccional) -->
-                                    <div class="sm:col-span-2">
-                                        <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
-                                            TOTAL (BS.) <span class="text-cyan-600" title="Calcula o escribe el total pagado">⚖️</span>
-                                        </label>
-                                        <input type="number" step="any" min="0.01" x-model="inputItem.total_pagado"
-                                            @focus="$event.target.select()" @click="$event.target.select()"
-                                            @input="onTotalPagadoChange()"
-                                            @keydown.enter.prevent="agregarItem()" placeholder="0.00"
-                                            class="w-full bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-300 dark:border-emerald-700/60 rounded-lg px-2.5 py-1.5 text-xs font-black text-emerald-700 dark:text-emerald-400 focus:border-emerald-500 focus:outline-none">
-                                    </div>
-                                </div>
-                            </template>
-
-                            <!-- VISTA 2: Modo Por Envase / Lata / Pack (Cajas de 24 latas, frascos, etc.) -->
-                            <template x-if="inputItem.modo_envase">
-                                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-                                    <!-- Insumo -->
-                                    <div class="sm:col-span-3">
-                                        <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
-                                            INSUMO <span class="text-amber-500">*</span>
-                                        </label>
-                                        <input type="text" list="datalist-insumos" x-model="inputItem.nombre"
-                                            @focus="$event.target.select()" @click="$event.target.select()"
-                                            @input="onInputNombreChange()" @change="onInputNombreChange()"
-                                            @keydown.enter.prevent="agregarItem()"
-                                            placeholder="Ej. Choclo, Aceitunas..."
-                                            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white uppercase focus:border-cyan-500 focus:outline-none">
-                                    </div>
-
-                                    <!-- Tipo de Envase -->
-                                    <div class="sm:col-span-2">
-                                        <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
-                                            ENVASE <span class="text-amber-500">*</span>
-                                        </label>
-                                        <select x-model="inputItem.envase_tipo" @change="calcEnvase()"
-                                            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-white uppercase focus:border-cyan-500 focus:outline-none">
-                                            <option value="lata">LATA</option>
-                                            <option value="caja">CAJA</option>
-                                            <option value="paquete">PAQUETE</option>
-                                            <option value="bolsa">BOLSA</option>
-                                            <option value="botella">BOTELLA</option>
-                                            <option value="frasco">FRASCO</option>
-                                            <option value="balde">BALDE</option>
-                                            <option value="quintal">QUINTAL</option>
-                                        </select>
-                                    </div>
-
-                                    <!-- Cantidad de Envases -->
-                                    <div class="sm:col-span-2">
-                                        <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
-                                            ¿CUÁNTAS <span x-text="inputItem.envase_tipo.toUpperCase()"></span>S? <span class="text-amber-500">*</span>
-                                        </label>
-                                        <input type="number" step="any" min="1" x-model="inputItem.envase_cant"
-                                            @focus="$event.target.select()" @click="$event.target.select()"
-                                            @input="calcEnvase()"
-                                            @keydown.enter.prevent="agregarItem()" placeholder="1"
-                                            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-black text-center text-slate-900 dark:text-white focus:border-cyan-500 focus:outline-none">
-                                    </div>
-
-                                    <!-- Contenido / Peso por Envase -->
-                                    <div class="sm:col-span-2">
-                                        <div class="flex items-center justify-between mb-1">
-                                            <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">
-                                                PESO C/<span x-text="inputItem.envase_tipo.substring(0,4).toUpperCase()"></span> <span class="text-amber-500">*</span>
-                                            </label>
-                                            <div class="inline-flex rounded-md p-0.5 bg-slate-200 dark:bg-slate-800 text-[9px] font-black uppercase">
-                                                <button type="button" @click="inputItem.envase_unidad_contenido = 'g'; calcEnvase()"
-                                                    :class="inputItem.envase_unidad_contenido === 'g' ? 'bg-cyan-600 text-white' : 'text-slate-600 dark:text-slate-400'"
-                                                    class="px-1 py-0.5 rounded">G</button>
-                                                <button type="button" @click="inputItem.envase_unidad_contenido = 'ml'; calcEnvase()"
-                                                    :class="inputItem.envase_unidad_contenido === 'ml' ? 'bg-cyan-600 text-white' : 'text-slate-600 dark:text-slate-400'"
-                                                    class="px-1 py-0.5 rounded">ML</button>
-                                                <button type="button" @click="inputItem.envase_unidad_contenido = 'kg'; calcEnvase()"
-                                                    :class="inputItem.envase_unidad_contenido === 'kg' ? 'bg-cyan-600 text-white' : 'text-slate-600 dark:text-slate-400'"
-                                                    class="px-1 py-0.5 rounded">KG</button>
-                                            </div>
-                                        </div>
-                                        <input type="number" step="any" min="0.001" x-model="inputItem.envase_contenido"
-                                            @focus="$event.target.select()" @click="$event.target.select()"
-                                            @input="calcEnvase()"
-                                            @keydown.enter.prevent="agregarItem()" placeholder="170"
-                                            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white focus:border-cyan-500 focus:outline-none">
-                                    </div>
-
-                                    <!-- Precio por Envase o Total del Lote -->
-                                    <div class="sm:col-span-3">
-                                        <div class="flex items-center justify-between mb-1">
-                                            <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">
-                                                <span x-text="inputItem.envase_precio_modo === 'por_envase' ? 'PRECIO C/ ' + inputItem.envase_tipo.toUpperCase() : 'TOTAL DEL LOTE'"></span> <span class="text-amber-500">*</span>
-                                            </label>
-                                            <button type="button" @click="toggleEnvasePrecioModo()"
-                                                class="text-[9px] font-extrabold text-cyan-600 dark:text-cyan-400 underline hover:text-cyan-500 uppercase">
-                                                <span x-text="inputItem.envase_precio_modo === 'por_envase' ? 'Cambiar a Total' : 'Cambiar a c/u'"></span>
-                                            </button>
-                                        </div>
-                                        <input type="number" step="any" min="0.01" x-model="inputItem.envase_precio_input"
-                                            @focus="$event.target.select()" @click="$event.target.select()"
-                                            @input="calcEnvase()"
-                                            @keydown.enter.prevent="agregarItem()" placeholder="0.00"
-                                            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white uppercase focus:border-cyan-500 focus:outline-none">
-                                    </div>
-                                </div>
-                            </template>
-
-                            <!-- Atajos Rápidos de Peso / Fracciones para Modo Directo -->
-                            <template x-if="!inputItem.modo_envase">
-                                <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-                                    <template x-if="inputItem.unidad_medida === 'kg'">
-                                        <div class="flex flex-wrap items-center gap-1.5">
-                                            <span class="text-[9px] font-black uppercase text-slate-400 mr-1">⚖️ Atajos de Peso:</span>
-                                            <button type="button" @click="setQuickWeight('0.25', '250')"
-                                                class="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 hover:bg-amber-100 text-amber-700 dark:text-amber-300 text-[10px] font-black uppercase transition-all shadow-2xs">
-                                                ¼ Kg (250g)
-                                            </button>
-                                            <button type="button" @click="setQuickWeight('0.5', '500')"
-                                                class="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 hover:bg-amber-100 text-amber-700 dark:text-amber-300 text-[10px] font-black uppercase transition-all shadow-2xs">
-                                                ½ Kg (500g)
-                                            </button>
-                                            <button type="button" @click="setQuickWeight('0.75', '750')"
-                                                class="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 hover:bg-amber-100 text-amber-700 dark:text-amber-300 text-[10px] font-black uppercase transition-all shadow-2xs">
-                                                ¾ Kg (750g)
-                                            </button>
-                                            <button type="button" @click="setQuickWeight('1', '1000')"
-                                                class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-200 text-slate-700 dark:text-slate-300 text-[10px] font-black uppercase transition-all shadow-2xs">
-                                                1 Kg
-                                            </button>
-                                            <button type="button" @click="setQuickWeight('2', '2000')"
-                                                class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-200 text-slate-700 dark:text-slate-300 text-[10px] font-black uppercase transition-all shadow-2xs">
-                                                2 Kg
-                                            </button>
-                                        </div>
-                                    </template>
-                                    <template x-if="inputItem.unidad_medida === 'litro'">
-                                        <div class="flex flex-wrap items-center gap-1.5">
-                                            <span class="text-[9px] font-black uppercase text-slate-400 mr-1">🥤 Atajos de Volumen:</span>
-                                            <button type="button" @click="setQuickVolume('0.25', '250')"
-                                                class="px-2 py-0.5 rounded bg-purple-50 dark:bg-purple-950/50 border border-purple-300 dark:border-purple-700 hover:bg-purple-100 text-purple-700 dark:text-purple-300 text-[10px] font-black uppercase transition-all shadow-2xs">
-                                                ¼ Litro (250ml)
-                                            </button>
-                                            <button type="button" @click="setQuickVolume('0.5', '500')"
-                                                class="px-2 py-0.5 rounded bg-purple-50 dark:bg-purple-950/50 border border-purple-300 dark:border-purple-700 hover:bg-purple-100 text-purple-700 dark:text-purple-300 text-[10px] font-black uppercase transition-all shadow-2xs">
-                                                ½ Litro (500ml)
-                                            </button>
-                                            <button type="button" @click="setQuickVolume('0.75', '750')"
-                                                class="px-2 py-0.5 rounded bg-purple-50 dark:bg-purple-950/50 border border-purple-300 dark:border-purple-700 hover:bg-purple-100 text-purple-700 dark:text-purple-300 text-[10px] font-black uppercase transition-all shadow-2xs">
-                                                ¾ Litro (750ml)
-                                            </button>
-                                            <button type="button" @click="setQuickVolume('1', '1000')"
-                                                class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-200 text-slate-700 dark:text-slate-300 text-[10px] font-black uppercase transition-all shadow-2xs">
-                                                1 Litro
-                                            </button>
-                                        </div>
-                                    </template>
-                                    <template x-if="inputItem.unidad_medida === 'docena'">
-                                        <div class="flex flex-wrap items-center gap-1.5">
-                                            <span class="text-[9px] font-black uppercase text-slate-400 mr-1">🥚 Atajos de Docena:</span>
-                                            <button type="button" @click="setQuickDocena('0.5')"
-                                                class="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 hover:bg-amber-100 text-amber-700 dark:text-amber-300 text-[10px] font-black uppercase transition-all shadow-2xs">
-                                                ½ Docena (6 un.)
-                                            </button>
-                                            <button type="button" @click="setQuickDocena('1')"
-                                                class="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 hover:bg-amber-100 text-amber-700 dark:text-amber-300 text-[10px] font-black uppercase transition-all shadow-2xs">
-                                                1 Docena (12 un.)
-                                            </button>
-                                            <button type="button" @click="setQuickDocena('2')"
-                                                class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-200 text-slate-700 dark:text-slate-300 text-[10px] font-black uppercase transition-all shadow-2xs">
-                                                2 Docenas (24 un.)
-                                            </button>
-                                        </div>
-                                    </template>
-                                </div>
-                            </template>
-
-                            <!-- Explicación en Tiempo Real y Cálculo del Subtotal -->
-                            <div class="p-2.5 rounded-lg border flex flex-wrap items-center justify-between gap-2 text-xs transition-all"
-                                :class="(isLargeKgWarning || isGramPriceAnomaly) ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200' : 'bg-cyan-50 dark:bg-cyan-950/30 border-cyan-200 dark:border-cyan-800/60 text-slate-800 dark:text-slate-200'">
-                                <div class="flex items-center gap-2">
-                                    <span class="text-base" x-text="(isLargeKgWarning || isGramPriceAnomaly) ? '⚠️' : '💡'"></span>
-                                    <div class="font-bold">
+                                <!-- Barra Compacta de Resumen + Botón Agregar -->
+                                <div class="p-2.5 rounded-lg border flex flex-wrap items-center justify-between gap-2 text-xs"
+                                    :class="(isLargeKgWarning || isGramPriceAnomaly) ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200'">
+                                    <div class="text-[11px] font-bold">
                                         <span x-html="conversionMessage"></span>
                                         <template x-if="isGramPriceAnomaly">
                                             <button type="button" @click="fixGramPriceToTotal()"
-                                                class="ml-2 px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[10px] uppercase shadow-xs">
-                                                Corregir: El total a pagar fue Bs. <span x-text="inputItem.precio_unitario"></span>
+                                                class="ml-1.5 px-2 py-0.5 rounded bg-emerald-600 text-white font-black text-[10px] uppercase">
+                                                Usar Bs. <span x-text="inputItem.precio_unitario"></span> como total
                                             </button>
                                         </template>
                                         <template x-if="isLargeKgWarning">
                                             <button type="button" @click="fixLargeKgToGrams()"
-                                                class="ml-2 px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-black text-[10px] uppercase shadow-xs">
-                                                Convertir a <span x-text="inputItem.raw_cantidad"></span> gramos (0.<span x-text="inputItem.raw_cantidad"></span> Kg)
+                                                class="ml-1.5 px-2 py-0.5 rounded bg-amber-600 text-white font-black text-[10px] uppercase">
+                                                Pasar a gramos
                                             </button>
                                         </template>
                                     </div>
-                                </div>
-                                <div class="flex items-center gap-3">
-                                    <div class="font-black text-rose-600 dark:text-rose-400 uppercase text-xs">
-                                        Subtotal: Bs. <span x-text="computedSubtotal">0.00</span>
-                                    </div>
                                     <button type="button" @click="agregarItem()"
-                                        class="py-1.5 px-3 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-black uppercase transition-all shadow-sm flex items-center justify-center gap-1"
-                                        title="Agregar al Carrito">
-                                        <i class="fa-solid fa-plus text-xs"></i> AGREGAR
+                                        class="py-1.5 px-3.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-black uppercase shadow-sm flex items-center gap-1 shrink-0">
+                                        <i class="fa-solid fa-plus"></i> AGREGAR
                                     </button>
                                 </div>
                             </div>
 
-                            <!-- Feedback de detección y error -->
-                            <div class="flex items-center justify-between text-[10px]">
-                                <div>
-                                    <template x-if="inputItem.insumo_id && !inputItem.es_nuevo">
-                                        <span class="font-extrabold text-emerald-600 dark:text-emerald-400 uppercase flex items-center gap-1">
-                                            <i class="fa-solid fa-circle-check"></i> Insumo Registrado (Medida Base: <span x-text="inputItem.unidad_medida.toUpperCase()"></span>)
-                                        </span>
-                                    </template>
-                                    <template x-if="inputItem.es_nuevo && inputItem.nombre.trim().length > 0">
-                                        <span class="font-extrabold text-cyan-600 dark:text-cyan-400 uppercase flex items-center gap-1">
-                                            <i class="fa-solid fa-circle-plus"></i> Insumo Nuevo (Se registrará en catálogo)
-                                        </span>
-                                    </template>
-                                </div>
-                                <div x-show="inputError" class="font-bold text-rose-500 uppercase flex items-center gap-1" x-text="inputError"></div>
-                            </div>
+                            <div x-show="inputError" x-cloak class="text-[11px] font-bold text-rose-500 uppercase" x-text="inputError"></div>
                         </div>
 
-                        <!-- Carrito: Lista de Ítems Agregados -->
-                        <div class="space-y-3 bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+                        <!-- Carrito: Solo visible cuando ya se agregó al menos 1 insumo -->
+                        <div x-show="rows.length > 0" x-cloak class="space-y-3 bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
                             <div class="flex items-center justify-between pb-1 border-b border-slate-200 dark:border-slate-800">
                                 <span class="text-xs font-black uppercase text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                                    <i class="fa-solid fa-cart-shopping text-cyan-600"></i> INSUMOS EN EL CARRITO (<span x-text="rows.length"></span>)
+                                    <i class="fa-solid fa-cart-shopping text-cyan-600"></i> CARRITO (<span x-text="rows.length"></span>)
+                                </span>
+                                <span class="text-sm font-black text-rose-600 dark:text-rose-400">
+                                    TOTAL: Bs. <span x-text="grandTotal">0.00</span>
                                 </span>
                             </div>
 
-                            <!-- Estado Vacío: Sin Ítems todavía -->
-                            <div x-show="rows.length === 0" class="py-6 text-center space-y-2">
-                                <div class="text-2xl text-slate-300 dark:text-slate-600">🛒</div>
-                                <p class="text-xs font-bold text-slate-400 uppercase">
-                                    El carrito de compras está vacío. Escribe arriba el insumo que deseas comprar para agregarlo.
-                                </p>
-                            </div>
-
                             <!-- Tabla del Carrito con Ítems Agregados -->
-                            <div x-show="rows.length > 0" class="overflow-x-auto">
+                            <div class="overflow-x-auto">
                                 <table class="w-full text-left border-collapse text-xs">
                                     <thead>
                                         <tr class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-[10px] font-black uppercase text-slate-500 dark:text-slate-400">
@@ -562,25 +456,12 @@
                                     </tbody>
                                 </table>
                             </div>
-
-                            <!-- Total General de la Compra -->
-                            <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                                <span class="text-xs font-black uppercase text-slate-600 dark:text-slate-400">
-                                    TOTAL A PAGAR:
-                                </span>
-                                <span class="text-xl font-black text-rose-600 dark:text-rose-400">
-                                    Bs. <span x-text="grandTotal">0.00</span>
-                                </span>
-                            </div>
                         </div>
 
-                        <div>
-                            <label class="block text-[11px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">
-                                OBSERVACIONES / DETALLES ADICIONALES (OPCIONAL)
-                            </label>
-                            <textarea name="observaciones" rows="2" placeholder="EJ. HARINA COMPRADA A BUEN PRECIO POR QUINTAL..."
+                        <div x-show="rows.length > 0" x-cloak>
+                            <input type="text" name="observaciones" placeholder="NOTA OPCIONAL (EJ. COMPRA EN MERCADO CAMPESINO)..."
                                 @focus="$event.target.select()" @click="$event.target.select()"
-                                class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-medium text-slate-900 dark:text-slate-200 focus:border-cyan-500 focus:outline-none uppercase"></textarea>
+                                class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-medium text-slate-900 dark:text-slate-200 focus:border-cyan-500 focus:outline-none uppercase">
                         </div>
 
                         <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
@@ -633,7 +514,7 @@
                                 <td class="py-3 px-4">
                                     @if($esQr)
                                         <span class="px-2.5 py-1 rounded-full bg-purple-100 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 text-purple-700 dark:text-purple-400 font-black text-[10px] uppercase inline-flex items-center gap-1">
-                                            <i class="fa-solid fa-qrcode"></i> QR / BANCO
+                                            <i class="fa-solid fa-qrcode"></i> QR
                                         </span>
                                     @else
                                         <span class="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400 font-black text-[10px] uppercase inline-flex items-center gap-1">
@@ -720,7 +601,7 @@
             inputItem: {
                 insumo_id: '',
                 nombre: '',
-                unidad_medida: 'kg',
+                unidad_medida: '',
                 input_mode: 'kg',
                 modo_envase: false,
                 envase_tipo: 'lata',
@@ -733,6 +614,10 @@
                 precio_unitario: '',
                 total_pagado: '',
                 es_nuevo: false
+            },
+
+            hasSelectedInsumo() {
+                return (this.inputItem.nombre || '').trim().length > 0;
             },
 
             setModoEnvase(val) {
@@ -890,39 +775,46 @@
 
             getCantidadLabel() {
                 const u = (this.inputItem.unidad_medida || '').toLowerCase();
-                if (u === 'kg' || u === 'g' || u === 'libra' || u === 'quintal') {
-                    return 'PESO';
-                }
-                if (u === 'litro' || u === 'ml') {
-                    return 'VOLUMEN';
-                }
+                if (u === 'kg') return this.inputItem.input_mode === 'g' ? 'PESO (GRAMOS)' : 'PESO (KG)';
+                if (u === 'g') return 'PESO (GRAMOS)';
+                if (u === 'quintal') return 'QUINTALES';
+                if (u === 'libra') return 'PESO (LIBRAS)';
+                if (u === 'litro') return this.inputItem.input_mode === 'ml' ? 'MILILITROS (ML)' : 'LITROS';
+                if (u === 'ml') return 'MILILITROS (ML)';
+                if (u === 'docena') return 'DOCENAS';
+                if (u === 'unidad') return 'UNIDADES';
+                if (u === 'lata') return 'LATAS';
+                if (u === 'paquete') return 'PAQUETES';
+                if (u === 'caja') return 'CAJAS';
+                if (u === 'bolsa') return 'BOLSAS';
+                if (u === 'botella') return 'BOTELLAS';
+                if (u === 'frasco') return 'FRASCOS';
                 return 'CANTIDAD';
             },
 
             getCantidadPlaceholder() {
                 const u = (this.inputItem.unidad_medida || '').toLowerCase();
-                if (u === 'kg') {
-                    return this.inputItem.input_mode === 'g' ? 'Ej. 250 (g)' : 'Ej. 0.25 ó 1 (Kg)';
-                }
-                if (u === 'litro') {
-                    return this.inputItem.input_mode === 'ml' ? 'Ej. 500 (ml)' : 'Ej. 0.5 ó 1 (L)';
-                }
-                if (u === 'g') {
-                    return 'Ej. 170 (g)';
-                }
-                return '1.00';
+                if (u === 'kg') return this.inputItem.input_mode === 'g' ? 'Ej. 250' : 'Ej. 1.5';
+                if (u === 'litro') return this.inputItem.input_mode === 'ml' ? 'Ej. 500' : 'Ej. 2';
+                if (u === 'g') return 'Ej. 250';
+                if (u === 'ml') return 'Ej. 500';
+                if (u === 'docena') return 'Ej. 1';
+                return 'Ej. 1';
             },
 
             getPrecioLabel() {
                 const u = (this.inputItem.unidad_medida || '').toLowerCase();
-                if (u === 'kg') return 'PRECIO X KG (BS.)';
-                if (u === 'g') return 'PRECIO X G (BS.)';
-                if (u === 'litro') return 'PRECIO X LITRO (BS.)';
-                if (u === 'ml') return 'PRECIO X ML (BS.)';
-                if (u === 'docena') return 'PRECIO X DOCENA (BS.)';
-                if (u === 'quintal') return 'PRECIO X QUINTAL (BS.)';
-                if (u === 'libra') return 'PRECIO X LIBRA (BS.)';
-                return 'PRECIO UNIT. (BS.)';
+                if (u === 'kg') return 'PRECIO / KG';
+                if (u === 'g') return 'PRECIO / G';
+                if (u === 'litro') return 'PRECIO / LITRO';
+                if (u === 'ml') return 'PRECIO / ML';
+                if (u === 'docena') return 'PRECIO / DOCENA';
+                if (u === 'quintal') return 'PRECIO / QUINTAL';
+                if (u === 'libra') return 'PRECIO / LIBRA';
+                if (u === 'lata') return 'PRECIO / LATA';
+                if (u === 'paquete') return 'PRECIO / PAQUETE';
+                if (u === 'unidad') return 'PRECIO / UNIDAD';
+                return 'PRECIO UNIT.';
             },
 
             get conversionMessage() {
@@ -1079,10 +971,15 @@
                 if (!val) {
                     this.inputItem.insumo_id = '';
                     this.inputItem.es_nuevo = false;
+                    this.inputItem.unidad_medida = '';
+                    this.inputItem.modo_envase = false;
+                    this.inputItem.precio_unitario = '';
+                    this.inputItem.total_pagado = '';
                     return;
                 }
                 const match = this.insumosList.find(i => i.nombre.toLowerCase() === val.toLowerCase());
                 if (match) {
+                    const prevId = this.inputItem.insumo_id;
                     this.inputItem.insumo_id = match.id;
                     this.inputItem.nombre = match.nombre;
                     const prevUnidad = this.inputItem.unidad_medida;
@@ -1091,11 +988,18 @@
                         this.inputItem.input_mode = this.inputItem.unidad_medida === 'kg' ? 'kg' : (this.inputItem.unidad_medida === 'litro' ? 'litro' : 'unidad');
                     }
                     this.inputItem.es_nuevo = false;
-                    if (!this.inputItem.precio_unitario && match.ultimo_precio > 0) {
-                        this.inputItem.precio_unitario = match.ultimo_precio;
-                        this.onPrecioChange();
+                    if (prevId !== match.id) {
+                        this.inputItem.precio_unitario = match.ultimo_precio > 0 ? match.ultimo_precio : '';
+                        this.inputItem.total_pagado = '';
+                        if (this.inputItem.precio_unitario) {
+                            this.onPrecioChange();
+                        }
                     }
                 } else {
+                    if (this.inputItem.insumo_id && this.inputItem.insumo_id !== 'nuevo') {
+                        this.inputItem.precio_unitario = '';
+                        this.inputItem.total_pagado = '';
+                    }
                     this.inputItem.insumo_id = 'nuevo';
                     this.inputItem.es_nuevo = true;
                     if (!this.inputItem.unidad_medida) {
@@ -1107,13 +1011,8 @@
 
             onUnidadMedidaChange() {
                 const u = this.inputItem.unidad_medida;
-                if (['lata', 'caja', 'paquete', 'bolsa', 'botella', 'frasco', 'balde'].includes(u)) {
-                    this.setModoEnvase(true);
-                    this.inputItem.envase_tipo = u;
-                } else {
-                    this.inputItem.input_mode = u === 'kg' ? 'kg' : (u === 'litro' ? 'litro' : 'unidad');
-                    this.onCantidadChange();
-                }
+                this.inputItem.input_mode = u === 'kg' ? 'kg' : (u === 'litro' ? 'litro' : 'unidad');
+                this.onCantidadChange();
             },
 
             agregarItem() {
@@ -1159,13 +1058,12 @@
                 });
 
                 // Resetear campos para escribir el siguiente insumo inmediatamente
-                const modoPrev = this.inputItem.modo_envase;
                 this.inputItem = {
                     insumo_id: '',
                     nombre: '',
-                    unidad_medida: 'kg',
+                    unidad_medida: '',
                     input_mode: 'kg',
-                    modo_envase: modoPrev,
+                    modo_envase: false,
                     envase_tipo: 'lata',
                     envase_cant: '1',
                     envase_contenido: '170',
