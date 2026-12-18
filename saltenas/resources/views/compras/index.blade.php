@@ -170,8 +170,8 @@
                                             </div>
                                         </template>
 
-                                        <!-- Cantidad / Peso / Litros / Unidades (etiqueta dinámica según medida) -->
-                                        <div :class="inputItem.es_nuevo ? 'col-span-2 sm:col-span-3' : 'col-span-2 sm:col-span-4'">
+                                        <!-- Cantidad / Peso / Cuartillas / Arrobas (etiqueta dinámica según medida) -->
+                                        <div :class="isMercadoWeightMode() ? 'col-span-2 sm:col-span-4' : (inputItem.es_nuevo ? 'col-span-2 sm:col-span-3' : 'col-span-2 sm:col-span-4')">
                                             <div class="flex items-center justify-between gap-1 mb-1">
                                                 <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 truncate">
                                                     <span x-text="getCantidadLabel()"></span> <span class="text-amber-500">*</span>
@@ -182,10 +182,10 @@
                                                         class="bg-cyan-50 dark:bg-cyan-950/60 border border-cyan-300 dark:border-cyan-700 rounded px-1.5 py-0.5 text-[9px] font-black text-cyan-700 dark:text-cyan-300 uppercase focus:outline-none">
                                                         <option value="kg">KG</option>
                                                         <option value="g">G</option>
-                                                        <option value="libra">LIBRA (0.5 KG)</option>
-                                                        <option value="cuartilla">CUARTILLA (2.875 KG)</option>
-                                                        <option value="arroba">ARROBA (11.5 KG)</option>
-                                                        <option value="quintal">QUINTAL (46 KG)</option>
+                                                        <option value="libra">LIBRA</option>
+                                                        <option value="cuartilla">CUARTILLA</option>
+                                                        <option value="arroba">ARROBA</option>
+                                                        <option value="quintal">QUINTAL</option>
                                                     </select>
                                                 </template>
                                                 <!-- Switch L/ML solo si la medida heredada es LITRO -->
@@ -214,28 +214,42 @@
                                                 class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold text-slate-900 dark:text-white focus:border-cyan-500 focus:outline-none">
                                         </div>
 
-                                        <!-- Precio Unitario -->
-                                        <div :class="inputItem.es_nuevo ? 'col-span-1 sm:col-span-3' : 'col-span-1 sm:col-span-4'">
-                                            <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
-                                                <span x-text="getPrecioLabel()"></span> <span class="text-amber-500">*</span>
-                                            </label>
-                                            <input type="number" step="any" min="0.0001" x-model="inputItem.precio_unitario"
-                                                @focus="$event.target.select()" @click="$event.target.select()"
-                                                @input="onPrecioChange()"
-                                                @keydown.enter.prevent="agregarItem()" placeholder="0.00"
-                                                class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold text-slate-900 dark:text-white focus:border-cyan-500 focus:outline-none">
-                                        </div>
+                                        <!-- PESO REAL EN BALANZA (Solo cuando compra por Cuartilla / Arroba / Quintal / Libra) -->
+                                        <template x-if="isMercadoWeightMode()">
+                                            <div class="col-span-2 sm:col-span-3">
+                                                <label class="block text-[10px] font-bold uppercase text-amber-600 dark:text-amber-400 mb-1" title="Si la pesaste en tu balanza, pon el peso real aquí">
+                                                    ⚖️ PESO REAL (KG)
+                                                </label>
+                                                <input type="number" step="any" min="0.001" x-model="inputItem.peso_real_kg"
+                                                    @focus="$event.target.select()" @click="$event.target.select()"
+                                                    @keydown.enter.prevent="agregarItem()"
+                                                    placeholder="Ej. 2.55"
+                                                    class="w-full bg-amber-50/60 dark:bg-amber-950/20 border border-amber-300 dark:border-amber-700/70 rounded-lg px-2.5 py-2 text-xs font-black text-amber-700 dark:text-amber-300 focus:border-amber-500 focus:outline-none">
+                                            </div>
+                                        </template>
 
-                                        <!-- Total Pagado (Bidireccional) -->
-                                        <div :class="inputItem.es_nuevo ? 'col-span-1 sm:col-span-3' : 'col-span-1 sm:col-span-4'">
-                                            <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
-                                                TOTAL (BS.)
+                                        <!-- Total Pagado (Campo Principal — lo que pagaste a la vendedora) -->
+                                        <div :class="isMercadoWeightMode() ? 'col-span-1 sm:col-span-3' : (inputItem.es_nuevo ? 'col-span-1 sm:col-span-3' : 'col-span-1 sm:col-span-4')">
+                                            <label class="block text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400 mb-1">
+                                                TOTAL PAGADO (BS.) <span class="text-amber-500">*</span>
                                             </label>
                                             <input type="number" step="any" min="0.01" x-model="inputItem.total_pagado"
                                                 @focus="$event.target.select()" @click="$event.target.select()"
                                                 @input="onTotalPagadoChange()"
-                                                @keydown.enter.prevent="agregarItem()" placeholder="0.00"
-                                                class="w-full bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-300 dark:border-emerald-700/60 rounded-lg px-2.5 py-2 text-xs font-black text-emerald-700 dark:text-emerald-400 focus:border-emerald-500 focus:outline-none">
+                                                @keydown.enter.prevent="agregarItem()" placeholder="Ej. 20.00"
+                                                class="w-full bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-400 dark:border-emerald-700 rounded-lg px-2.5 py-2 text-xs font-black text-emerald-700 dark:text-emerald-400 focus:border-emerald-500 focus:outline-none">
+                                        </div>
+
+                                        <!-- Precio Unitario (Calculado automáticamente o editable si ya sabes el precio c/u) -->
+                                        <div :class="isMercadoWeightMode() ? 'col-span-1 sm:col-span-2' : (inputItem.es_nuevo ? 'col-span-1 sm:col-span-3' : 'col-span-1 sm:col-span-4')">
+                                            <label class="block text-[10px] font-bold uppercase text-slate-400 dark:text-slate-500 mb-1 truncate">
+                                                <span x-text="getPrecioLabel()"></span>
+                                            </label>
+                                            <input type="number" step="any" min="0.0001" x-model="inputItem.precio_unitario"
+                                                @focus="$event.target.select()" @click="$event.target.select()"
+                                                @input="onPrecioChange()"
+                                                @keydown.enter.prevent="agregarItem()" placeholder="Auto"
+                                                class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 focus:border-cyan-500 focus:outline-none">
                                         </div>
                                     </div>
                                 </template>
@@ -587,9 +601,16 @@
                 envase_precio_modo: 'por_envase', // 'por_envase' o 'total'
                 envase_precio_input: '',
                 raw_cantidad: '1',
+                peso_real_kg: '',
                 precio_unitario: '',
                 total_pagado: '',
                 es_nuevo: false
+            },
+
+            isMercadoWeightMode() {
+                return !this.inputItem.modo_envase
+                    && this.inputItem.unidad_medida === 'kg'
+                    && ['libra', 'cuartilla', 'arroba', 'quintal'].includes(this.inputItem.input_mode);
             },
 
             hasSelectedInsumo() {
@@ -699,8 +720,12 @@
                 return this.computedBaseCantidad;
             },
 
-            // Cantidad numérica real en la unidad base (ej: 1 cuartilla -> 2.875 kg, 250 g -> 0.25 kg)
+            // Cantidad numérica real en la unidad base (usa el peso real de balanza si se compró por cuartilla/arroba/quintal)
             get computedBaseCantidad() {
+                if (this.isMercadoWeightMode()) {
+                    const pesoReal = parseFloat(this.inputItem.peso_real_kg) || 0;
+                    if (pesoReal > 0) return parseFloat(pesoReal.toFixed(4));
+                }
                 const raw = parseFloat(this.inputItem.raw_cantidad) || 0;
                 if (raw <= 0) return 0;
                 const factor = this.getModeFactor(this.inputItem.unidad_medida, this.inputItem.input_mode);
@@ -751,6 +776,11 @@
 
             // Sincronización bidireccional Cantidad <-> Precio <-> Total Pagado
             onCantidadChange() {
+                if (this.isMercadoWeightMode()) {
+                    const raw = parseFloat(this.inputItem.raw_cantidad) || 0;
+                    const factor = this.getModeFactor('kg', this.inputItem.input_mode);
+                    this.inputItem.peso_real_kg = raw > 0 ? parseFloat((raw * factor).toFixed(3)).toString() : '';
+                }
                 const cant = this.cantidadParaPrecio;
                 const prec = parseFloat(this.inputItem.precio_unitario) || 0;
                 const tot = parseFloat(this.inputItem.total_pagado) || 0;
@@ -886,10 +916,18 @@
 
                 if (u === 'kg') {
                     const m = this.inputItem.input_mode;
+                    const costoKg = baseCant > 0 ? (parseFloat(subtotal) / baseCant).toFixed(2) : '0.00';
                     if (['libra', 'cuartilla', 'arroba', 'quintal'].includes(m)) {
-                        const costoKg = baseCant > 0 ? (parseFloat(subtotal) / baseCant).toFixed(2) : '0.00';
+                        const teorico = raw * this.getModeFactor('kg', m);
+                        const diffGr = Math.round((baseCant - teorico) * 1000);
+                        let diffBadge = '';
+                        if (diffGr <= -5) {
+                            diffBadge = ` <span class="text-rose-600 dark:text-rose-400">(faltaron ${Math.abs(diffGr)} g)</span>`;
+                        } else if (diffGr >= 5) {
+                            diffBadge = ` <span class="text-emerald-600 dark:text-emerald-400">(+${diffGr} g)</span>`;
+                        }
                         const labelM = raw === 1 ? m : (m + 's');
-                        return `<strong>${raw} ${labelM}</strong> = <span class="text-cyan-700 dark:text-cyan-300 font-black">${baseCant} KG</span> (Bs. ${costoKg}/KG). Total: <strong>Bs. ${subtotal}</strong>.`;
+                        return `<strong>${raw} ${labelM}</strong> · Real: <span class="text-cyan-700 dark:text-cyan-300 font-black">${baseCant} KG</span>${diffBadge} → <strong>Bs. ${costoKg}/KG</strong>`;
                     }
                     if (m === 'g') {
                         let desc = '';
@@ -897,14 +935,14 @@
                         else if (raw === 500) desc = ' (½ kg)';
                         else if (raw === 750) desc = ' (¾ kg)';
                         else if (raw === 1000) desc = ' (1 kg)';
-                        return `<strong>${raw} g</strong>${desc} = <span class="text-cyan-700 dark:text-cyan-300 font-black">${baseCant} KG</span>. Total: <strong>Bs. ${subtotal}</strong>.`;
+                        return `<strong>${raw} g</strong>${desc} = <span class="text-cyan-700 dark:text-cyan-300 font-black">${baseCant} KG</span> → <strong>Bs. ${costoKg}/KG</strong>`;
                     } else {
                         let desc = '';
                         if (raw === 0.25) desc = ' (250 g)';
                         else if (raw === 0.5) desc = ' (500 g)';
                         else if (raw === 0.75) desc = ' (750 g)';
                         else if (raw < 1 && raw > 0) desc = ` (${Math.round(raw * 1000)} g)`;
-                        return `<strong>${raw} KG</strong>${desc}. Total: <strong>Bs. ${subtotal}</strong>.`;
+                        return `<strong>${raw} KG</strong>${desc} → <strong>Bs. ${costoKg}/KG</strong>`;
                     }
                 }
 
@@ -1008,6 +1046,15 @@
                 }
 
                 this.inputItem.input_mode = mode;
+
+                // Prellenar peso real en balanza si pasa a cuartilla/arroba/quintal/libra
+                if (this.isMercadoWeightMode()) {
+                    const rawVal = parseFloat(this.inputItem.raw_cantidad) || 1;
+                    const factor = this.getModeFactor('kg', mode);
+                    this.inputItem.peso_real_kg = parseFloat((rawVal * factor).toFixed(3)).toString();
+                } else {
+                    this.inputItem.peso_real_kg = '';
+                }
 
                 // Recalcular precio_unitario en el nuevo modo si ya había precio
                 if (precioPorBase > 0) {
@@ -1155,6 +1202,7 @@
                     envase_precio_modo: 'por_envase',
                     envase_precio_input: '',
                     raw_cantidad: '1',
+                    peso_real_kg: '',
                     precio_unitario: '',
                     total_pagado: '',
                     es_nuevo: false
