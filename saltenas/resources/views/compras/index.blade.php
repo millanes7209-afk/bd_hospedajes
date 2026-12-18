@@ -172,31 +172,38 @@
 
                                         <!-- Cantidad / Peso / Litros / Unidades (etiqueta dinámica según medida) -->
                                         <div :class="inputItem.es_nuevo ? 'col-span-2 sm:col-span-3' : 'col-span-2 sm:col-span-4'">
-                                            <div class="flex items-center justify-between mb-1">
-                                                <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">
+                                            <div class="flex items-center justify-between gap-1 mb-1">
+                                                <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 truncate">
                                                     <span x-text="getCantidadLabel()"></span> <span class="text-amber-500">*</span>
                                                 </label>
-                                                <!-- Switch KG/G solo si la medida heredada es KG -->
+                                                <!-- Selector de presentación de peso si el insumo es KG -->
                                                 <template x-if="inputItem.unidad_medida === 'kg'">
-                                                    <div class="inline-flex rounded p-0.5 bg-slate-200 dark:bg-slate-800 text-[9px] font-black uppercase">
-                                                        <button type="button" @click="setUnitMode('kg')"
-                                                            :class="inputItem.input_mode === 'kg' ? 'bg-cyan-600 text-white' : 'text-slate-600 dark:text-slate-400'"
-                                                            class="px-1.5 py-0.5 rounded">KG</button>
-                                                        <button type="button" @click="setUnitMode('g')"
-                                                            :class="inputItem.input_mode === 'g' ? 'bg-cyan-600 text-white' : 'text-slate-600 dark:text-slate-400'"
-                                                            class="px-1.5 py-0.5 rounded">G</button>
-                                                    </div>
+                                                    <select :value="inputItem.input_mode" @change="setUnitMode($event.target.value)"
+                                                        class="bg-cyan-50 dark:bg-cyan-950/60 border border-cyan-300 dark:border-cyan-700 rounded px-1.5 py-0.5 text-[9px] font-black text-cyan-700 dark:text-cyan-300 uppercase focus:outline-none">
+                                                        <option value="kg">KG</option>
+                                                        <option value="g">G</option>
+                                                        <option value="libra">LIBRA (0.5 KG)</option>
+                                                        <option value="cuartilla">CUARTILLA (2.875 KG)</option>
+                                                        <option value="arroba">ARROBA (11.5 KG)</option>
+                                                        <option value="quintal">QUINTAL (46 KG)</option>
+                                                    </select>
                                                 </template>
                                                 <!-- Switch L/ML solo si la medida heredada es LITRO -->
                                                 <template x-if="inputItem.unidad_medida === 'litro'">
-                                                    <div class="inline-flex rounded p-0.5 bg-slate-200 dark:bg-slate-800 text-[9px] font-black uppercase">
-                                                        <button type="button" @click="setUnitMode('litro')"
-                                                            :class="inputItem.input_mode === 'litro' ? 'bg-cyan-600 text-white' : 'text-slate-600 dark:text-slate-400'"
-                                                            class="px-1.5 py-0.5 rounded">L</button>
-                                                        <button type="button" @click="setUnitMode('ml')"
-                                                            :class="inputItem.input_mode === 'ml' ? 'bg-cyan-600 text-white' : 'text-slate-600 dark:text-slate-400'"
-                                                            class="px-1.5 py-0.5 rounded">ML</button>
-                                                    </div>
+                                                    <select :value="inputItem.input_mode" @change="setUnitMode($event.target.value)"
+                                                        class="bg-cyan-50 dark:bg-cyan-950/60 border border-cyan-300 dark:border-cyan-700 rounded px-1.5 py-0.5 text-[9px] font-black text-cyan-700 dark:text-cyan-300 uppercase focus:outline-none">
+                                                        <option value="litro">LITRO</option>
+                                                        <option value="ml">ML</option>
+                                                    </select>
+                                                </template>
+                                                <!-- Selector de presentación si el insumo es UNIDAD (ej. Huevo) -->
+                                                <template x-if="inputItem.unidad_medida === 'unidad'">
+                                                    <select :value="inputItem.input_mode" @change="setUnitMode($event.target.value)"
+                                                        class="bg-cyan-50 dark:bg-cyan-950/60 border border-cyan-300 dark:border-cyan-700 rounded px-1.5 py-0.5 text-[9px] font-black text-cyan-700 dark:text-cyan-300 uppercase focus:outline-none">
+                                                        <option value="unidad">UNIDAD</option>
+                                                        <option value="docena">DOCENA (12)</option>
+                                                        <option value="maple">MAPLE (30)</option>
+                                                    </select>
                                                 </template>
                                             </div>
                                             <input type="number" step="any" min="0.001" x-model="inputItem.raw_cantidad"
@@ -294,8 +301,8 @@
                                     </div>
                                 </template>
 
-                                <!-- Atajos Rápidos (solo si aplica a la medida del insumo elegido) -->
-                                <template x-if="!inputItem.modo_envase && ['kg', 'litro', 'docena'].includes(inputItem.unidad_medida)">
+                                <!-- Atajos Rápidos (solo si aplica a la medida actual) -->
+                                <template x-if="!inputItem.modo_envase && ((inputItem.unidad_medida === 'kg' && ['kg', 'g'].includes(inputItem.input_mode)) || inputItem.unidad_medida === 'litro' || inputItem.unidad_medida === 'docena')">
                                     <div class="flex flex-wrap items-center gap-1.5">
                                         <template x-if="inputItem.unidad_medida === 'kg'">
                                             <div class="flex flex-wrap items-center gap-1.5">
@@ -659,24 +666,52 @@
                 }
             },
 
-            // Cantidad numérica real en la unidad base (ej: 250 g -> 0.25 kg)
+            // Factor de conversión desde el modo de compra hacia la unidad base del insumo
+            getModeFactor(unidadBase, mode) {
+                if (unidadBase === 'kg') {
+                    const map = { kg: 1, g: 0.001, libra: 0.5, cuartilla: 2.875, arroba: 11.5, quintal: 46 };
+                    return map[mode] ?? 1;
+                }
+                if (unidadBase === 'litro') {
+                    return mode === 'ml' ? 0.001 : 1;
+                }
+                if (unidadBase === 'unidad') {
+                    const map = { unidad: 1, docena: 12, maple: 30 };
+                    return map[mode] ?? 1;
+                }
+                return 1;
+            },
+
+            // Indica si el precio escrito en el campo "Precio" corresponde a 1 unidad del modo elegido (ej. 1 cuartilla, 1 arroba, 1 maple)
+            isPricePerInputMode(unidadBase = null, mode = null) {
+                const u = (unidadBase ?? this.inputItem.unidad_medida ?? '').toLowerCase();
+                const m = (mode ?? this.inputItem.input_mode ?? '').toLowerCase();
+                if (u === 'kg' && ['libra', 'cuartilla', 'arroba', 'quintal'].includes(m)) return true;
+                if (u === 'unidad' && ['docena', 'maple'].includes(m)) return true;
+                return false;
+            },
+
+            // Cantidad usada para multiplicar por precio_unitario
+            get cantidadParaPrecio() {
+                if (this.isPricePerInputMode()) {
+                    return parseFloat(this.inputItem.raw_cantidad) || 0;
+                }
+                return this.computedBaseCantidad;
+            },
+
+            // Cantidad numérica real en la unidad base (ej: 1 cuartilla -> 2.875 kg, 250 g -> 0.25 kg)
             get computedBaseCantidad() {
                 const raw = parseFloat(this.inputItem.raw_cantidad) || 0;
                 if (raw <= 0) return 0;
-                if (this.inputItem.unidad_medida === 'kg' && this.inputItem.input_mode === 'g') {
-                    return parseFloat((raw / 1000).toFixed(4));
-                }
-                if (this.inputItem.unidad_medida === 'litro' && this.inputItem.input_mode === 'ml') {
-                    return parseFloat((raw / 1000).toFixed(4));
-                }
-                return raw;
+                const factor = this.getModeFactor(this.inputItem.unidad_medida, this.inputItem.input_mode);
+                return parseFloat((raw * factor).toFixed(4));
             },
 
             // Subtotal dinámico del ítem que se está agregando
             get computedSubtotal() {
                 const tot = parseFloat(this.inputItem.total_pagado) || 0;
                 if (tot > 0) return tot.toFixed(2);
-                const cant = this.computedBaseCantidad;
+                const cant = this.cantidadParaPrecio;
                 const prec = parseFloat(this.inputItem.precio_unitario) || 0;
                 return (cant * prec).toFixed(2);
             },
@@ -716,7 +751,7 @@
 
             // Sincronización bidireccional Cantidad <-> Precio <-> Total Pagado
             onCantidadChange() {
-                const cant = this.computedBaseCantidad;
+                const cant = this.cantidadParaPrecio;
                 const prec = parseFloat(this.inputItem.precio_unitario) || 0;
                 const tot = parseFloat(this.inputItem.total_pagado) || 0;
                 if (prec > 0 && cant > 0) {
@@ -727,7 +762,7 @@
             },
 
             onPrecioChange() {
-                const cant = this.computedBaseCantidad;
+                const cant = this.cantidadParaPrecio;
                 const prec = parseFloat(this.inputItem.precio_unitario) || 0;
                 if (cant > 0 && prec > 0) {
                     this.inputItem.total_pagado = (cant * prec).toFixed(2);
@@ -735,7 +770,7 @@
             },
 
             onTotalPagadoChange() {
-                const cant = this.computedBaseCantidad;
+                const cant = this.cantidadParaPrecio;
                 const tot = parseFloat(this.inputItem.total_pagado) || 0;
                 if (cant > 0 && tot > 0) {
                     this.inputItem.precio_unitario = (tot / cant).toFixed(4);
@@ -744,14 +779,28 @@
 
             getCantidadLabel() {
                 const u = (this.inputItem.unidad_medida || '').toLowerCase();
-                if (u === 'kg') return this.inputItem.input_mode === 'g' ? 'PESO (GRAMOS)' : 'PESO (KG)';
+                const m = (this.inputItem.input_mode || '').toLowerCase();
+                if (u === 'kg') {
+                    if (m === 'g') return 'PESO (GRAMOS)';
+                    if (m === 'libra') return 'LIBRAS';
+                    if (m === 'cuartilla') return 'CUARTILLAS';
+                    if (m === 'arroba') return 'ARROBAS';
+                    if (m === 'quintal') return 'QUINTALES';
+                    return 'PESO (KG)';
+                }
+                if (u === 'unidad') {
+                    if (m === 'docena') return 'DOCENAS';
+                    if (m === 'maple') return 'MAPLES';
+                    return 'UNIDADES';
+                }
                 if (u === 'g') return 'PESO (GRAMOS)';
                 if (u === 'quintal') return 'QUINTALES';
-                if (u === 'libra') return 'PESO (LIBRAS)';
-                if (u === 'litro') return this.inputItem.input_mode === 'ml' ? 'MILILITROS (ML)' : 'LITROS';
+                if (u === 'arroba') return 'ARROBAS';
+                if (u === 'cuartilla') return 'CUARTILLAS';
+                if (u === 'libra') return 'LIBRAS';
+                if (u === 'litro') return m === 'ml' ? 'MILILITROS (ML)' : 'LITROS';
                 if (u === 'ml') return 'MILILITROS (ML)';
                 if (u === 'docena') return 'DOCENAS';
-                if (u === 'unidad') return 'UNIDADES';
                 if (u === 'lata') return 'LATAS';
                 if (u === 'paquete') return 'PAQUETES';
                 if (u === 'caja') return 'CAJAS';
@@ -763,26 +812,43 @@
 
             getCantidadPlaceholder() {
                 const u = (this.inputItem.unidad_medida || '').toLowerCase();
-                if (u === 'kg') return this.inputItem.input_mode === 'g' ? 'Ej. 250' : 'Ej. 1.5';
-                if (u === 'litro') return this.inputItem.input_mode === 'ml' ? 'Ej. 500' : 'Ej. 2';
+                const m = (this.inputItem.input_mode || '').toLowerCase();
+                if (u === 'kg') {
+                    if (m === 'g') return 'Ej. 250';
+                    if (m === 'kg') return 'Ej. 1.5';
+                    return 'Ej. 1';
+                }
+                if (u === 'litro') return m === 'ml' ? 'Ej. 500' : 'Ej. 2';
                 if (u === 'g') return 'Ej. 250';
                 if (u === 'ml') return 'Ej. 500';
-                if (u === 'docena') return 'Ej. 1';
                 return 'Ej. 1';
             },
 
             getPrecioLabel() {
                 const u = (this.inputItem.unidad_medida || '').toLowerCase();
-                if (u === 'kg') return 'PRECIO / KG';
+                const m = (this.inputItem.input_mode || '').toLowerCase();
+                if (u === 'kg') {
+                    if (m === 'libra') return 'PRECIO / LIBRA';
+                    if (m === 'cuartilla') return 'PRECIO / CUARTILLA';
+                    if (m === 'arroba') return 'PRECIO / ARROBA';
+                    if (m === 'quintal') return 'PRECIO / QUINTAL';
+                    return 'PRECIO / KG';
+                }
+                if (u === 'unidad') {
+                    if (m === 'docena') return 'PRECIO / DOCENA';
+                    if (m === 'maple') return 'PRECIO / MAPLE';
+                    return 'PRECIO / UNIDAD';
+                }
                 if (u === 'g') return 'PRECIO / G';
                 if (u === 'litro') return 'PRECIO / LITRO';
                 if (u === 'ml') return 'PRECIO / ML';
                 if (u === 'docena') return 'PRECIO / DOCENA';
                 if (u === 'quintal') return 'PRECIO / QUINTAL';
+                if (u === 'arroba') return 'PRECIO / ARROBA';
+                if (u === 'cuartilla') return 'PRECIO / CUARTILLA';
                 if (u === 'libra') return 'PRECIO / LIBRA';
                 if (u === 'lata') return 'PRECIO / LATA';
                 if (u === 'paquete') return 'PRECIO / PAQUETE';
-                if (u === 'unidad') return 'PRECIO / UNIDAD';
                 return 'PRECIO UNIT.';
             },
 
@@ -819,22 +885,34 @@
                 const subtotal = this.computedSubtotal;
 
                 if (u === 'kg') {
-                    if (this.inputItem.input_mode === 'g') {
+                    const m = this.inputItem.input_mode;
+                    if (['libra', 'cuartilla', 'arroba', 'quintal'].includes(m)) {
+                        const costoKg = baseCant > 0 ? (parseFloat(subtotal) / baseCant).toFixed(2) : '0.00';
+                        const labelM = raw === 1 ? m : (m + 's');
+                        return `<strong>${raw} ${labelM}</strong> = <span class="text-cyan-700 dark:text-cyan-300 font-black">${baseCant} KG</span> (Bs. ${costoKg}/KG). Total: <strong>Bs. ${subtotal}</strong>.`;
+                    }
+                    if (m === 'g') {
                         let desc = '';
-                        if (raw === 250) desc = ' (Un cuarto de kilo)';
-                        else if (raw === 500) desc = ' (Medio kilo)';
-                        else if (raw === 750) desc = ' (Tres cuartos de kilo)';
-                        else if (raw === 1000) desc = ' (Un kilo)';
-                        return `<strong>${raw} gramos</strong>${desc} = <span class="text-cyan-700 dark:text-cyan-300 font-black">${baseCant} KG</span> en almacén. Total: <strong>Bs. ${subtotal}</strong>.`;
+                        if (raw === 250) desc = ' (¼ kg)';
+                        else if (raw === 500) desc = ' (½ kg)';
+                        else if (raw === 750) desc = ' (¾ kg)';
+                        else if (raw === 1000) desc = ' (1 kg)';
+                        return `<strong>${raw} g</strong>${desc} = <span class="text-cyan-700 dark:text-cyan-300 font-black">${baseCant} KG</span>. Total: <strong>Bs. ${subtotal}</strong>.`;
                     } else {
                         let desc = '';
-                        if (raw === 0.25) desc = ' = 250 gramos (Un cuarto de kilo)';
-                        else if (raw === 0.5) desc = ' = 500 gramos (Medio kilo)';
-                        else if (raw === 0.75) desc = ' = 750 gramos (Tres cuartos de kilo)';
-                        else if (raw === 1) desc = ' = 1000 gramos (Un kilo)';
-                        else if (raw < 1 && raw > 0) desc = ` = ${Math.round(raw * 1000)} gramos`;
+                        if (raw === 0.25) desc = ' (250 g)';
+                        else if (raw === 0.5) desc = ' (500 g)';
+                        else if (raw === 0.75) desc = ' (750 g)';
+                        else if (raw < 1 && raw > 0) desc = ` (${Math.round(raw * 1000)} g)`;
                         return `<strong>${raw} KG</strong>${desc}. Total: <strong>Bs. ${subtotal}</strong>.`;
                     }
+                }
+
+                if (u === 'unidad' && ['docena', 'maple'].includes(this.inputItem.input_mode)) {
+                    const m = this.inputItem.input_mode;
+                    const costoUd = baseCant > 0 ? (parseFloat(subtotal) / baseCant).toFixed(2) : '0.00';
+                    const labelM = raw === 1 ? m : (m + 's');
+                    return `<strong>${raw} ${labelM}</strong> = <span class="text-cyan-700 dark:text-cyan-300 font-black">${baseCant} UNIDADES</span> (Bs. ${costoUd}/ud.). Total: <strong>Bs. ${subtotal}</strong>.`;
                 }
 
                 if (u === 'g') {
@@ -892,22 +970,55 @@
             },
 
             setUnitMode(mode) {
-                if (this.inputItem.input_mode === mode) return;
+                const oldMode = this.inputItem.input_mode;
+                if (oldMode === mode) return;
+
+                const u = this.inputItem.unidad_medida;
                 const currentRaw = parseFloat(this.inputItem.raw_cantidad) || 0;
-                if (this.inputItem.unidad_medida === 'kg') {
-                    if (mode === 'g' && this.inputItem.input_mode === 'kg') {
-                        this.inputItem.raw_cantidad = currentRaw > 0 ? (currentRaw * 1000).toString() : '250';
-                    } else if (mode === 'kg' && this.inputItem.input_mode === 'g') {
-                        this.inputItem.raw_cantidad = currentRaw > 0 ? (currentRaw / 1000).toString() : '1';
-                    }
-                } else if (this.inputItem.unidad_medida === 'litro') {
-                    if (mode === 'ml' && this.inputItem.input_mode === 'litro') {
-                        this.inputItem.raw_cantidad = currentRaw > 0 ? (currentRaw * 1000).toString() : '500';
-                    } else if (mode === 'litro' && this.inputItem.input_mode === 'ml') {
-                        this.inputItem.raw_cantidad = currentRaw > 0 ? (currentRaw / 1000).toString() : '1';
+                const currentPrec = parseFloat(this.inputItem.precio_unitario) || 0;
+
+                // Calcular el precio equivalente por 1 unidad base antes de cambiar de modo
+                let precioPorBase = 0;
+                if (currentPrec > 0) {
+                    if (this.isPricePerInputMode(u, oldMode)) {
+                        const oldFactor = this.getModeFactor(u, oldMode);
+                        precioPorBase = oldFactor > 0 ? (currentPrec / oldFactor) : currentPrec;
+                    } else {
+                        precioPorBase = currentPrec;
                     }
                 }
+
+                // Ajustar cantidad sugerida según el cambio de modo
+                if (u === 'kg') {
+                    if (mode === 'g' && oldMode === 'kg') {
+                        this.inputItem.raw_cantidad = currentRaw > 0 ? (currentRaw * 1000).toString() : '250';
+                    } else if (mode === 'kg' && oldMode === 'g') {
+                        this.inputItem.raw_cantidad = currentRaw > 0 ? (currentRaw / 1000).toString() : '1';
+                    } else {
+                        this.inputItem.raw_cantidad = '1';
+                    }
+                } else if (u === 'litro') {
+                    if (mode === 'ml' && oldMode === 'litro') {
+                        this.inputItem.raw_cantidad = currentRaw > 0 ? (currentRaw * 1000).toString() : '500';
+                    } else if (mode === 'litro' && oldMode === 'ml') {
+                        this.inputItem.raw_cantidad = currentRaw > 0 ? (currentRaw / 1000).toString() : '1';
+                    }
+                } else if (u === 'unidad') {
+                    this.inputItem.raw_cantidad = '1';
+                }
+
                 this.inputItem.input_mode = mode;
+
+                // Recalcular precio_unitario en el nuevo modo si ya había precio
+                if (precioPorBase > 0) {
+                    if (this.isPricePerInputMode(u, mode)) {
+                        const newFactor = this.getModeFactor(u, mode);
+                        this.inputItem.precio_unitario = (precioPorBase * newFactor).toFixed(2);
+                    } else {
+                        this.inputItem.precio_unitario = precioPorBase.toFixed(2);
+                    }
+                }
+
                 this.onCantidadChange();
             },
 
@@ -1013,6 +1124,10 @@
                     const contEnv = this.inputItem.envase_contenido;
                     const unidCont = this.inputItem.envase_unidad_contenido;
                     detalleEnvase = `${cantEnv} ${tipoEnv}(s) x ${contEnv}${unidCont}`;
+                } else if (this.isPricePerInputMode()) {
+                    const rawVal = parseFloat(this.inputItem.raw_cantidad) || 1;
+                    const m = this.inputItem.input_mode;
+                    detalleEnvase = `${rawVal} ${rawVal === 1 ? m : m + 's'}`;
                 }
 
                 this.rows.push({
