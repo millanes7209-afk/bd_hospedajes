@@ -363,10 +363,10 @@ class InsumoController extends Controller
         $base = strtolower(trim($unidadBase));
         $ing = strtolower(trim((string)$unidadIngresada));
 
-        if ($base === 'kg' && in_array($ing, ['g', 'gr', 'gramos', 'gramo'])) {
+        if (in_array($base, ['kg', 'kilo', 'kilos', 'kilogramo', 'kilogramos']) && in_array($ing, ['g', 'gr', 'gramos', 'gramo'])) {
             return $cantidad / 1000;
         }
-        if ($base === 'g' && in_array($ing, ['kg', 'kilo', 'kilos'])) {
+        if ($base === 'g' && in_array($ing, ['kg', 'kilo', 'kilos', 'kilogramo', 'kilogramos'])) {
             return $cantidad * 1000;
         }
         if (in_array($base, ['litro', 'l']) && in_array($ing, ['ml', 'mililitro', 'mililitros'])) {

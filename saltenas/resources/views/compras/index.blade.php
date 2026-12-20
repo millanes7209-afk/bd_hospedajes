@@ -159,11 +159,16 @@
                                                 <select x-model="inputItem.unidad_medida" @change="onUnidadMedidaChange()"
                                                     class="w-full bg-white dark:bg-slate-900 border border-cyan-400 dark:border-cyan-700 rounded-lg px-2 py-2 text-xs font-bold text-slate-900 dark:text-white uppercase focus:outline-none">
                                                     <option value="kg">KG</option>
-                                                    <option value="g">GRAMO (G)</option>
-                                                    <option value="litro">LITRO</option>
+                                                    <option value="g">G</option>
+                                                    <option value="libra">LIBRA</option>
+                                                    <option value="cuartilla">CUARTILLA</option>
+                                                    <option value="arroba">ARROBA</option>
+                                                    <option value="quintal">QUINTAL</option>
+                                                    <option value="litro">LT</option>
                                                     <option value="ml">ML</option>
                                                     <option value="unidad">UNIDAD</option>
                                                     <option value="docena">DOCENA</option>
+                                                    <option value="maple">MAPLE</option>
                                                     <option value="paquete">PAQUETE</option>
                                                     <option value="lata">LATA</option>
                                                 </select>
@@ -412,22 +417,22 @@
                                                     </template>
                                                 </td>
 
-                                                <td class="py-1.5 px-1.5 text-center whitespace-nowrap">
-                                                    <div class="inline-flex items-center gap-1">
+                                                <td class="py-1.5 px-1 text-center whitespace-nowrap">
+                                                    <div class="inline-flex flex-col items-center">
                                                         <input type="number" step="any" min="0.001" :name="'items[' + idx + '][cantidad]'"
                                                             x-model="row.cantidad" @focus="$event.target.select()" @click="$event.target.select()" @input="calcSubtotal(idx)"
-                                                            class="w-16 sm:w-20 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-1.5 py-1 text-xs font-black text-center text-slate-900 dark:text-white focus:border-cyan-500 focus:outline-none">
-                                                        <span class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase" x-text="row.unidad_medida"></span>
+                                                            class="w-12 sm:w-14 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-1 py-0.5 text-[11px] font-black text-center text-slate-900 dark:text-white focus:border-cyan-500 focus:outline-none">
+                                                        <span class="text-[9px] leading-none font-bold text-slate-400 uppercase mt-0.5" x-text="getShortUnit(row.unidad_medida)"></span>
                                                     </div>
-                                                    <template x-if="row.unidad_medida === 'kg' && parseFloat(row.cantidad) >= 50">
-                                                        <div class="text-[9px] font-black text-rose-500 uppercase">⚠️ ¿Kg o g?</div>
+                                                    <template x-if="normalizeUnidad(row.unidad_medida) === 'kg' && parseFloat(row.cantidad) >= 50">
+                                                        <div class="text-[9px] font-black text-rose-500 uppercase mt-0.5">⚠️ ¿Kg o g?</div>
                                                     </template>
                                                 </td>
 
-                                                <td class="py-1.5 px-1.5 text-right whitespace-nowrap">
+                                                <td class="py-1.5 px-1 text-right whitespace-nowrap">
                                                     <input type="number" step="any" min="0.0001" :name="'items[' + idx + '][precio_unitario]'"
                                                         x-model="row.precio_unitario" @focus="$event.target.select()" @click="$event.target.select()" @input="calcSubtotal(idx)"
-                                                        class="w-16 sm:w-20 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-1.5 py-1 text-xs font-bold text-right text-slate-900 dark:text-white focus:border-cyan-500 focus:outline-none">
+                                                        class="w-12 sm:w-14 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-1 py-0.5 text-[11px] font-bold text-right text-slate-900 dark:text-white focus:border-cyan-500 focus:outline-none">
                                                 </td>
 
                                                 <td class="py-1.5 px-2 text-right font-black text-rose-600 dark:text-rose-400 whitespace-nowrap">
@@ -605,6 +610,36 @@
                 precio_unitario: '',
                 total_pagado: '',
                 es_nuevo: false
+            },
+
+            normalizeUnidad(u) {
+                const s = (u || '').toLowerCase().trim();
+                if (['kg', 'kilo', 'kilos', 'kilogramo', 'kilogramos'].includes(s)) return 'kg';
+                if (['g', 'gr', 'gramo', 'gramos'].includes(s)) return 'g';
+                if (['litro', 'litros', 'lt', 'l'].includes(s)) return 'litro';
+                if (['ml', 'mililitro', 'mililitros'].includes(s)) return 'ml';
+                if (['unidad', 'unidades', 'und', 'u'].includes(s)) return 'unidad';
+                return s;
+            },
+
+            getShortUnit(u) {
+                const s = this.normalizeUnidad(u);
+                const map = {
+                    kg: 'kg',
+                    g: 'g',
+                    litro: 'lt',
+                    ml: 'ml',
+                    unidad: 'u',
+                    docena: 'doc',
+                    maple: 'mpl',
+                    cuartilla: 'ctll',
+                    arroba: 'arr',
+                    quintal: 'qq',
+                    libra: 'lb',
+                    paquete: 'paq',
+                    lata: 'lata',
+                };
+                return map[s] || s;
             },
 
             isMercadoWeightMode() {
@@ -1110,7 +1145,7 @@
                     this.inputItem.insumo_id = match.id;
                     this.inputItem.nombre = match.nombre;
                     const prevUnidad = this.inputItem.unidad_medida;
-                    this.inputItem.unidad_medida = match.unidad_medida.toLowerCase();
+                    this.inputItem.unidad_medida = this.normalizeUnidad(match.unidad_medida);
                     if (prevUnidad !== this.inputItem.unidad_medida) {
                         this.inputItem.input_mode = this.inputItem.unidad_medida === 'kg' ? 'kg' : (this.inputItem.unidad_medida === 'litro' ? 'litro' : 'unidad');
                     }

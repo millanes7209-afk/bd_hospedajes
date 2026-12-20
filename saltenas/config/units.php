@@ -2,10 +2,12 @@
 
 return [
     'peso' => [
-        'kg' => 'Kilogramo (KG)',
-        'g' => 'Gramo (G)',
-        'quintal' => 'Quintal (46 KG)',
+        'kg' => 'KG',
+        'g' => 'G',
         'libra' => 'Libra (500 G)',
+        'cuartilla' => 'Cuartilla (2.875 KG)',
+        'arroba' => 'Arroba (11.5 KG)',
+        'quintal' => 'Quintal (46 KG)',
     ],
     'volumen' => [
         'litro' => 'Litro (L)',
@@ -17,6 +19,7 @@ return [
     'cantidad' => [
         'unidad' => 'Unidad (UD)',
         'docena' => 'Docena (12 UDS)',
+        'maple' => 'Maple (30 UDS)',
         'paquete' => 'Paquete',
         'caja' => 'Caja',
         'bolsa' => 'Bolsa',

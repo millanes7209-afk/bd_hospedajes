@@ -195,8 +195,18 @@
                                     </div>
                                 </td>
                                 <td class="py-3 px-3 text-center">
+                                    @php
+                                        $uRaw = strtolower(trim($ins->unidad_medida));
+                                        $uShort = match($uRaw) {
+                                            'kilo', 'kilos', 'kilogramo', 'kilogramos' => 'kg',
+                                            'gramo', 'gramos', 'gr' => 'g',
+                                            'litro', 'litros', 'l' => 'lt',
+                                            'mililitro', 'mililitros' => 'ml',
+                                            default => $uRaw,
+                                        };
+                                    @endphp
                                     <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-black text-slate-600 dark:text-slate-400 uppercase">
-                                        {{ $ins->unidad_medida }}
+                                        {{ $uShort }}
                                     </span>
                                 </td>
                                 <td class="py-3 px-3 text-right font-black">
@@ -307,14 +317,17 @@
                             </label>
                             <select name="unidad_medida" x-model="form.unidad_medida" required
                                 class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold text-amber-600 dark:text-amber-400 uppercase focus:border-amber-500 focus:outline-none">
-                                <option value="kg">KG — KILOGRAMO</option>
-                                <option value="g">G — GRAMO</option>
-                                <option value="quintal">QUINTAL (46 KG)</option>
+                                <option value="kg">KG</option>
+                                <option value="g">G</option>
                                 <option value="libra">LIBRA (500 G)</option>
-                                <option value="litro">LITRO</option>
-                                <option value="ml">ML — MILILITRO</option>
+                                <option value="cuartilla">CUARTILLA (2.875 KG)</option>
+                                <option value="arroba">ARROBA (11.5 KG)</option>
+                                <option value="quintal">QUINTAL (46 KG)</option>
+                                <option value="litro">LT</option>
+                                <option value="ml">ML</option>
                                 <option value="unidad">UNIDAD</option>
-                                <option value="docena">DOCENA</option>
+                                <option value="docena">DOCENA (12)</option>
+                                <option value="maple">MAPLE (30)</option>
                                 <option value="paquete">PAQUETE</option>
                                 <option value="lata">LATA</option>
                             </select>
@@ -758,9 +771,13 @@
                 openEdit(ins) {
                     this.editingId = ins.id;
                     this.showCalc = false;
+                    const uRaw = (ins.unidad_medida || 'kg').toLowerCase().trim();
+                    const uNorm = ['kilo', 'kilos', 'kilogramo', 'kilogramos'].includes(uRaw) ? 'kg'
+                        : (['gramo', 'gramos', 'gr'].includes(uRaw) ? 'g'
+                        : (['litros', 'lt', 'l'].includes(uRaw) ? 'litro' : uRaw));
                     this.form = {
                         nombre: ins.nombre,
-                        unidad_medida: ins.unidad_medida || 'kg',
+                        unidad_medida: uNorm,
                         stock_actual: ins.stock_actual || 0,
                         rendimiento_porcentaje: ins.rendimiento_porcentaje || 100,
                     };
