@@ -18,7 +18,7 @@ class PreparacionReceta extends Model
     ];
 
     protected $casts = [
-        'cantidad_usada' => 'decimal:4',
+        'cantidad_usada' => 'decimal:6',
     ];
 
     public function preparacion()

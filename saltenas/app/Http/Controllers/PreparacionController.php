@@ -72,22 +72,12 @@ class PreparacionController extends Controller
                     if ($cant > 0 && $insumoId > 0) {
                         $insumo = Insumo::find($insumoId);
                         if ($insumo) {
-                            $baseUnidad = strtolower(trim($insumo->unidad_medida));
-                            // Si el insumo está en kg y el usuario ingresó gramos (g), o viceversa
-                            if (in_array($baseUnidad, ['kg', 'kilo', 'kilos', 'kilogramo', 'kilogramos']) && in_array($unidadIngresada, ['g', 'gr', 'gramos', 'gramo'])) {
-                                $cant = $cant / 1000;
-                            } elseif ($baseUnidad === 'g' && in_array($unidadIngresada, ['kg', 'kilo', 'kilos', 'kilogramo', 'kilogramos'])) {
-                                $cant = $cant * 1000;
-                            } elseif (in_array($baseUnidad, ['litro', 'litros', 'lt', 'l']) && in_array($unidadIngresada, ['ml', 'mililitro', 'mililitros'])) {
-                                $cant = $cant / 1000;
-                            } elseif ($baseUnidad === 'ml' && in_array($unidadIngresada, ['litro', 'litros', 'lt', 'l'])) {
-                                $cant = $cant * 1000;
-                            }
+                            $cant = $this->convertirAUnidadBase($cant, $unidadIngresada, (string)$insumo->unidad_medida);
 
                             PreparacionReceta::create([
                                 'preparacion_id' => $prep->id,
                                 'insumo_id' => $insumo->id,
-                                'cantidad_usada' => $cant,
+                                'cantidad_usada' => round($cant, 6),
                             ]);
                         }
                     }
@@ -173,21 +163,12 @@ class PreparacionController extends Controller
                     if ($cant > 0 && $insumoId > 0) {
                         $insumo = Insumo::find($insumoId);
                         if ($insumo) {
-                            $baseUnidad = strtolower(trim($insumo->unidad_medida));
-                            if (in_array($baseUnidad, ['kg', 'kilo', 'kilos', 'kilogramo', 'kilogramos']) && in_array($unidadIngresada, ['g', 'gr', 'gramos', 'gramo'])) {
-                                $cant = $cant / 1000;
-                            } elseif ($baseUnidad === 'g' && in_array($unidadIngresada, ['kg', 'kilo', 'kilos', 'kilogramo', 'kilogramos'])) {
-                                $cant = $cant * 1000;
-                            } elseif (in_array($baseUnidad, ['litro', 'litros', 'lt', 'l']) && in_array($unidadIngresada, ['ml', 'mililitro', 'mililitros'])) {
-                                $cant = $cant / 1000;
-                            } elseif ($baseUnidad === 'ml' && in_array($unidadIngresada, ['litro', 'litros', 'lt', 'l'])) {
-                                $cant = $cant * 1000;
-                            }
+                            $cant = $this->convertirAUnidadBase($cant, $unidadIngresada, (string)$insumo->unidad_medida);
 
                             PreparacionReceta::create([
                                 'preparacion_id' => $prep->id,
                                 'insumo_id' => $insumo->id,
-                                'cantidad_usada' => $cant,
+                                'cantidad_usada' => round($cant, 6),
                             ]);
                         }
                     }
@@ -246,5 +227,67 @@ class PreparacionController extends Controller
             return redirect()->route('productos.index', ['tab' => 'preparaciones'])
                 ->with('error', 'Error al eliminar la preparación: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Convierte una cantidad ingresada en receta (ej. 3 kg, 500 g, 6 u)
+     * hacia la unidad base del insumo en almacén (ej. quintal, arroba, cuartilla, libra, kg, docena, maple).
+     */
+    private function convertirAUnidadBase(float $cantidad, string $unidadIngresada, string $unidadBase): float
+    {
+        $norm = function (string $u): string {
+            $s = strtolower(trim($u));
+            return match ($s) {
+                'kg', 'kilo', 'kilos', 'kilogramo', 'kilogramos' => 'kg',
+                'g', 'gr', 'gramo', 'gramos' => 'g',
+                'libra', 'libras', 'lb' => 'libra',
+                'cuartilla', 'cuartillas', 'ctll' => 'cuartilla',
+                'arroba', 'arrobas', 'arr' => 'arroba',
+                'quintal', 'quintales', 'qq' => 'quintal',
+                'litro', 'litros', 'lt', 'l' => 'litro',
+                'ml', 'mililitro', 'mililitros' => 'ml',
+                'unidad', 'unidades', 'und', 'u' => 'unidad',
+                'docena', 'docenas', 'doc' => 'docena',
+                'maple', 'maples', 'mpl' => 'maple',
+                default => $s,
+            };
+        };
+
+        $ing = $norm($unidadIngresada);
+        $base = $norm($unidadBase);
+        if ($ing === '' || $ing === $base) {
+            return $cantidad;
+        }
+
+        $pesoKg = [
+            'kg' => 1.0,
+            'g' => 0.001,
+            'libra' => 0.5,
+            'cuartilla' => 2.875,
+            'arroba' => 11.5,
+            'quintal' => 46.0,
+        ];
+        if (isset($pesoKg[$ing], $pesoKg[$base])) {
+            return $cantidad * ($pesoKg[$ing] / $pesoKg[$base]);
+        }
+
+        $volLt = [
+            'litro' => 1.0,
+            'ml' => 0.001,
+        ];
+        if (isset($volLt[$ing], $volLt[$base])) {
+            return $cantidad * ($volLt[$ing] / $volLt[$base]);
+        }
+
+        $contU = [
+            'unidad' => 1.0,
+            'docena' => 12.0,
+            'maple' => 30.0,
+        ];
+        if (isset($contU[$ing], $contU[$base])) {
+            return $cantidad * ($contU[$ing] / $contU[$base]);
+        }
+
+        return $cantidad;
     }
 }

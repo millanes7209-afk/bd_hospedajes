@@ -126,18 +126,58 @@
                                         <tbody class="divide-y divide-slate-200/50 dark:divide-slate-800/50">
                                             @foreach($desglose as $item)
                                                 @php
-                                                    $uL = strtolower($item['unidad'] ?? '');
-                                                    $cM = $item['cantidad_lote'];
-                                                    $uM = strtoupper($item['unidad'] ?? '');
-                                                    if ($uL === 'kg' && $cM < 1) { $cM = round($cM * 1000, 2); $uM = 'G'; }
-                                                    elseif (in_array($uL, ['litro', 'l']) && $cM < 1) { $cM = round($cM * 1000, 2); $uM = 'ML'; }
+                                                    $uL = strtolower(trim($item['unidad'] ?? ''));
+                                                    $pesoFactor = match($uL) {
+                                                        'kg', 'kilo', 'kilos', 'kilogramo', 'kilogramos' => 1.0,
+                                                        'g', 'gr', 'gramo', 'gramos' => 0.001,
+                                                        'libra', 'libras' => 0.5,
+                                                        'cuartilla', 'cuartillas' => 2.875,
+                                                        'arroba', 'arrobas' => 11.5,
+                                                        'quintal', 'quintales' => 46.0,
+                                                        default => null,
+                                                    };
+                                                    $contFactor = match($uL) {
+                                                        'docena', 'docenas' => 12.0,
+                                                        'maple', 'maples' => 30.0,
+                                                        default => null,
+                                                    };
+                                                    $fmtCant = function (float $cantBase) use ($uL, $pesoFactor, $contFactor) {
+                                                        if ($pesoFactor !== null) {
+                                                            $kg = $cantBase * $pesoFactor;
+                                                            if ($kg > 0 && $kg < 1) {
+                                                                return rtrim(rtrim(number_format($kg * 1000, 2, '.', ''), '0'), '.') . ' G';
+                                                            }
+                                                            return rtrim(rtrim(number_format($kg, 3, '.', ''), '0'), '.') . ' KG';
+                                                        }
+                                                        if (in_array($uL, ['litro', 'litros', 'lt', 'l'])) {
+                                                            if ($cantBase > 0 && $cantBase < 1) {
+                                                                return rtrim(rtrim(number_format($cantBase * 1000, 2, '.', ''), '0'), '.') . ' ML';
+                                                            }
+                                                            return rtrim(rtrim(number_format($cantBase, 3, '.', ''), '0'), '.') . ' LT';
+                                                        }
+                                                        if ($contFactor !== null) {
+                                                            $uds = $cantBase * $contFactor;
+                                                            return rtrim(rtrim(number_format($uds, 2, '.', ''), '0'), '.') . ' U';
+                                                        }
+                                                        return rtrim(rtrim(number_format($cantBase, 3, '.', ''), '0'), '.') . ' ' . strtoupper($uL);
+                                                    };
+                                                    $rendItem = (float)($item['rendimiento_porcentaje'] ?? 100);
+                                                    $cantMostrarTxt = $fmtCant((float)$item['cantidad_lote']);
+                                                    $cantBrutaTxt = $fmtCant((float)($item['cantidad_bruta'] ?? $item['cantidad_lote']));
                                                 @endphp
                                                 <tr>
-                                                    <td class="py-1.5 font-bold text-slate-800 dark:text-slate-200 uppercase">{{ $item['nombre'] }}</td>
-                                                    <td class="py-1.5 text-right font-medium">{{ $cM }} {{ $uM }}</td>
-                                                    <td class="py-1.5 text-right font-medium">Bs. {{ number_format($item['precio_compra'], 2) }}</td>
-                                                    <td class="py-1.5 text-right font-black text-slate-900 dark:text-white">Bs. {{ number_format($item['subtotal_lote'], 2) }}</td>
-                                                    <td class="py-1.5 text-right font-black text-rose-600 dark:text-rose-400">Bs. {{ number_format($item['costo_por_saltena'], 3) }}</td>
+                                                    <td class="py-1.5 font-bold text-slate-800 dark:text-slate-200 uppercase">
+                                                        {{ $item['nombre'] }}
+                                                        @if($rendItem < 100)
+                                                            <span class="block text-[9px] font-bold text-amber-600 dark:text-amber-400">
+                                                                BRUTO: {{ $cantBrutaTxt }} ({{ rtrim(rtrim(number_format($rendItem, 2), '0'), '.') }}% ÚTIL)
+                                                            </span>
+                                                        @endif
+                                                    </td>
+                                                    <td class="py-1.5 text-right font-medium whitespace-nowrap">{{ $cantMostrarTxt }}</td>
+                                                    <td class="py-1.5 text-right font-medium whitespace-nowrap">Bs. {{ number_format($item['precio_compra'], 2) }}</td>
+                                                    <td class="py-1.5 text-right font-black text-slate-900 dark:text-white whitespace-nowrap">Bs. {{ number_format($item['subtotal_lote'], 2) }}</td>
+                                                    <td class="py-1.5 text-right font-black text-rose-600 dark:text-rose-400 whitespace-nowrap">Bs. {{ number_format($item['costo_por_saltena'], 3) }}</td>
                                                 </tr>
                                             @endforeach
                                         </tbody>
@@ -583,46 +623,63 @@
                                 </div>
 
                                 <template x-for="(row, idx) in rows" :key="row._uid">
-                                    <div class="grid grid-cols-12 gap-1.5 items-center bg-white dark:bg-slate-900 p-2 rounded-lg border border-slate-200 dark:border-slate-800">
-                                        <input type="hidden" :name="`insumos[${idx}][insumo_id]`" :value="row.insumo_id">
+                                    <div class="bg-white dark:bg-slate-900 p-2 rounded-lg border border-slate-200 dark:border-slate-800 space-y-1">
+                                        <div class="grid grid-cols-12 gap-1.5 items-center">
+                                            <input type="hidden" :name="`insumos[${idx}][insumo_id]`" :value="row.insumo_id">
 
-                                        <div class="col-span-5 min-w-0">
-                                            <div class="text-xs font-black text-slate-900 dark:text-white uppercase truncate" x-text="row.nombre"></div>
-                                            <div class="text-[9px] font-bold text-slate-400" x-show="calcularSubtotalRow(row) > 0"
-                                                x-text="`Bs. ${calcularSubtotalRow(row).toFixed(2)}`"></div>
+                                            <div class="col-span-5 min-w-0">
+                                                <div class="text-xs font-black text-slate-900 dark:text-white uppercase truncate" x-text="row.nombre"></div>
+                                                <div class="text-[9px] font-bold text-slate-400" x-show="calcularSubtotalRow(row) > 0 && (row.rendimiento || 100) >= 100"
+                                                    x-text="`Bs. ${calcularSubtotalRow(row).toFixed(2)}`"></div>
+                                            </div>
+                                            <div class="col-span-3">
+                                                <input type="number" step="any" min="0.0001" :name="`insumos[${idx}][cantidad_usada]`"
+                                                    x-model.number="row.cantidad_usada" required placeholder="CANT."
+                                                    @focus="$event.target.select(); dropdownOpen = false" @click="$event.target.select()"
+                                                    class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-white focus:border-rose-500 focus:outline-none">
+                                            </div>
+                                            <div class="col-span-3">
+                                                <template x-if="isWeightUnit(row.baseUnidad)">
+                                                    <select :name="`insumos[${idx}][unidad_ingresada]`" x-model="row.unidad_ingresada"
+                                                        class="w-full bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 rounded px-1.5 py-1.5 text-[10px] font-black text-rose-700 dark:text-rose-300 uppercase">
+                                                        <option value="kg" :selected="row.unidad_ingresada === 'kg'">KG</option>
+                                                        <option value="g" :selected="row.unidad_ingresada === 'g'">G</option>
+                                                    </select>
+                                                </template>
+                                                <template x-if="isVolumeUnit(row.baseUnidad)">
+                                                    <select :name="`insumos[${idx}][unidad_ingresada]`" x-model="row.unidad_ingresada"
+                                                        class="w-full bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 rounded px-1.5 py-1.5 text-[10px] font-black text-rose-700 dark:text-rose-300 uppercase">
+                                                        <option value="ml" :selected="row.unidad_ingresada === 'ml'">ML</option>
+                                                        <option value="litro" :selected="row.unidad_ingresada === 'litro'">LT</option>
+                                                    </select>
+                                                </template>
+                                                <template x-if="isPackCountUnit(row.baseUnidad)">
+                                                    <select :name="`insumos[${idx}][unidad_ingresada]`" x-model="row.unidad_ingresada"
+                                                        class="w-full bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 rounded px-1.5 py-1.5 text-[10px] font-black text-rose-700 dark:text-rose-300 uppercase">
+                                                        <option value="unidad" :selected="row.unidad_ingresada === 'unidad'">U</option>
+                                                        <option :value="row.baseUnidad" :selected="row.unidad_ingresada === row.baseUnidad" x-text="shortUnit(row.baseUnidad).toUpperCase()"></option>
+                                                    </select>
+                                                </template>
+                                                <template x-if="row.baseUnidad && !isWeightUnit(row.baseUnidad) && !isVolumeUnit(row.baseUnidad) && !isPackCountUnit(row.baseUnidad)">
+                                                    <div>
+                                                        <span class="text-[9px] font-black px-1.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 uppercase block text-center truncate" x-text="shortUnit(row.baseUnidad)"></span>
+                                                        <input type="hidden" :name="`insumos[${idx}][unidad_ingresada]`" :value="row.baseUnidad">
+                                                    </div>
+                                                </template>
+                                            </div>
+                                            <div class="col-span-1 text-right">
+                                                <button type="button" @click="removeRow(idx)" class="text-slate-400 hover:text-rose-500 text-xs p-1" title="Quitar">
+                                                    <i class="fa-solid fa-trash-can"></i>
+                                                </button>
+                                            </div>
                                         </div>
-                                        <div class="col-span-3">
-                                            <input type="number" step="any" min="0.0001" :name="`insumos[${idx}][cantidad_usada]`"
-                                                x-model.number="row.cantidad_usada" required placeholder="CANT."
-                                                @focus="$event.target.select(); dropdownOpen = false" @click="$event.target.select()"
-                                                class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-white focus:border-rose-500 focus:outline-none">
-                                        </div>
-                                        <div class="col-span-3">
-                                            <template x-if="row.baseUnidad === 'kg' || row.baseUnidad === 'g'">
-                                                <select :name="`insumos[${idx}][unidad_ingresada]`" x-model="row.unidad_ingresada"
-                                                    class="w-full bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 rounded px-1.5 py-1.5 text-[10px] font-black text-rose-700 dark:text-rose-300 uppercase">
-                                                    <option value="g" :selected="row.unidad_ingresada === 'g'">G</option>
-                                                    <option value="kg" :selected="row.unidad_ingresada === 'kg'">KG</option>
-                                                </select>
-                                            </template>
-                                            <template x-if="row.baseUnidad === 'litro' || row.baseUnidad === 'l' || row.baseUnidad === 'ml'">
-                                                <select :name="`insumos[${idx}][unidad_ingresada]`" x-model="row.unidad_ingresada"
-                                                    class="w-full bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 rounded px-1.5 py-1.5 text-[10px] font-black text-rose-700 dark:text-rose-300 uppercase">
-                                                    <option value="ml" :selected="row.unidad_ingresada === 'ml'">ML</option>
-                                                    <option value="litro" :selected="row.unidad_ingresada === 'litro'">LT</option>
-                                                </select>
-                                            </template>
-                                            <template x-if="row.baseUnidad && !['kg','g','litro','l','ml'].includes(row.baseUnidad)">
-                                                <div>
-                                                    <span class="text-[9px] font-black px-1.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 uppercase block text-center truncate" x-text="shortUnit(row.baseUnidad)"></span>
-                                                    <input type="hidden" :name="`insumos[${idx}][unidad_ingresada]`" :value="row.baseUnidad">
-                                                </div>
-                                            </template>
-                                        </div>
-                                        <div class="col-span-1 text-right">
-                                            <button type="button" @click="removeRow(idx)" class="text-slate-400 hover:text-rose-500 text-xs p-1" title="Quitar">
-                                                <i class="fa-solid fa-trash-can"></i>
-                                            </button>
+
+                                        <!-- Aviso de merma / pelado cuando el insumo tiene rendimiento < 100% -->
+                                        <div x-show="(row.rendimiento || 100) < 100 && (parseFloat(row.cantidad_usada) || 0) > 0" x-cloak
+                                            class="text-[10px] font-bold text-amber-700 dark:text-amber-400 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/60 rounded px-2 py-1 flex items-center justify-between gap-2 flex-wrap">
+                                            <span x-text="resumenMermaRow(row)"></span>
+                                            <span class="font-black text-rose-600 dark:text-rose-400" x-show="calcularSubtotalRow(row) > 0"
+                                                x-text="`Bs. ${calcularSubtotalRow(row).toFixed(2)}`"></span>
                                         </div>
                                     </div>
                                 </template>
@@ -965,9 +1022,23 @@
                 const s = (u || 'unidad').toLowerCase().trim();
                 if (['kg', 'kilo', 'kilos', 'kilogramo', 'kilogramos'].includes(s)) return 'kg';
                 if (['g', 'gr', 'gramo', 'gramos'].includes(s)) return 'g';
+                if (['libra', 'libras', 'lb'].includes(s)) return 'libra';
+                if (['cuartilla', 'cuartillas', 'ctll'].includes(s)) return 'cuartilla';
+                if (['arroba', 'arrobas', 'arr'].includes(s)) return 'arroba';
+                if (['quintal', 'quintales', 'qq'].includes(s)) return 'quintal';
                 if (['litro', 'litros', 'lt', 'l'].includes(s)) return 'litro';
                 if (['ml', 'mililitro', 'mililitros'].includes(s)) return 'ml';
+                if (['unidad', 'unidades', 'und', 'u'].includes(s)) return 'unidad';
+                if (['docena', 'docenas', 'doc'].includes(s)) return 'docena';
+                if (['maple', 'maples', 'mpl'].includes(s)) return 'maple';
                 return s;
+            };
+            const pesoKg = { kg: 1, g: 0.001, libra: 0.5, cuartilla: 2.875, arroba: 11.5, quintal: 46 };
+            const volLt = { litro: 1, ml: 0.001 };
+            const contU = { unidad: 1, docena: 12, maple: 30 };
+            const fmtNum = (n, dec = 2) => {
+                const val = Math.round((parseFloat(n) || 0) * Math.pow(10, dec)) / Math.pow(10, dec);
+                return String(val);
             };
 
             return {
@@ -982,6 +1053,15 @@
                 searchInsumo: '',
                 dropdownOpen: false,
 
+                isWeightUnit(u) {
+                    return Object.prototype.hasOwnProperty.call(pesoKg, normUnit(u));
+                },
+                isVolumeUnit(u) {
+                    return Object.prototype.hasOwnProperty.call(volLt, normUnit(u));
+                },
+                isPackCountUnit(u) {
+                    return ['docena', 'maple'].includes(normUnit(u));
+                },
                 shortUnit(u) {
                     const s = normUnit(u);
                     const map = { kg: 'kg', g: 'g', litro: 'lt', ml: 'ml', unidad: 'u', docena: 'doc', maple: 'mpl', cuartilla: 'ctll', arroba: 'arr', quintal: 'qq', libra: 'lb', paquete: 'paq', lata: 'lata' };
@@ -1002,14 +1082,21 @@
                         this.rows.splice(existIdx, 1);
                     } else {
                         const u = normUnit(ins.unidad_medida);
+                        let unidadDefault = u;
+                        if (['quintal', 'arroba', 'cuartilla', 'libra'].includes(u)) unidadDefault = 'kg';
+                        else if (u === 'kg') unidadDefault = 'g';
+                        else if (u === 'litro') unidadDefault = 'ml';
+                        else if (['docena', 'maple'].includes(u)) unidadDefault = 'unidad';
+
                         this.rows.push({
                             _uid: nextUid(),
                             insumo_id: String(ins.id),
                             nombre: ins.nombre,
                             cantidad_usada: '',
                             baseUnidad: u,
-                            unidad_ingresada: (u === 'kg') ? 'g' : ((u === 'litro' || u === 'l') ? 'ml' : u),
+                            unidad_ingresada: unidadDefault,
                             ultimo_precio: parseFloat(ins.ultimo_precio) || 0,
+                            rendimiento: parseFloat(ins.rendimiento_porcentaje) || 100,
                         });
                     }
                     this.searchInsumo = '';
@@ -1039,13 +1126,31 @@
                             const cantBase = parseFloat(r.cantidad_usada) || 0;
                             let unidadIngresada = baseUnidad;
                             let cantMostrar = cantBase;
-                            if (baseUnidad === 'kg' && cantBase > 0 && cantBase < 1) {
-                                unidadIngresada = 'g';
-                                cantMostrar = Math.round(cantBase * 1000 * 100) / 100;
-                            } else if ((baseUnidad === 'litro' || baseUnidad === 'l') && cantBase > 0 && cantBase < 1) {
-                                unidadIngresada = 'ml';
-                                cantMostrar = Math.round(cantBase * 1000 * 100) / 100;
+
+                            if (this.isWeightUnit(baseUnidad)) {
+                                const kgTotal = cantBase * (pesoKg[baseUnidad] || 1);
+                                if (kgTotal > 0 && kgTotal < 1) {
+                                    unidadIngresada = 'g';
+                                    cantMostrar = Math.round(kgTotal * 1000 * 100) / 100;
+                                } else {
+                                    unidadIngresada = 'kg';
+                                    cantMostrar = Math.round(kgTotal * 1000) / 1000;
+                                }
+                            } else if (this.isVolumeUnit(baseUnidad)) {
+                                const ltTotal = cantBase * (volLt[baseUnidad] || 1);
+                                if (ltTotal > 0 && ltTotal < 1) {
+                                    unidadIngresada = 'ml';
+                                    cantMostrar = Math.round(ltTotal * 1000 * 100) / 100;
+                                } else {
+                                    unidadIngresada = 'litro';
+                                    cantMostrar = Math.round(ltTotal * 1000) / 1000;
+                                }
+                            } else if (this.isPackCountUnit(baseUnidad)) {
+                                const udsTotal = cantBase * (contU[baseUnidad] || 1);
+                                unidadIngresada = 'unidad';
+                                cantMostrar = Math.round(udsTotal * 100) / 100;
                             }
+
                             return {
                                 _uid: nextUid(),
                                 insumo_id: r.insumo_id ? String(r.insumo_id) : '',
@@ -1054,6 +1159,7 @@
                                 baseUnidad: baseUnidad,
                                 unidad_ingresada: unidadIngresada,
                                 ultimo_precio: ins ? (parseFloat(ins.ultimo_precio) || 0) : 0,
+                                rendimiento: ins ? (parseFloat(ins.rendimiento_porcentaje) || 100) : 100,
                             };
                         });
                     } else {
@@ -1072,14 +1178,28 @@
                 removeRow(idx) {
                     this.rows.splice(idx, 1);
                 },
-                calcularSubtotalRow(row) {
+                cantidadEnUnidadBase(row) {
                     const cant = parseFloat(row.cantidad_usada) || 0;
-                    const precio = parseFloat(row.ultimo_precio) || 0;
-                    if (row.unidad_ingresada === 'g' && row.baseUnidad === 'kg') return (cant / 1000) * precio;
-                    if (row.unidad_ingresada === 'kg' && row.baseUnidad === 'g') return (cant * 1000) * precio;
-                    if (row.unidad_ingresada === 'ml' && (row.baseUnidad === 'litro' || row.baseUnidad === 'l')) return (cant / 1000) * precio;
-                    if (row.unidad_ingresada === 'litro' && row.baseUnidad === 'ml') return (cant * 1000) * precio;
-                    return cant * precio;
+                    const ing = normUnit(row.unidad_ingresada);
+                    const base = normUnit(row.baseUnidad);
+                    if (cant <= 0 || !base) return 0;
+                    if (pesoKg[ing] && pesoKg[base]) return cant * (pesoKg[ing] / pesoKg[base]);
+                    if (volLt[ing] && volLt[base]) return cant * (volLt[ing] / volLt[base]);
+                    if (contU[ing] && contU[base]) return cant * (contU[ing] / contU[base]);
+                    return cant;
+                },
+                resumenMermaRow(row) {
+                    const cant = parseFloat(row.cantidad_usada) || 0;
+                    const rend = parseFloat(row.rendimiento) || 100;
+                    if (cant <= 0 || rend >= 100) return '';
+                    const bruto = cant / (rend / 100);
+                    const uTxt = this.shortUnit(row.unidad_ingresada);
+                    return `${fmtNum(cant, 2)} ${uTxt} limpio → ${fmtNum(bruto, 2)} ${uTxt} bruto (${fmtNum(rend, 1)}% útil)`;
+                },
+                calcularSubtotalRow(row) {
+                    const cantBase = this.cantidadEnUnidadBase(row);
+                    const precioNeto = parseFloat(row.ultimo_precio) || 0;
+                    return cantBase * precioNeto;
                 },
                 calcularTotalLote() {
                     return this.rows.reduce((acc, r) => acc + this.calcularSubtotalRow(r), 0);

@@ -262,6 +262,23 @@ class SchemaSyncService
         }
 
         try {
+            if (Schema::hasTable('preparacion_receta')) {
+                $col = DB::selectOne("
+                    SELECT NUMERIC_SCALE
+                    FROM INFORMATION_SCHEMA.COLUMNS
+                    WHERE TABLE_SCHEMA = DATABASE()
+                      AND TABLE_NAME = 'preparacion_receta'
+                      AND COLUMN_NAME = 'cantidad_usada'
+                ");
+                if ($col && (int) ($col->NUMERIC_SCALE ?? 0) < 6) {
+                    DB::statement("ALTER TABLE `preparacion_receta` MODIFY COLUMN `cantidad_usada` DECIMAL(12,6) NOT NULL");
+                }
+            }
+        } catch (\Throwable $e) {
+            // Ignorar si ya tiene precisión suficiente o no aplica en el motor actual
+        }
+
+        try {
             if (!Schema::hasTable('sessions')) {
                 Schema::create('sessions', function (Blueprint $table) {
                     $table->string('id')->primary();
