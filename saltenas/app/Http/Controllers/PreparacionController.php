@@ -73,11 +73,15 @@ class PreparacionController extends Controller
                         $insumo = Insumo::find($insumoId);
                         if ($insumo) {
                             $baseUnidad = strtolower(trim($insumo->unidad_medida));
-                            // Si el insumo está en kg y el usuario ingresó gramos (g)
-                            if ($baseUnidad === 'kg' && in_array($unidadIngresada, ['g', 'gr', 'gramos', 'gramo'])) {
+                            // Si el insumo está en kg y el usuario ingresó gramos (g), o viceversa
+                            if (in_array($baseUnidad, ['kg', 'kilo', 'kilos', 'kilogramo', 'kilogramos']) && in_array($unidadIngresada, ['g', 'gr', 'gramos', 'gramo'])) {
                                 $cant = $cant / 1000;
-                            } elseif (in_array($baseUnidad, ['litro', 'l']) && in_array($unidadIngresada, ['ml', 'mililitro'])) {
+                            } elseif ($baseUnidad === 'g' && in_array($unidadIngresada, ['kg', 'kilo', 'kilos', 'kilogramo', 'kilogramos'])) {
+                                $cant = $cant * 1000;
+                            } elseif (in_array($baseUnidad, ['litro', 'litros', 'lt', 'l']) && in_array($unidadIngresada, ['ml', 'mililitro', 'mililitros'])) {
                                 $cant = $cant / 1000;
+                            } elseif ($baseUnidad === 'ml' && in_array($unidadIngresada, ['litro', 'litros', 'lt', 'l'])) {
+                                $cant = $cant * 1000;
                             }
 
                             PreparacionReceta::create([
@@ -170,10 +174,14 @@ class PreparacionController extends Controller
                         $insumo = Insumo::find($insumoId);
                         if ($insumo) {
                             $baseUnidad = strtolower(trim($insumo->unidad_medida));
-                            if ($baseUnidad === 'kg' && in_array($unidadIngresada, ['g', 'gr', 'gramos', 'gramo'])) {
+                            if (in_array($baseUnidad, ['kg', 'kilo', 'kilos', 'kilogramo', 'kilogramos']) && in_array($unidadIngresada, ['g', 'gr', 'gramos', 'gramo'])) {
                                 $cant = $cant / 1000;
-                            } elseif (in_array($baseUnidad, ['litro', 'l']) && in_array($unidadIngresada, ['ml', 'mililitro'])) {
+                            } elseif ($baseUnidad === 'g' && in_array($unidadIngresada, ['kg', 'kilo', 'kilos', 'kilogramo', 'kilogramos'])) {
+                                $cant = $cant * 1000;
+                            } elseif (in_array($baseUnidad, ['litro', 'litros', 'lt', 'l']) && in_array($unidadIngresada, ['ml', 'mililitro', 'mililitros'])) {
                                 $cant = $cant / 1000;
+                            } elseif ($baseUnidad === 'ml' && in_array($unidadIngresada, ['litro', 'litros', 'lt', 'l'])) {
+                                $cant = $cant * 1000;
                             }
 
                             PreparacionReceta::create([

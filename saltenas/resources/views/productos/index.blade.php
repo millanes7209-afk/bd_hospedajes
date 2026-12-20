@@ -516,39 +516,92 @@
                                 </div>
                             </div>
 
-                            <!-- Insumos de la receta -->
+                            <!-- Buscador y Lista de Insumos de la receta -->
                             <div class="space-y-2.5 bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
                                 <div class="flex items-center justify-between">
-                                    <label class="text-[11px] font-bold uppercase text-rose-600 dark:text-rose-400">INSUMOS</label>
-                                    <button type="button" @click="addRow()"
-                                        class="text-[10px] font-black text-rose-600 dark:text-rose-400 hover:underline uppercase flex items-center gap-1">
-                                        <i class="fa-solid fa-plus-circle"></i> + AGREGAR
-                                    </button>
+                                    <label class="text-[11px] font-bold uppercase text-rose-600 dark:text-rose-400">
+                                        INSUMOS (<span x-text="rows.length"></span>)
+                                    </label>
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase" x-show="rows.length > 0">
+                                        ESCRIBE PARA AGREGAR MÁS
+                                    </span>
+                                </div>
+
+                                <!-- Buscador multi-selección de insumos -->
+                                <div class="relative" @click.away="dropdownOpen = false">
+                                    <div class="relative">
+                                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+                                        <input type="text"
+                                            x-ref="searchInsumoInput"
+                                            x-model="searchInsumo"
+                                            @focus="dropdownOpen = true"
+                                            @input="dropdownOpen = true"
+                                            @keydown.enter.prevent="seleccionarPrimero()"
+                                            @keydown.escape.stop="dropdownOpen = false"
+                                            autocomplete="off"
+                                            placeholder="BUSCAR INSUMO (EJ. HARINA, PAPA, CEBOLLA)..."
+                                            class="w-full pl-8 pr-8 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-bold text-slate-900 dark:text-white uppercase focus:border-rose-500 focus:outline-none">
+                                        <button type="button" x-show="searchInsumo" x-cloak
+                                            @click="searchInsumo = ''; $refs.searchInsumoInput.focus()"
+                                            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs">
+                                            <i class="fa-solid fa-xmark"></i>
+                                        </button>
+                                    </div>
+
+                                    <!-- Lista desplegable filtrada en vivo -->
+                                    <div x-show="dropdownOpen" x-cloak
+                                        class="mt-1.5 max-h-48 overflow-y-auto bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/70 rounded-xl shadow-lg divide-y divide-slate-100 dark:divide-slate-800">
+                                        <template x-for="ins in filteredInsumos()" :key="ins.id">
+                                            <button type="button" @click="toggleInsumo(ins)"
+                                                :class="isSelected(ins.id) ? 'bg-rose-50/70 dark:bg-rose-950/30' : 'hover:bg-slate-50 dark:hover:bg-slate-800/70'"
+                                                class="w-full px-3 py-2 text-left flex items-center justify-between gap-2 transition-colors">
+                                                <div class="flex items-center gap-2 min-w-0">
+                                                    <span class="w-4 h-4 rounded flex items-center justify-center text-[10px] shrink-0 border"
+                                                        :class="isSelected(ins.id)
+                                                            ? 'bg-rose-600 border-rose-600 text-white'
+                                                            : 'border-slate-300 dark:border-slate-600 text-transparent'">
+                                                        <i class="fa-solid fa-check"></i>
+                                                    </span>
+                                                    <span class="text-xs font-bold text-slate-900 dark:text-white uppercase truncate" x-text="ins.nombre"></span>
+                                                </div>
+                                                <div class="flex items-center gap-1.5 shrink-0">
+                                                    <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[9px] font-black text-slate-500 dark:text-slate-400 uppercase"
+                                                        x-text="shortUnit(ins.unidad_medida)"></span>
+                                                    <span x-show="isSelected(ins.id)" class="text-[9px] font-black text-rose-600 dark:text-rose-400 uppercase">LISTO</span>
+                                                </div>
+                                            </button>
+                                        </template>
+                                        <div x-show="filteredInsumos().length === 0" class="px-3 py-3 text-center text-[11px] font-bold text-slate-400 uppercase">
+                                            No se encontró ningún insumo con "<span x-text="searchInsumo"></span>"
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Filas de insumos seleccionados -->
+                                <div x-show="rows.length === 0" class="py-4 text-center text-[11px] font-bold text-slate-400 uppercase">
+                                    Busca arriba y selecciona uno o más insumos para esta receta
                                 </div>
 
                                 <template x-for="(row, idx) in rows" :key="row._uid">
                                     <div class="grid grid-cols-12 gap-1.5 items-center bg-white dark:bg-slate-900 p-2 rounded-lg border border-slate-200 dark:border-slate-800">
-                                        <div class="col-span-5">
-                                            <select :name="`insumos[${idx}][insumo_id]`" x-model="row.insumo_id" @change="updateRow(idx)" required
-                                                class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-white uppercase">
-                                                <option value="">SELECCIONAR...</option>
-                                                <template x-for="ins in insumosList" :key="ins.id">
-                                                    <option :value="String(ins.id)" :selected="String(ins.id) === String(row.insumo_id)"
-                                                        x-text="`${ins.nombre.toUpperCase()} (${ins.unidad_medida.toUpperCase()})`"></option>
-                                                </template>
-                                            </select>
+                                        <input type="hidden" :name="`insumos[${idx}][insumo_id]`" :value="row.insumo_id">
+
+                                        <div class="col-span-5 min-w-0">
+                                            <div class="text-xs font-black text-slate-900 dark:text-white uppercase truncate" x-text="row.nombre"></div>
+                                            <div class="text-[9px] font-bold text-slate-400" x-show="calcularSubtotalRow(row) > 0"
+                                                x-text="`Bs. ${calcularSubtotalRow(row).toFixed(2)}`"></div>
                                         </div>
                                         <div class="col-span-3">
                                             <input type="number" step="any" min="0.0001" :name="`insumos[${idx}][cantidad_usada]`"
                                                 x-model.number="row.cantidad_usada" required placeholder="CANT."
-                                                @focus="$event.target.select()" @click="$event.target.select()"
-                                                class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-white">
+                                                @focus="$event.target.select(); dropdownOpen = false" @click="$event.target.select()"
+                                                class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-white focus:border-rose-500 focus:outline-none">
                                         </div>
                                         <div class="col-span-3">
                                             <template x-if="row.baseUnidad === 'kg' || row.baseUnidad === 'g'">
                                                 <select :name="`insumos[${idx}][unidad_ingresada]`" x-model="row.unidad_ingresada"
                                                     class="w-full bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 rounded px-1.5 py-1.5 text-[10px] font-black text-rose-700 dark:text-rose-300 uppercase">
-                                                    <option value="g" :selected="row.unidad_ingresada === 'g'">G (GR.)</option>
+                                                    <option value="g" :selected="row.unidad_ingresada === 'g'">G</option>
                                                     <option value="kg" :selected="row.unidad_ingresada === 'kg'">KG</option>
                                                 </select>
                                             </template>
@@ -556,18 +609,18 @@
                                                 <select :name="`insumos[${idx}][unidad_ingresada]`" x-model="row.unidad_ingresada"
                                                     class="w-full bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 rounded px-1.5 py-1.5 text-[10px] font-black text-rose-700 dark:text-rose-300 uppercase">
                                                     <option value="ml" :selected="row.unidad_ingresada === 'ml'">ML</option>
-                                                    <option value="litro" :selected="row.unidad_ingresada === 'litro'">LITRO</option>
+                                                    <option value="litro" :selected="row.unidad_ingresada === 'litro'">LT</option>
                                                 </select>
                                             </template>
                                             <template x-if="row.baseUnidad && !['kg','g','litro','l','ml'].includes(row.baseUnidad)">
                                                 <div>
-                                                    <span class="text-[9px] font-black px-1.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 uppercase block text-center truncate" x-text="row.baseUnidad"></span>
+                                                    <span class="text-[9px] font-black px-1.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 uppercase block text-center truncate" x-text="shortUnit(row.baseUnidad)"></span>
                                                     <input type="hidden" :name="`insumos[${idx}][unidad_ingresada]`" :value="row.baseUnidad">
                                                 </div>
                                             </template>
                                         </div>
                                         <div class="col-span-1 text-right">
-                                            <button type="button" @click="removeRow(idx)" x-show="rows.length > 1" class="text-slate-400 hover:text-rose-500 text-xs p-1">
+                                            <button type="button" @click="removeRow(idx)" class="text-slate-400 hover:text-rose-500 text-xs p-1" title="Quitar">
                                                 <i class="fa-solid fa-trash-can"></i>
                                             </button>
                                         </div>
@@ -591,7 +644,9 @@
                                 <button type="button" @click="close()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold uppercase">
                                     CANCELAR
                                 </button>
-                                <button type="submit" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase shadow-sm flex items-center gap-1.5">
+                                <button type="submit" :disabled="rows.length === 0"
+                                    :class="rows.length === 0 ? 'opacity-50 cursor-not-allowed bg-slate-400' : 'bg-rose-600 hover:bg-rose-500'"
+                                    class="px-5 py-2 rounded-xl text-white font-black text-xs uppercase shadow-sm flex items-center gap-1.5 transition-all">
                                     <i class="fa-solid fa-save"></i>
                                     <span x-text="editingId ? 'GUARDAR CAMBIOS' : 'CREAR RECETA'"></span>
                                 </button>
@@ -905,6 +960,15 @@
         function preparacionModal(urls) {
             let uidSeq = 1;
             const nextUid = () => 'pr_' + (uidSeq++);
+            const normText = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+            const normUnit = (u) => {
+                const s = (u || 'unidad').toLowerCase().trim();
+                if (['kg', 'kilo', 'kilos', 'kilogramo', 'kilogramos'].includes(s)) return 'kg';
+                if (['g', 'gr', 'gramo', 'gramos'].includes(s)) return 'g';
+                if (['litro', 'litros', 'lt', 'l'].includes(s)) return 'litro';
+                if (['ml', 'mililitro', 'mililitros'].includes(s)) return 'ml';
+                return s;
+            };
 
             return {
                 storeUrl: urls.storeUrl,
@@ -915,7 +979,53 @@
                 nombre: '',
                 rinde: 30,
                 rows: [],
+                searchInsumo: '',
+                dropdownOpen: false,
+
+                shortUnit(u) {
+                    const s = normUnit(u);
+                    const map = { kg: 'kg', g: 'g', litro: 'lt', ml: 'ml', unidad: 'u', docena: 'doc', maple: 'mpl', cuartilla: 'ctll', arroba: 'arr', quintal: 'qq', libra: 'lb', paquete: 'paq', lata: 'lata' };
+                    return map[s] || s;
+                },
+                isSelected(insumoId) {
+                    return this.rows.some(r => String(r.insumo_id) === String(insumoId));
+                },
+                filteredInsumos() {
+                    const q = normText(this.searchInsumo);
+                    const list = this.insumosList || [];
+                    const matches = q ? list.filter(ins => normText(ins.nombre).includes(q)) : list;
+                    return matches;
+                },
+                toggleInsumo(ins) {
+                    const existIdx = this.rows.findIndex(r => String(r.insumo_id) === String(ins.id));
+                    if (existIdx !== -1) {
+                        this.rows.splice(existIdx, 1);
+                    } else {
+                        const u = normUnit(ins.unidad_medida);
+                        this.rows.push({
+                            _uid: nextUid(),
+                            insumo_id: String(ins.id),
+                            nombre: ins.nombre,
+                            cantidad_usada: '',
+                            baseUnidad: u,
+                            unidad_ingresada: (u === 'kg') ? 'g' : ((u === 'litro' || u === 'l') ? 'ml' : u),
+                            ultimo_precio: parseFloat(ins.ultimo_precio) || 0,
+                        });
+                    }
+                    this.searchInsumo = '';
+                    this.dropdownOpen = true;
+                    this.$nextTick(() => this.$refs.searchInsumoInput?.focus());
+                },
+                seleccionarPrimero() {
+                    const list = this.filteredInsumos();
+                    const primeroNoElegido = list.find(ins => !this.isSelected(ins.id)) || list[0];
+                    if (primeroNoElegido && !this.isSelected(primeroNoElegido.id)) {
+                        this.toggleInsumo(primeroNoElegido);
+                    }
+                },
                 open(prepId) {
+                    this.searchInsumo = '';
+                    this.dropdownOpen = false;
                     if (prepId) {
                         const p = this.preparacionesList.find(item => String(item.id) === String(prepId));
                         if (!p) return;
@@ -925,7 +1035,7 @@
                         this.rinde = parseFloat(p.rinde_cantidad) || 1;
                         this.rows = (p.insumos || []).map(r => {
                             const ins = this.insumosList.find(i => String(i.id) === String(r.insumo_id));
-                            const baseUnidad = ins ? (ins.unidad_medida || 'unidad').toLowerCase() : '';
+                            const baseUnidad = ins ? normUnit(ins.unidad_medida) : '';
                             const cantBase = parseFloat(r.cantidad_usada) || 0;
                             let unidadIngresada = baseUnidad;
                             let cantMostrar = cantBase;
@@ -939,50 +1049,36 @@
                             return {
                                 _uid: nextUid(),
                                 insumo_id: r.insumo_id ? String(r.insumo_id) : '',
+                                nombre: ins ? ins.nombre : 'INSUMO',
                                 cantidad_usada: cantMostrar,
                                 baseUnidad: baseUnidad,
                                 unidad_ingresada: unidadIngresada,
                                 ultimo_precio: ins ? (parseFloat(ins.ultimo_precio) || 0) : 0,
                             };
                         });
-                        if (this.rows.length === 0) this.addRow();
                     } else {
                         this.editingId = null;
                         this.tipoPreparacion = 'masa';
                         this.nombre = '';
                         this.rinde = 30;
-                        this.rows = [{ _uid: nextUid(), insumo_id: '', cantidad_usada: 1, baseUnidad: '', unidad_ingresada: '', ultimo_precio: 0 }];
+                        this.rows = [];
                     }
                     this.isOpen = true;
                 },
                 close() {
+                    this.dropdownOpen = false;
                     this.isOpen = false;
                 },
-                addRow() {
-                    this.rows.push({ _uid: nextUid(), insumo_id: '', cantidad_usada: 1, baseUnidad: '', unidad_ingresada: '', ultimo_precio: 0 });
-                },
                 removeRow(idx) {
-                    if (this.rows.length > 1) this.rows.splice(idx, 1);
-                },
-                updateRow(idx) {
-                    const row = this.rows[idx];
-                    const ins = this.insumosList.find(i => String(i.id) === String(row.insumo_id));
-                    if (ins) {
-                        const u = (ins.unidad_medida || 'unidad').toLowerCase();
-                        row.baseUnidad = u;
-                        row.unidad_ingresada = (u === 'kg') ? 'g' : ((u === 'litro' || u === 'l') ? 'ml' : u);
-                        row.ultimo_precio = parseFloat(ins.ultimo_precio) || 0;
-                    } else {
-                        row.baseUnidad = '';
-                        row.unidad_ingresada = '';
-                        row.ultimo_precio = 0;
-                    }
+                    this.rows.splice(idx, 1);
                 },
                 calcularSubtotalRow(row) {
                     const cant = parseFloat(row.cantidad_usada) || 0;
                     const precio = parseFloat(row.ultimo_precio) || 0;
                     if (row.unidad_ingresada === 'g' && row.baseUnidad === 'kg') return (cant / 1000) * precio;
+                    if (row.unidad_ingresada === 'kg' && row.baseUnidad === 'g') return (cant * 1000) * precio;
                     if (row.unidad_ingresada === 'ml' && (row.baseUnidad === 'litro' || row.baseUnidad === 'l')) return (cant / 1000) * precio;
+                    if (row.unidad_ingresada === 'litro' && row.baseUnidad === 'ml') return (cant * 1000) * precio;
                     return cant * precio;
                 },
                 calcularTotalLote() {
