@@ -534,22 +534,22 @@
                                         <input type="text"
                                             x-ref="searchInsumoInput"
                                             x-model="searchInsumo"
-                                            @focus="dropdownOpen = true"
-                                            @input="dropdownOpen = true"
+                                            @focus="dropdownOpen = searchInsumo.trim().length > 0"
+                                            @input="dropdownOpen = searchInsumo.trim().length > 0"
                                             @keydown.enter.prevent="seleccionarPrimero()"
                                             @keydown.escape.stop="dropdownOpen = false"
                                             autocomplete="off"
-                                            placeholder="BUSCAR INSUMO (EJ. HARINA, PAPA, CEBOLLA)..."
+                                            placeholder="ESCRIBE PARA BUSCAR INSUMO..."
                                             class="w-full pl-8 pr-8 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-bold text-slate-900 dark:text-white uppercase focus:border-rose-500 focus:outline-none">
                                         <button type="button" x-show="searchInsumo" x-cloak
-                                            @click="searchInsumo = ''; $refs.searchInsumoInput.focus()"
+                                            @click="searchInsumo = ''; dropdownOpen = false; $refs.searchInsumoInput.focus()"
                                             class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs">
                                             <i class="fa-solid fa-xmark"></i>
                                         </button>
                                     </div>
 
-                                    <!-- Lista desplegable filtrada en vivo -->
-                                    <div x-show="dropdownOpen" x-cloak
+                                    <!-- Lista desplegable: solo aparece al escribir -->
+                                    <div x-show="dropdownOpen && searchInsumo.trim().length > 0" x-cloak
                                         class="mt-1.5 max-h-48 overflow-y-auto bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/70 rounded-xl shadow-lg divide-y divide-slate-100 dark:divide-slate-800">
                                         <template x-for="ins in filteredInsumos()" :key="ins.id">
                                             <button type="button" @click="toggleInsumo(ins)"
@@ -992,9 +992,9 @@
                 },
                 filteredInsumos() {
                     const q = normText(this.searchInsumo);
+                    if (!q) return [];
                     const list = this.insumosList || [];
-                    const matches = q ? list.filter(ins => normText(ins.nombre).includes(q)) : list;
-                    return matches;
+                    return list.filter(ins => normText(ins.nombre).includes(q));
                 },
                 toggleInsumo(ins) {
                     const existIdx = this.rows.findIndex(r => String(r.insumo_id) === String(ins.id));
@@ -1013,7 +1013,7 @@
                         });
                     }
                     this.searchInsumo = '';
-                    this.dropdownOpen = true;
+                    this.dropdownOpen = false;
                     this.$nextTick(() => this.$refs.searchInsumoInput?.focus());
                 },
                 seleccionarPrimero() {
