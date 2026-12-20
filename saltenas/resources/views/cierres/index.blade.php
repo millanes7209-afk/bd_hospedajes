@@ -10,12 +10,50 @@
             resumen: [],
             montoResumen: { visible: false, ok: true, real: '0.00', estimado: '0.00', diff: '0.00' },
             hayInconsistencias: false,
+            errorManual: '',
+            confirmModal: {
+                open: false,
+                type: 'aprobar',
+                action: '',
+                carrito: '',
+                fecha: '',
+                total: '0.00',
+                efectivo: '0.00',
+                qr: '0.00',
+                vendidas: 0,
+                sobrantes: 0,
+                entregadas: 0,
+                loading: false,
+            },
+
+            openConfirm(payload) {
+                this.confirmModal = {
+                    open: true,
+                    type: payload.type || 'aprobar',
+                    action: payload.action || '',
+                    carrito: payload.carrito || 'CARRITO',
+                    fecha: payload.fecha || '',
+                    total: payload.total || '0.00',
+                    efectivo: payload.efectivo || '0.00',
+                    qr: payload.qr || '0.00',
+                    vendidas: payload.vendidas ?? 0,
+                    sobrantes: payload.sobrantes ?? 0,
+                    entregadas: payload.entregadas ?? 0,
+                    loading: false,
+                };
+            },
+
+            closeConfirm() {
+                if (this.confirmModal.loading) return;
+                this.confirmModal.open = false;
+            },
 
             closeModal() {
                 this.showModal = false;
                 this.resumen = [];
                 this.montoResumen = { visible: false, ok: true, real: '0.00', estimado: '0.00', diff: '0.00' };
                 this.hayInconsistencias = false;
+                this.errorManual = '';
             },
 
             recalcularMontoReal() {
@@ -81,12 +119,13 @@
                 }
 
                 this.hayInconsistencias = inconsistente;
+                if (!inconsistente) this.errorManual = '';
             }
         };
     }
     </script>
 
-    <div class="space-y-6" x-data="cierreDiarioModal()" @keydown.escape.window="closeModal()">
+    <div class="space-y-6" x-data="cierreDiarioModal()" @keydown.escape.window="confirmModal.open ? closeConfirm() : closeModal()">
         @include('partials.carritos-tabs', ['active' => 'cierres'])
 
         <!-- Header Principal -->
@@ -127,43 +166,71 @@
             @if($cierresPendientes->isNotEmpty())
                 <div class="p-5 space-y-4">
                     @foreach($cierresPendientes as $cp)
+                        @php
+                            $cpEntregadas = (int) $cp->detalles->sum('cantidad_entregada');
+                            $cpVendidas = (int) $cp->detalles->sum(function ($d) {
+                                $promos = $d->promocionesDetalle ? $d->promocionesDetalle->sum(fn($p) => (int) $p->paquetes_vendidos * (int) ($p->promocion->unidades_por_paquete ?? 0)) : 0;
+                                return (int) $d->cantidad_vendida_normal + $promos;
+                            });
+                            $cpSobrantes = (int) $cp->detalles->sum('cantidad_sobrante');
+                            $cpFechaFmt = \Carbon\Carbon::parse($cp->fecha)->format('d/m/Y');
+                            $cpCarritoNombre = strtoupper($cp->carrito->nombre ?? 'CARRITO');
+                        @endphp
                         <div class="bg-slate-50 dark:bg-slate-950/70 border-2 border-amber-300 dark:border-amber-500/30 rounded-xl p-5 shadow-sm space-y-4" id="cierre-card-{{ $cp->id }}">
                             <!-- Fila Superior: Datos del Carrito y Botones de Aprobación -->
                             <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
                                 <div>
-                                    <div class="flex items-center gap-2">
+                                    <div class="flex items-center gap-2 flex-wrap">
                                         <span class="px-2.5 py-1 rounded-lg bg-purple-100 dark:bg-purple-900/40 text-purple-800 dark:text-purple-300 font-black text-xs uppercase tracking-wider">
-                                            🛒 {{ strtoupper($cp->carrito->nombre ?? 'CARRITO') }}
+                                            🛒 {{ $cpCarritoNombre }}
                                         </span>
                                         <span class="text-xs font-bold text-slate-600 dark:text-slate-300">
-                                            Turno del {{ \Carbon\Carbon::parse($cp->fecha)->format('d/m/Y') }}
+                                            Turno del {{ $cpFechaFmt }}
                                         </span>
                                         <span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 font-extrabold text-[10px] uppercase animate-pulse">
                                             ⏳ ESPERANDO LIQUIDACIÓN
                                         </span>
                                     </div>
                                     <span class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 block">
-                                        Recibido: {{ $cp->created_at ? $cp->created_at->copy()->timezone('America/La_Paz')->format('H:i') . ' hrs' : 'Hoy' }} | Origen: POS Móvil
+                                        Recibido: {{ $cp->created_at ? $cp->created_at->copy()->timezone('America/La_Paz')->format('d/m/Y H:i') . ' hrs' : 'Hoy' }} | Origen: POS Móvil
                                     </span>
                                 </div>
 
-                                <!-- Botones de Acción (Formularios POST a rutas web oficiales) -->
-                                <div class="flex items-center gap-2 shrink-0">
-                                    <form action="{{ route('cierres.aprobar', $cp->id) }}" method="POST" onsubmit="return confirm('¿Aprobar este cierre e ingresar Bs. {{ number_format($cp->monto_real, 2) }} a la Bóveda Central?')">
-                                        @csrf
-                                        <button type="submit"
-                                            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs uppercase tracking-wider shadow-md hover:shadow-lg transition-all flex items-center gap-1.5">
-                                            <i class="fa-solid fa-check-circle"></i> APROBAR E INGRESAR A BÓVEDA
-                                        </button>
-                                    </form>
+                                <!-- Botones de Acción (Abren Modal de Confirmación Moderno) -->
+                                <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                                    <button type="button"
+                                        @click="openConfirm(@js([
+                                            'type' => 'aprobar',
+                                            'action' => route('cierres.aprobar', $cp->id),
+                                            'carrito' => $cpCarritoNombre,
+                                            'fecha' => $cpFechaFmt,
+                                            'total' => number_format($cp->monto_real, 2),
+                                            'efectivo' => number_format($cp->dinero_efectivo, 2),
+                                            'qr' => number_format($cp->dinero_qr, 2),
+                                            'vendidas' => $cpVendidas,
+                                            'sobrantes' => $cpSobrantes,
+                                            'entregadas' => $cpEntregadas,
+                                        ]))"
+                                        class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs uppercase tracking-wider shadow-md hover:shadow-lg transition-all flex items-center gap-1.5">
+                                        <i class="fa-solid fa-check-circle"></i> APROBAR E INGRESAR A BÓVEDA
+                                    </button>
 
-                                    <form action="{{ route('cierres.rechazar', $cp->id) }}" method="POST" onsubmit="return confirm('¿Rechazar u observar este cierre? No ingresará a Bóveda.')">
-                                        @csrf
-                                        <button type="submit"
-                                            class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase tracking-wider transition-all flex items-center gap-1.5">
-                                            <i class="fa-solid fa-ban"></i> OBSERVAR
-                                        </button>
-                                    </form>
+                                    <button type="button"
+                                        @click="openConfirm(@js([
+                                            'type' => 'rechazar',
+                                            'action' => route('cierres.rechazar', $cp->id),
+                                            'carrito' => $cpCarritoNombre,
+                                            'fecha' => $cpFechaFmt,
+                                            'total' => number_format($cp->monto_real, 2),
+                                            'efectivo' => number_format($cp->dinero_efectivo, 2),
+                                            'qr' => number_format($cp->dinero_qr, 2),
+                                            'vendidas' => $cpVendidas,
+                                            'sobrantes' => $cpSobrantes,
+                                            'entregadas' => $cpEntregadas,
+                                        ]))"
+                                        class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase tracking-wider transition-all flex items-center gap-1.5">
+                                        <i class="fa-solid fa-ban"></i> OBSERVAR
+                                    </button>
                                 </div>
                             </div>
 
@@ -212,9 +279,14 @@
 
                                 <!-- Columna Salteñas (7 cols) -->
                                 <div class="md:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-2">
-                                    <span class="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 tracking-wider block">
-                                        🥟 AUDITORÍA DE SALTEÑAS (DESPACHADAS VS RENDIDAS)
-                                    </span>
+                                    <div class="flex items-center justify-between flex-wrap gap-2">
+                                        <span class="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 tracking-wider">
+                                            🥟 AUDITORÍA DE SALTEÑAS (DESPACHADAS VS RENDIDAS)
+                                        </span>
+                                        <span class="px-2 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-300 font-black text-[10px] uppercase">
+                                            TOTAL: {{ $cpVendidas }} VENDIDAS @if($cpSobrantes > 0)· {{ $cpSobrantes }} SOB.@endif
+                                        </span>
+                                    </div>
 
                                     @if($cp->detalles && $cp->detalles->isNotEmpty())
                                         <div class="overflow-x-auto">
@@ -232,8 +304,10 @@
                                                     @php $cuadraTodo = true; @endphp
                                                     @foreach($cp->detalles as $det)
                                                         @php
-                                                            $justificado = (int)$det->cantidad_vendida_normal + (int)$det->cantidad_sobrante;
-                                                            $cuadra = ((int)$det->cantidad_entregada === $justificado);
+                                                            $vendPromosDet = $det->promocionesDetalle ? $det->promocionesDetalle->sum(fn($p) => (int) $p->paquetes_vendidos * (int) ($p->promocion->unidades_por_paquete ?? 0)) : 0;
+                                                            $vendDetTotal = (int) $det->cantidad_vendida_normal + $vendPromosDet;
+                                                            $justificado = $vendDetTotal + (int) $det->cantidad_sobrante;
+                                                            $cuadra = ((int) $det->cantidad_entregada === $justificado);
                                                             if (!$cuadra) $cuadraTodo = false;
                                                         @endphp
                                                         <tr>
@@ -244,7 +318,7 @@
                                                                 {{ $det->cantidad_entregada }}
                                                             </td>
                                                             <td class="py-2 text-center font-bold text-emerald-600 dark:text-emerald-400">
-                                                                {{ $det->cantidad_vendida_normal }}
+                                                                {{ $vendDetTotal }}
                                                             </td>
                                                             <td class="py-2 text-center font-bold text-amber-600 dark:text-amber-400">
                                                                 {{ $det->cantidad_sobrante }}
@@ -259,6 +333,21 @@
                                                         </tr>
                                                     @endforeach
                                                 </tbody>
+                                                <tfoot>
+                                                    <tr class="border-t-2 border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/50 text-xs font-black uppercase">
+                                                        <td class="py-2 text-slate-700 dark:text-slate-200">TOTAL SALTEÑAS</td>
+                                                        <td class="py-2 text-center text-slate-800 dark:text-white">{{ $cpEntregadas }}</td>
+                                                        <td class="py-2 text-center text-emerald-600 dark:text-emerald-400">{{ $cpVendidas }}</td>
+                                                        <td class="py-2 text-center text-amber-600 dark:text-amber-400">{{ $cpSobrantes }}</td>
+                                                        <td class="py-2 text-right">
+                                                            @if($cuadraTodo)
+                                                                <span class="text-[10px] text-emerald-600 dark:text-emerald-400">✓ OK</span>
+                                                            @else
+                                                                <span class="text-[10px] text-rose-600 dark:text-rose-400">⚠ REVISAR</span>
+                                                            @endif
+                                                        </td>
+                                                    </tr>
+                                                </tfoot>
                                             </table>
                                         </div>
                                     @else
@@ -356,8 +445,9 @@
                 <table class="w-full text-left border-collapse text-xs">
                     <thead>
                         <tr class="bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 text-[10px] font-black uppercase text-slate-500 dark:text-slate-400">
-                            <th class="py-2.5 px-4">FECHA</th>
+                            <th class="py-2.5 px-4">APERTURA</th>
                             <th class="py-2.5 px-4">CARRITO</th>
+                            <th class="py-2.5 px-4 text-center">SALTEÑAS</th>
                             <th class="py-2.5 px-4 text-center">DESGLOSE (EF. / QR)</th>
                             <th class="py-2.5 px-4 text-right">MONTO REAL</th>
                             <th class="py-2.5 px-4 text-right">MONTO ESTIMADO</th>
@@ -367,13 +457,55 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                        @php
+                            $sumEntregadas = 0;
+                            $sumVendidas = 0;
+                            $sumSobrantes = 0;
+                            $sumEfectivo = 0;
+                            $sumQr = 0;
+                            $sumReal = 0;
+                        @endphp
                         @forelse($cierres as $cierre)
+                            @php
+                                $totEntregadas = (int) $cierre->detalles->sum('cantidad_entregada');
+                                $totVendidas = (int) $cierre->detalles->sum(function ($d) {
+                                    $promos = $d->promocionesDetalle ? $d->promocionesDetalle->sum(fn($p) => (int) $p->paquetes_vendidos * (int) ($p->promocion->unidades_por_paquete ?? 0)) : 0;
+                                    return (int) $d->cantidad_vendida_normal + $promos;
+                                });
+                                $totSobrantes = (int) $cierre->detalles->sum('cantidad_sobrante');
+
+                                $sumEntregadas += $totEntregadas;
+                                $sumVendidas += $totVendidas;
+                                $sumSobrantes += $totSobrantes;
+                                $sumEfectivo += (float) $cierre->dinero_efectivo;
+                                $sumQr += (float) $cierre->dinero_qr;
+                                $sumReal += (float) $cierre->monto_real;
+
+                                $fechaAperturaStr = \Carbon\Carbon::parse($cierre->fecha)->format('Y-m-d');
+                                $fechaAperturaFmt = \Carbon\Carbon::parse($cierre->fecha)->format('d/m/Y');
+                                $fechaCierreLocal = $cierre->created_at ? $cierre->created_at->copy()->timezone('America/La_Paz') : null;
+                                $cerroOtroDia = $fechaCierreLocal && $fechaCierreLocal->format('Y-m-d') !== $fechaAperturaStr;
+                                $carritoNombreRow = strtoupper($cierre->carrito->nombre ?? '—');
+                            @endphp
                             <tr class="{{ $cierre->inconsistente ? 'bg-rose-50 dark:bg-rose-500/5' : '' }} hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
                                 <td class="py-2.5 px-4 font-bold text-slate-900 dark:text-white uppercase">
-                                    {{ \Carbon\Carbon::parse($cierre->fecha)->format('d/m/Y') }}
+                                    <div>{{ $fechaAperturaFmt }}</div>
+                                    @if($cerroOtroDia)
+                                        <div class="text-[9px] font-semibold text-slate-400 normal-case">
+                                            Cerrado {{ $fechaCierreLocal->format('d/m H:i') }}
+                                        </div>
+                                    @endif
                                 </td>
                                 <td class="py-2.5 px-4 font-bold text-purple-600 dark:text-purple-400 uppercase">
-                                    {{ strtoupper($cierre->carrito->nombre ?? '—') }}
+                                    {{ $carritoNombreRow }}
+                                </td>
+                                <td class="py-2.5 px-4 text-center whitespace-nowrap">
+                                    <div class="font-black text-amber-600 dark:text-amber-400">
+                                        🥟 {{ $totVendidas }} <span class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">vend.</span>
+                                    </div>
+                                    <div class="text-[10px] font-semibold text-slate-400">
+                                        Ent: {{ $totEntregadas }} · Sob: <span class="{{ $totSobrantes > 0 ? 'text-amber-600 dark:text-amber-400 font-bold' : '' }}">{{ $totSobrantes }}</span>
+                                    </div>
                                 </td>
                                 <td class="py-2.5 px-4 text-center">
                                     <span class="inline-flex items-center gap-1 text-[11px] font-semibold">
@@ -407,19 +539,50 @@
                                     @endif
                                 </td>
                                 <td class="py-2.5 px-4 text-right">
-                                    <a href="{{ route('cierres.destroy', $cierre->id) }}"
-                                        class="text-[10px] font-bold text-rose-600 dark:text-rose-500 hover:underline uppercase"
-                                        onclick="return confirm('¿Eliminar este cierre? También se eliminará el movimiento de Bóveda asociado.')">
+                                    <button type="button"
+                                        @click="openConfirm(@js([
+                                            'type' => 'eliminar',
+                                            'action' => route('cierres.destroy', $cierre->id),
+                                            'carrito' => $carritoNombreRow,
+                                            'fecha' => $fechaAperturaFmt,
+                                            'total' => number_format($cierre->monto_real, 2),
+                                            'efectivo' => number_format($cierre->dinero_efectivo, 2),
+                                            'qr' => number_format($cierre->dinero_qr, 2),
+                                            'vendidas' => $totVendidas,
+                                            'sobrantes' => $totSobrantes,
+                                            'entregadas' => $totEntregadas,
+                                        ]))"
+                                        class="text-[10px] font-bold text-rose-600 dark:text-rose-500 hover:underline uppercase">
                                         ELIMINAR
-                                    </a>
+                                    </button>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="py-8 text-center text-slate-400 font-bold uppercase">NO HAY CIERRES REGISTRADOS CON LOS FILTROS SELECCIONADOS.</td>
+                                <td colspan="9" class="py-8 text-center text-slate-400 font-bold uppercase">NO HAY CIERRES REGISTRADOS CON LOS FILTROS SELECCIONADOS.</td>
                             </tr>
                         @endforelse
                     </tbody>
+                    @if(count($cierres) > 0)
+                        <tfoot>
+                            <tr class="bg-slate-50 dark:bg-slate-950/80 border-t-2 border-slate-200 dark:border-slate-800 text-[11px] font-black uppercase">
+                                <td colspan="2" class="py-2.5 px-4 text-slate-600 dark:text-slate-300">TOTAL EN VISTA</td>
+                                <td class="py-2.5 px-4 text-center whitespace-nowrap">
+                                    <span class="text-amber-600 dark:text-amber-400">🥟 {{ $sumVendidas }} vend.</span>
+                                    <span class="block text-[9px] font-bold text-slate-400">Ent: {{ $sumEntregadas }} · Sob: {{ $sumSobrantes }}</span>
+                                </td>
+                                <td class="py-2.5 px-4 text-center whitespace-nowrap text-[10px]">
+                                    <span class="text-emerald-700 dark:text-emerald-400">Ef: Bs. {{ number_format($sumEfectivo, 2) }}</span>
+                                    <span class="text-slate-300 dark:text-slate-600 mx-1">|</span>
+                                    <span class="text-purple-700 dark:text-purple-400">QR: Bs. {{ number_format($sumQr, 2) }}</span>
+                                </td>
+                                <td class="py-2.5 px-4 text-right text-slate-900 dark:text-white">
+                                    BS. {{ number_format($sumReal, 2) }}
+                                </td>
+                                <td colspan="4"></td>
+                            </tr>
+                        </tfoot>
+                    @endif
                 </table>
             </div>
 
@@ -466,8 +629,14 @@
                         </div>
 
                         <form id="formCierreDiario" action="{{ route('cierres.store') }}" method="POST" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto"
-                            @submit="if (hayInconsistencias) { $event.preventDefault(); alert('No se permite guardar un cierre con inconsistencias. Corrija las cantidades o el monto.'); }">
+                            @submit="if (hayInconsistencias) { $event.preventDefault(); errorManual = 'No se permite guardar un cierre con inconsistencias. Corrija las cantidades o el monto.'; }">
                             @csrf
+
+                            <div x-show="errorManual" x-cloak
+                                class="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center gap-2">
+                                <i class="fa-solid fa-triangle-exclamation text-rose-500"></i>
+                                <span x-text="errorManual"></span>
+                            </div>
 
                             <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                                 <div class="col-span-2">
@@ -599,6 +768,137 @@
                 </div>
             </div>
         @endif
+
+        {{-- =====================================================================
+             MODAL MODERNO DE CONFIRMACIÓN (APROBAR / OBSERVAR / ELIMINAR)
+             ===================================================================== --}}
+        <div x-show="confirmModal.open" x-cloak
+            class="fixed inset-0 z-[10050] flex items-center justify-center p-4"
+            role="dialog" aria-modal="true">
+            <!-- Backdrop -->
+            <div x-show="confirmModal.open"
+                x-transition:enter="ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+                x-transition:leave="ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+                @click="closeConfirm()"
+                class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm"></div>
+
+            <!-- Panel -->
+            <div x-show="confirmModal.open"
+                x-transition:enter="ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-3 scale-95" x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                x-transition:leave="ease-in duration-150" x-transition:leave-start="opacity-100 translate-y-0 scale-100" x-transition:leave-end="opacity-0 translate-y-3 scale-95"
+                class="relative w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+
+                <!-- Encabezado con ícono -->
+                <div class="px-6 pt-6 pb-4 flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 text-xl shadow-sm"
+                        :class="{
+                            'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400': confirmModal.type === 'aprobar',
+                            'bg-amber-100 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400': confirmModal.type === 'rechazar',
+                            'bg-rose-100 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400': confirmModal.type === 'eliminar',
+                        }">
+                        <i class="fa-solid"
+                            :class="{
+                                'fa-vault': confirmModal.type === 'aprobar',
+                                'fa-ban': confirmModal.type === 'rechazar',
+                                'fa-trash-can': confirmModal.type === 'eliminar',
+                            }"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h3 class="text-sm font-black uppercase tracking-wide text-slate-900 dark:text-white"
+                            x-text="confirmModal.type === 'aprobar' ? 'Aprobar Cierre e Ingresar a Bóveda' : (confirmModal.type === 'rechazar' ? 'Observar / Rechazar Cierre' : 'Eliminar Registro de Cierre')"></h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1"
+                            x-text="confirmModal.type === 'aprobar'
+                                ? 'Confirma que recibiste el efectivo y revisaste las salteñas antes de asentar este turno en Bóveda.'
+                                : (confirmModal.type === 'rechazar'
+                                    ? 'Este cierre quedará marcado como observado/rechazado y NO ingresará dinero a la Bóveda.'
+                                    : 'Se eliminará este registro y también el movimiento asociado en Bóveda si existía.')"></p>
+                    </div>
+                    <button type="button" @click="closeConfirm()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+                        <i class="fa-solid fa-xmark text-base"></i>
+                    </button>
+                </div>
+
+                <!-- Tarjeta resumen del cierre -->
+                <div class="px-6 pb-5">
+                    <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                        <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-slate-800">
+                            <span class="px-2 py-0.5 rounded-md bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 font-black text-[11px] uppercase"
+                                x-text="'🛒 ' + confirmModal.carrito"></span>
+                            <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400"
+                                x-text="'Turno del ' + confirmModal.fecha"></span>
+                        </div>
+
+                        <!-- Resumen de Salteñas -->
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-bold text-slate-500 dark:text-slate-400 uppercase text-[10px]">🥟 Salteñas</span>
+                            <span class="font-black text-amber-600 dark:text-amber-400">
+                                <span x-text="confirmModal.vendidas + ' vendidas'"></span>
+                                <span class="text-slate-400 font-semibold text-[11px]" x-text="' · ' + confirmModal.sobrantes + ' sob. (de ' + confirmModal.entregadas + ')'"></span>
+                            </span>
+                        </div>
+
+                        <!-- Desglose Efectivo / QR -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2">
+                                <span class="block text-[9px] font-black uppercase text-emerald-600 dark:text-emerald-400">💵 Efectivo</span>
+                                <span class="text-xs font-black text-slate-900 dark:text-white" x-text="'Bs. ' + confirmModal.efectivo"></span>
+                            </div>
+                            <div class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2">
+                                <span class="block text-[9px] font-black uppercase text-purple-600 dark:text-purple-400">📱 QR</span>
+                                <span class="text-xs font-black text-slate-900 dark:text-white" x-text="'Bs. ' + confirmModal.qr"></span>
+                            </div>
+                        </div>
+
+                        <!-- Total -->
+                        <div class="rounded-xl px-3.5 py-2.5 flex items-center justify-between"
+                            :class="confirmModal.type === 'aprobar'
+                                ? 'bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30'
+                                : 'bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30'">
+                            <span class="text-[10px] font-black uppercase"
+                                :class="confirmModal.type === 'aprobar' ? 'text-emerald-800 dark:text-emerald-300' : 'text-rose-800 dark:text-rose-300'"
+                                x-text="confirmModal.type === 'aprobar' ? 'TOTAL A INGRESAR A BÓVEDA' : 'MONTO DEL CIERRE'"></span>
+                            <span class="text-base font-black"
+                                :class="confirmModal.type === 'aprobar' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'"
+                                x-text="'Bs. ' + confirmModal.total"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones -->
+                <div class="px-6 py-4 bg-slate-50 dark:bg-slate-950/70 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2.5">
+                    <button type="button" @click="closeConfirm()" :disabled="confirmModal.loading"
+                        class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs uppercase transition-all">
+                        CANCELAR
+                    </button>
+
+                    <!-- POST para Aprobar / Observar -->
+                    <template x-if="confirmModal.type === 'aprobar' || confirmModal.type === 'rechazar'">
+                        <form :action="confirmModal.action" method="POST" @submit="confirmModal.loading = true" class="inline">
+                            @csrf
+                            <button type="submit"
+                                :class="confirmModal.type === 'aprobar'
+                                    ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-600/20'
+                                    : 'bg-rose-600 hover:bg-rose-500 shadow-rose-600/20'"
+                                class="px-5 py-2.5 rounded-xl text-white font-black text-xs uppercase tracking-wider shadow-lg transition-all flex items-center gap-2">
+                                <i class="fa-solid" :class="confirmModal.type === 'aprobar' ? 'fa-check-circle' : 'fa-ban'"></i>
+                                <span x-text="confirmModal.type === 'aprobar' ? 'SÍ, APROBAR E INGRESAR' : 'SÍ, OBSERVAR CIERRE'"></span>
+                            </button>
+                        </form>
+                    </template>
+
+                    <!-- GET para Eliminar -->
+                    <template x-if="confirmModal.type === 'eliminar'">
+                        <a :href="confirmModal.action"
+                            @click="confirmModal.loading = true"
+                            :class="confirmModal.loading ? 'opacity-70 pointer-events-none' : ''"
+                            class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-rose-600/20 transition-all flex items-center gap-2">
+                            <i class="fa-solid" :class="confirmModal.loading ? 'fa-circle-notch fa-spin' : 'fa-trash-can'"></i>
+                            <span x-text="confirmModal.loading ? 'ELIMINANDO...' : 'SÍ, ELIMINAR'"></span>
+                        </a>
+                    </template>
+                </div>
+            </div>
+        </div>
 
     </div>
 @endsection

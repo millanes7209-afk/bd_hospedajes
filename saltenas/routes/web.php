@@ -96,7 +96,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/api/notificaciones/pendientes', function () {
         \App\Services\SchemaSyncService::ensureUpdatedColumns();
 
-        $cierres = \App\Models\CierreDiario::with(['carrito', 'detalles.variante'])
+        $cierres = \App\Models\CierreDiario::with(['carrito', 'detalles.variante', 'detalles.promocionesDetalle.promocion'])
             ->where('estado', 'pendiente')
             ->where('origen', 'remoto')
             ->orderByDesc('id')
@@ -104,20 +104,29 @@ Route::middleware(['auth'])->group(function () {
 
         return response()->json([
             'count' => $cierres->count(),
-            'cierres' => $cierres->map(fn($c) => [
-                'id' => $c->id,
-                'carrito' => $c->carrito->nombre ?? 'Carrito',
-                'fecha' => \Carbon\Carbon::parse($c->fecha)->format('d/m/Y'),
-                'total' => number_format($c->monto_real, 2),
-                'efectivo' => number_format($c->dinero_efectivo, 2),
-                'qr' => number_format($c->dinero_qr, 2),
-                'observaciones' => $c->observaciones,
-                'variantes' => $c->detalles->map(fn($d) => [
-                    'nombre' => $d->variante->nombre ?? 'Salteña',
-                    'vendidas' => (int)$d->cantidad_vendida_normal,
-                    'sobrantes' => (int)$d->cantidad_sobrante,
-                ]),
-            ])
+            'cierres' => $cierres->map(function ($c) {
+                $totalVendidas = $c->detalles->sum(function ($d) {
+                    $promos = $d->promocionesDetalle->sum(fn($p) => (int) $p->paquetes_vendidos * (int) ($p->promocion->unidades_por_paquete ?? 0));
+                    return (int) $d->cantidad_vendida_normal + $promos;
+                });
+                $totalSobrantes = (int) $c->detalles->sum('cantidad_sobrante');
+                return [
+                    'id' => $c->id,
+                    'carrito' => $c->carrito->nombre ?? 'Carrito',
+                    'fecha' => \Carbon\Carbon::parse($c->fecha)->format('d/m/Y'),
+                    'total' => number_format($c->monto_real, 2),
+                    'efectivo' => number_format($c->dinero_efectivo, 2),
+                    'qr' => number_format($c->dinero_qr, 2),
+                    'total_vendidas' => (int) $totalVendidas,
+                    'total_sobrantes' => $totalSobrantes,
+                    'observaciones' => $c->observaciones,
+                    'variantes' => $c->detalles->map(fn($d) => [
+                        'nombre' => $d->variante->nombre ?? 'Salteña',
+                        'vendidas' => (int) $d->cantidad_vendida_normal,
+                        'sobrantes' => (int) $d->cantidad_sobrante,
+                    ]),
+                ];
+            })
         ]);
     })->name('notificaciones.pendientes');
 

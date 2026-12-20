@@ -447,7 +447,7 @@
                                             <span class="text-slate-400 text-[10px]">${c.fecha}</span>
                                         </div>
                                         <div class="flex justify-between items-center text-[11px]">
-                                            <span class="text-slate-600 dark:text-slate-300">Total Cobrado:</span>
+                                            <span class="text-slate-600 dark:text-slate-300">🥟 ${c.total_vendidas ?? 0} vendidas</span>
                                             <span class="font-extrabold text-emerald-600 dark:text-emerald-400">Bs. ${c.total}</span>
                                         </div>
                                         <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">

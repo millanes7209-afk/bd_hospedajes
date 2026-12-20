@@ -28,7 +28,7 @@ class CierreDiarioController extends Controller
         $perPage = $request->get('per_page', 15);
 
         // Cierres remotos de carritos pendientes de aprobación del dueño
-        $cierresPendientes = CierreDiario::with(['carrito', 'detalles.variante'])
+        $cierresPendientes = CierreDiario::with(['carrito', 'detalles.variante', 'detalles.promocionesDetalle.promocion'])
             ->where('estado', 'pendiente')
             ->where('origen', 'remoto')
             ->orderByDesc('id')

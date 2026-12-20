@@ -426,7 +426,7 @@ if ($accion === 'cerrar_turno') {
     try {
         $pdo->beginTransaction();
 
-        $stTCierre = $pdo->query("SELECT id FROM turnos WHERE estado = 'abierto' ORDER BY id DESC LIMIT 1 FOR UPDATE");
+        $stTCierre = $pdo->query("SELECT id, fecha, abierto_at FROM turnos WHERE estado = 'abierto' ORDER BY id DESC LIMIT 1 FOR UPDATE");
         $tCierreRow = $stTCierre->fetch();
         if (!$tCierreRow) {
             $pdo->rollBack();
@@ -434,6 +434,10 @@ if ($accion === 'cerrar_turno') {
             exit;
         }
         $closingTurnoId = (int)$tCierreRow['id'];
+        // La fecha contable del cierre corresponde a la fecha de APERTURA del turno (no la del cierre)
+        $fechaApertura = !empty($tCierreRow['fecha'])
+            ? substr((string)$tCierreRow['fecha'], 0, 10)
+            : (!empty($tCierreRow['abierto_at']) ? date('Y-m-d', strtotime($tCierreRow['abierto_at'])) : $hoy);
 
         // Marcar turno como cerrado de forma atómica (impide cierres duplicados)
         $stUpdTurno = $pdo->prepare("UPDATE turnos SET estado = 'cerrado', cerrado_at = NOW() WHERE id = ? AND estado = 'abierto'");
@@ -444,9 +448,9 @@ if ($accion === 'cerrar_turno') {
             exit;
         }
 
-        // Guardado Local definitivo del cierre
+        // Guardado Local definitivo del cierre (usando la fecha de apertura del turno)
         $stmt = $pdo->prepare("INSERT INTO cierres (turno_id, fecha, total_vendidas, total_sobrantes, dinero_cobrado, dinero_efectivo, dinero_qr, observaciones, sincronizado_central) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)");
-        $stmt->execute([$closingTurnoId, $hoy, $totalVendidas, $totalSobrantes, $dineroCobrado, $dineroEfectivo, $dineroQr, $observaciones]);
+        $stmt->execute([$closingTurnoId, $fechaApertura, $totalVendidas, $totalSobrantes, $dineroCobrado, $dineroEfectivo, $dineroQr, $observaciones]);
         $closingCierreId = (int)$pdo->lastInsertId();
 
         $pdo->commit();
@@ -498,7 +502,7 @@ if ($accion === 'cerrar_turno') {
 
         $payloadCentral = [
             'carrito_id' => 1,
-            'fecha' => $hoy,
+            'fecha' => $fechaApertura,
             'monto_real' => $dineroCobrado,
             'dinero_efectivo' => $dineroEfectivo,
             'dinero_qr' => $dineroQr,
