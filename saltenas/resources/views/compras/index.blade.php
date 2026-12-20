@@ -407,6 +407,7 @@
                                                     <input type="hidden" :name="'items[' + idx + '][insumo_id]'" :value="row.insumo_id">
                                                     <input type="hidden" :name="'items[' + idx + '][nombre]'" :value="row.nombre">
                                                     <input type="hidden" :name="'items[' + idx + '][unidad_medida]'" :value="row.unidad_medida">
+                                                    <input type="hidden" :name="'items[' + idx + '][subtotal]'" :value="row.subtotal">
 
                                                     <div class="font-black text-slate-900 dark:text-white uppercase leading-tight" x-text="row.nombre"></div>
                                                     <template x-if="row.detalle_envase">
@@ -490,66 +491,97 @@
                 <table class="w-full text-left border-collapse text-xs">
                     <thead>
                         <tr class="bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 tracking-wider">
-                            <th class="py-3 px-4">FECHA</th>
-                            <th class="py-3 px-4">FORMA DE PAGO</th>
-                            <th class="py-3 px-4">INSUMOS ADQUIRIDOS</th>
-                            <th class="py-3 px-4 text-right">TOTAL PAGADO</th>
+                            <th class="py-2.5 px-3 sm:px-4">FECHA</th>
+                            <th class="py-2.5 px-2 sm:px-3">PAGO</th>
+                            <th class="py-2.5 px-3">INSUMOS</th>
+                            <th class="py-2.5 px-3 sm:px-4 text-right">TOTAL</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
                         @forelse($compras as $c)
                             @php
                                 $esQr = ($c->metodo_pago === 'qr');
+                                $detallesCount = $c->detalles->count();
                             @endphp
                             <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
-                                <td class="py-3 px-4 font-bold text-slate-900 dark:text-white uppercase">
+                                <td class="py-2.5 px-3 sm:px-4 font-bold text-slate-900 dark:text-white whitespace-nowrap align-top">
                                     {{ \Carbon\Carbon::parse($c->fecha)->format('d/m/Y') }}
                                 </td>
 
-                                <td class="py-3 px-4">
+                                <td class="py-2.5 px-2 sm:px-3 whitespace-nowrap align-top">
                                     @if($esQr)
-                                        <span class="px-2.5 py-1 rounded-full bg-purple-100 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 text-purple-700 dark:text-purple-400 font-black text-[10px] uppercase inline-flex items-center gap-1">
+                                        <span class="px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 text-purple-700 dark:text-purple-400 font-black text-[10px] uppercase inline-flex items-center gap-1">
                                             <i class="fa-solid fa-qrcode"></i> QR
                                         </span>
                                     @else
-                                        <span class="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400 font-black text-[10px] uppercase inline-flex items-center gap-1">
-                                            <i class="fa-solid fa-money-bill-wave"></i> EFECTIVO
+                                        <span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400 font-black text-[10px] uppercase inline-flex items-center gap-1">
+                                            <i class="fa-solid fa-money-bill-wave"></i> EFECT.
                                         </span>
                                     @endif
                                 </td>
 
-                                <td class="py-3 px-4">
-                                    <div class="space-y-1">
-                                        @foreach($c->detalles as $det)
+                                <td class="py-2.5 px-3 align-top" x-data="{ expandido: false }">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        @foreach($c->detalles as $idxDet => $det)
                                             @php
                                                 $detCant = (float)$det->cantidad;
-                                                $detUnid = strtolower($det->insumo->unidad_medida ?? 'unidad');
+                                                $uRaw = strtolower(trim($det->insumo->unidad_medida ?? 'unidad'));
+                                                $uNorm = match($uRaw) {
+                                                    'kilo', 'kilos', 'kilogramo', 'kilogramos' => 'kg',
+                                                    'gramo', 'gramos', 'gr' => 'g',
+                                                    'litro', 'litros', 'lt', 'l' => 'litro',
+                                                    'mililitro', 'mililitros' => 'ml',
+                                                    'unidad', 'unidades', 'und', 'u' => 'unidad',
+                                                    default => $uRaw,
+                                                };
+                                                if ($uNorm === 'kg' && $detCant < 1) {
+                                                    $cantTxt = round($detCant * 1000) . 'g';
+                                                } elseif ($uNorm === 'litro' && $detCant < 1) {
+                                                    $cantTxt = round($detCant * 1000) . 'ml';
+                                                } else {
+                                                    $numFmt = rtrim(rtrim(number_format($detCant, 2, '.', ''), '0'), '.');
+                                                    $uShort = match($uNorm) {
+                                                        'kg' => 'kg',
+                                                        'g' => 'g',
+                                                        'litro' => 'lt',
+                                                        'ml' => 'ml',
+                                                        'unidad' => 'u',
+                                                        'docena' => 'doc',
+                                                        'maple' => 'mpl',
+                                                        'cuartilla' => 'ctll',
+                                                        'arroba' => 'arr',
+                                                        'quintal' => 'qq',
+                                                        'libra' => 'lb',
+                                                        'paquete' => 'paq',
+                                                        default => $uNorm,
+                                                    };
+                                                    $cantTxt = $numFmt . $uShort;
+                                                }
                                             @endphp
-                                            <div class="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase flex items-center gap-1">
-                                                <span class="text-cyan-500">•</span>
-                                                <span>{{ strtoupper($det->insumo->nombre ?? 'INSUMO') }}:</span>
-                                                <span class="text-slate-900 dark:text-white">
-                                                    @if($detUnid === 'kg' && $detCant < 1)
-                                                        {{ round($detCant * 1000) }} g ({{ number_format($detCant, 2) }} Kg)
-                                                    @elseif($detUnid === 'litro' && $detCant < 1)
-                                                        {{ round($detCant * 1000) }} ml ({{ number_format($detCant, 2) }} L)
-                                                    @else
-                                                        {{ (float)$detCant == (int)$detCant ? number_format($detCant, 0) : number_format($detCant, 2) }} {{ strtoupper($detUnid) }}
-                                                    @endif
-                                                </span>
-                                                <span class="text-slate-400 text-[10px]">x Bs. {{ number_format($det->precio_unitario, 2) }}</span>
-                                            </div>
+                                            <span
+                                                @if($idxDet >= 3) x-show="expandido" x-cloak @endif
+                                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 text-[11px] leading-tight">
+                                                <span class="font-black text-slate-800 dark:text-slate-100 uppercase">{{ $det->insumo->nombre ?? 'INSUMO' }}</span>
+                                                <span class="font-bold text-cyan-700 dark:text-cyan-400">{{ $cantTxt }}</span>
+                                            </span>
                                         @endforeach
+
+                                        @if($detallesCount > 3)
+                                            <button type="button" @click="expandido = !expandido"
+                                                class="px-2 py-0.5 rounded-md bg-cyan-50 dark:bg-cyan-950/60 border border-cyan-200 dark:border-cyan-800 text-cyan-700 dark:text-cyan-300 font-black text-[10px] uppercase hover:bg-cyan-100 dark:hover:bg-cyan-900/50 transition-colors">
+                                                <span x-text="expandido ? 'Menos' : '+{{ $detallesCount - 3 }} más'"></span>
+                                            </button>
+                                        @endif
                                     </div>
                                     @if($c->observaciones)
-                                        <div class="text-[10px] text-slate-500 italic mt-1 uppercase">
-                                            "{{ $c->observaciones }}"
+                                        <div class="text-[10px] text-slate-400 italic mt-1 truncate max-w-xs" title="{{ $c->observaciones }}">
+                                            {{ $c->observaciones }}
                                         </div>
                                     @endif
                                 </td>
 
-                                <td class="py-3 px-4 text-right font-black text-rose-600 dark:text-rose-400 text-sm uppercase">
-                                    - Bs. {{ number_format($c->monto_total, 2) }}
+                                <td class="py-2.5 px-3 sm:px-4 text-right font-black text-rose-600 dark:text-rose-400 text-xs sm:text-sm whitespace-nowrap align-top">
+                                    Bs. {{ number_format($c->monto_total, 2) }}
                                 </td>
                             </tr>
                         @empty
@@ -718,7 +750,7 @@
                 this.inputItem.total_pagado = subtotal > 0 ? subtotal.toFixed(2) : '';
                 const baseCant = this.computedBaseCantidad;
                 if (baseCant > 0 && subtotal > 0) {
-                    this.inputItem.precio_unitario = (subtotal / baseCant).toFixed(4);
+                    this.inputItem.precio_unitario = (subtotal / baseCant).toFixed(2);
                 }
             },
 
@@ -791,7 +823,7 @@
                 const raw = parseFloat(this.inputItem.raw_cantidad) || 0;
                 if (prec > 0 && raw > 0) {
                     this.inputItem.total_pagado = prec.toFixed(2);
-                    this.inputItem.precio_unitario = (prec / raw).toFixed(4);
+                    this.inputItem.precio_unitario = (prec / raw).toFixed(2);
                 }
             },
 
@@ -822,7 +854,7 @@
                 if (prec > 0 && cant > 0) {
                     this.inputItem.total_pagado = (cant * prec).toFixed(2);
                 } else if (tot > 0 && cant > 0) {
-                    this.inputItem.precio_unitario = (tot / cant).toFixed(4);
+                    this.inputItem.precio_unitario = (tot / cant).toFixed(2);
                 }
             },
 
@@ -838,7 +870,7 @@
                 const cant = this.cantidadParaPrecio;
                 const tot = parseFloat(this.inputItem.total_pagado) || 0;
                 if (cant > 0 && tot > 0) {
-                    this.inputItem.precio_unitario = (tot / cant).toFixed(4);
+                    this.inputItem.precio_unitario = (tot / cant).toFixed(2);
                 }
             },
 
@@ -1151,7 +1183,7 @@
                     }
                     this.inputItem.es_nuevo = false;
                     if (prevId !== match.id) {
-                        this.inputItem.precio_unitario = match.ultimo_precio > 0 ? match.ultimo_precio : '';
+                        this.inputItem.precio_unitario = match.ultimo_precio > 0 ? parseFloat(match.ultimo_precio).toFixed(2) : '';
                         this.inputItem.total_pagado = '';
                         if (this.inputItem.precio_unitario) {
                             this.onPrecioChange();
@@ -1197,7 +1229,7 @@
                     return;
                 }
 
-                const precBase = parseFloat((subtotal / cantBase).toFixed(4));
+                const precBase = (subtotal / cantBase).toFixed(2);
 
                 let detalleEnvase = '';
                 if (this.inputItem.modo_envase) {
