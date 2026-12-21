@@ -879,9 +879,16 @@
                                                     <input type="hidden" :name="`componentes[${idx}][unidad_ingresada]`" :value="comp.baseUnidad">
                                                 </div>
                                             </template>
-                                            <template x-if="comp.tipo_componente === 'preparacion'">
+                                            <template x-if="comp.tipo_componente === 'preparacion' && comp.prep_tipo === 'masa'">
+                                                <select :name="`componentes[${idx}][gramos_por_tapa]`" x-model.number="comp.gramos_por_tapa" @change="updateCompCost(idx)"
+                                                    class="w-full bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded px-1 py-1 text-[10px] font-black text-rose-700 dark:text-rose-300 uppercase">
+                                                    <option value="45">TAPA 45 G</option>
+                                                    <option value="38">TAPA 38 G</option>
+                                                </select>
+                                            </template>
+                                            <template x-if="comp.tipo_componente === 'preparacion' && comp.prep_tipo === 'jigote'">
                                                 <span class="text-[9px] font-black px-1.5 py-1 rounded bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 uppercase block text-center truncate">
-                                                    PORC./TAPA
+                                                    PORCI?N
                                                 </span>
                                             </template>
                                         </div>
@@ -1357,6 +1364,8 @@
                                     preparacion_id: c.preparacion_id ? String(c.preparacion_id) : '',
                                     insumo_id: '',
                                     cantidad_usada: cantBase || 1,
+                                    prep_tipo: (this.preparacionesList.find(p => String(p.id) === String(c.preparacion_id)) || {}).tipo_preparacion || 'masa',
+                                    gramos_por_tapa: parseFloat(c.gramos_por_tapa) || 45,
                                     baseUnidad: 'porcion',
                                     unidad_ingresada: 'porcion',
                                     subtotal: 0
@@ -1394,7 +1403,7 @@
                         this.precioVenta = 8.00;
                         this.precioOriginal = 8.00;
                         this.componentes = [
-                            { _uid: nextUid(), tipo_componente: 'preparacion', preparacion_id: '', insumo_id: '', cantidad_usada: 1, baseUnidad: 'porcion', unidad_ingresada: 'porcion', subtotal: 0 },
+                            { _uid: nextUid(), tipo_componente: 'preparacion', preparacion_id: '', insumo_id: '', cantidad_usada: 1, prep_tipo: 'masa', gramos_por_tapa: 45, baseUnidad: 'porcion', unidad_ingresada: 'porcion', subtotal: 0 },
                             { _uid: nextUid(), tipo_componente: 'insumo', preparacion_id: '', insumo_id: '', cantidad_usada: 1, baseUnidad: '', unidad_ingresada: '', subtotal: 0 }
                         ];
                     }
@@ -1422,6 +1431,8 @@
                     const comp = this.componentes[idx];
                     comp.preparacion_id = '';
                     comp.insumo_id = '';
+                    comp.prep_tipo = '';
+                    comp.gramos_por_tapa = 45;
                     comp.baseUnidad = comp.tipo_componente === 'preparacion' ? 'porcion' : '';
                     comp.unidad_ingresada = comp.tipo_componente === 'preparacion' ? 'porcion' : '';
                     comp.subtotal = 0;
@@ -1439,6 +1450,9 @@
                             comp.unidad_ingresada = '';
                         }
                     } else {
+                        const prep = this.preparacionesList.find(p => String(p.id) === String(comp.preparacion_id));
+                        comp.prep_tipo = prep ? prep.tipo_preparacion : '';
+                        comp.gramos_por_tapa = 45;
                         comp.baseUnidad = 'porcion';
                         comp.unidad_ingresada = 'porcion';
                     }
@@ -1452,7 +1466,10 @@
 
                     if (comp.tipo_componente === 'preparacion') {
                         const prep = this.preparacionesList.find(p => String(p.id) === String(comp.preparacion_id));
-                        if (prep) subtotal = cant * (parseFloat(prep.costo_unitario) || 0);
+                        if (prep) {
+                            const costoPrep = parseFloat(prep.costo_unitario) || 0;
+                            subtotal = cant * costoPrep * (prep.tipo_preparacion === 'masa' ? ((parseFloat(comp.gramos_por_tapa) || 45) / 45) : 1);
+                        }
                     } else if (comp.tipo_componente === 'insumo') {
                         const ins = this.insumosList.find(i => String(i.id) === String(comp.insumo_id));
                         if (ins) {

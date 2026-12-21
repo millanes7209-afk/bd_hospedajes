@@ -16,6 +16,8 @@ class ProduccionTanda extends Model
         'preparacion_id',
         'tandas',
         'cantidad_producida',
+        'cantidad_tapas_45',
+        'cantidad_tapas_38',
         'costo_total',
         'observaciones',
     ];
@@ -24,6 +26,8 @@ class ProduccionTanda extends Model
         'fecha' => 'date',
         'tandas' => 'decimal:2',
         'cantidad_producida' => 'decimal:3',
+        'cantidad_tapas_45' => 'decimal:3',
+        'cantidad_tapas_38' => 'decimal:3',
         'costo_total' => 'decimal:2',
     ];
 

@@ -17,10 +17,12 @@ class VarianteReceta extends Model
         'insumo_id',
         'preparacion_id',
         'cantidad_usada',
+        'gramos_por_tapa',
     ];
 
     protected $casts = [
         'cantidad_usada' => 'decimal:4',
+        'gramos_por_tapa' => 'decimal:2',
     ];
 
     public function variante()

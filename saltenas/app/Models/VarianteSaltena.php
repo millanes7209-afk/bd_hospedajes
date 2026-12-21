@@ -63,6 +63,9 @@ class VarianteSaltena extends Model
                 $costoTotalUnitario += ($cantidad * $precioInsumo);
             } elseif ($receta->tipo_componente === 'preparacion' && $receta->preparacion) {
                 $costoPrepUnidad = $receta->preparacion->costoEnFecha($fecha);
+                if (strtolower($receta->preparacion->tipo_preparacion ?? 'masa') === 'masa') {
+                    $costoPrepUnidad *= ((float)($receta->gramos_por_tapa ?: 45) / 45);
+                }
                 $costoTotalUnitario += ($cantidad * $costoPrepUnidad);
             }
         }
@@ -150,17 +153,21 @@ class VarianteSaltena extends Model
                     'porcentaje' => round($porcentaje, 1),
                 ];
             } elseif ($receta->tipo_componente === 'preparacion' && $receta->preparacion) {
+                $esMasa = strtolower($receta->preparacion->tipo_preparacion ?? 'masa') === 'masa';
+                $gramosTapa = $esMasa ? (float)($receta->gramos_por_tapa ?: 45) : null;
                 $costoPrep = $receta->preparacion->costoEnFecha($fecha);
-                $subtotal = $cant * $costoPrep;
+                $precioUnitario = $esMasa ? $costoPrep / 45 : $costoPrep;
+                $cantidadDesglose = $esMasa ? $cant * $gramosTapa : $cant;
+                $subtotal = $esMasa ? $cantidadDesglose * $precioUnitario : $cant * $costoPrep;
                 $porcentaje = $costoTotal > 0 ? ($subtotal / $costoTotal) * 100 : 0;
 
                 $desglose[] = [
                     'tipo' => 'preparacion',
                     'id' => $receta->preparacion->id,
-                    'nombre' => $receta->preparacion->nombre . ' (Masa/Base)',
-                    'unidad' => 'porción',
-                    'cantidad' => $cant,
-                    'precio_unitario' => (float)$costoPrep,
+                    'nombre' => $receta->preparacion->nombre . ($esMasa ? ' (Masa)' : ' (Base)'),
+                    'unidad' => $esMasa ? 'g' : 'porcion',
+                    'cantidad' => $cantidadDesglose,
+                    'precio_unitario' => (float)$precioUnitario,
                     'costo_aporte' => (float)$subtotal,
                     'porcentaje' => round($porcentaje, 1),
                 ];

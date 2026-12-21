@@ -101,6 +101,7 @@ class ProductoController extends Controller
                 'insumo_id' => $r->insumo_id,
                 'preparacion_id' => $r->preparacion_id,
                 'cantidad_usada' => (float)$r->cantidad_usada,
+                'gramos_por_tapa' => $r->gramos_por_tapa !== null ? (float)$r->gramos_por_tapa : 45,
             ]),
         ])->values();
 

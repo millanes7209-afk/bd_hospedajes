@@ -47,6 +47,7 @@ class VarianteSaltenaController extends Controller
                 'nombre' => 'required|string|max:255',
                 'precio_venta' => 'required|numeric|min:0.01',
                 'componentes' => 'nullable|array',
+                'componentes.*.gramos_por_tapa' => 'nullable|in:38,45',
             ], [
                 'nombre.required' => 'El nombre de la salteña es obligatorio.',
                 'precio_venta.required' => 'El precio de venta al público es obligatorio.',
@@ -132,6 +133,7 @@ class VarianteSaltenaController extends Controller
                 'nombre' => 'required|string|max:255',
                 'precio_venta' => 'required|numeric|min:0.01',
                 'componentes' => 'nullable|array',
+                'componentes.*.gramos_por_tapa' => 'nullable|in:38,45',
             ], [
                 'nombre.required' => 'El nombre de la variante es obligatorio.',
                 'precio_venta.required' => 'El precio de venta es obligatorio.',
@@ -287,12 +289,19 @@ class VarianteSaltenaController extends Controller
                     'cantidad_usada' => $cantidad,
                 ]);
             } elseif ($tipo === 'preparacion' && $preparacionId) {
+                $prep = Preparacion::find($preparacionId);
+                if (!$prep) continue;
+                $gramosSolicitados = (float)($comp['gramos_por_tapa'] ?? 45);
+                $gramosPorTapa = strtolower($prep->tipo_preparacion ?? 'masa') === 'masa'
+                    ? (in_array($gramosSolicitados, [38.0, 45.0], true) ? $gramosSolicitados : 45)
+                    : null;
                 VarianteReceta::create([
                     'variante_id' => $varianteId,
                     'tipo_componente' => 'preparacion',
                     'insumo_id' => null,
                     'preparacion_id' => $preparacionId,
                     'cantidad_usada' => $cantidad,
+                    'gramos_por_tapa' => $gramosPorTapa,
                 ]);
             }
         }

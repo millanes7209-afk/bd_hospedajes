@@ -332,6 +332,40 @@ class SchemaSyncService
             // Ignorar si ya existe por petición concurrente
         }
 
+        // Separar existencias de tapas y guardar el gramaje elegido por variante.
+        if (Schema::hasTable('preparaciones')) {
+            self::addColumnSafe('preparaciones', 'stock_tapas_45', function (Blueprint $table) {
+                $table->decimal('stock_tapas_45', 12, 3)->default(0);
+            });
+            self::addColumnSafe('preparaciones', 'stock_tapas_38', function (Blueprint $table) {
+                $table->decimal('stock_tapas_38', 12, 3)->default(0);
+            });
+        }
+        if (Schema::hasTable('produccion_tandas')) {
+            self::addColumnSafe('produccion_tandas', 'cantidad_tapas_45', function (Blueprint $table) {
+                $table->decimal('cantidad_tapas_45', 12, 3)->default(0);
+            });
+            self::addColumnSafe('produccion_tandas', 'cantidad_tapas_38', function (Blueprint $table) {
+                $table->decimal('cantidad_tapas_38', 12, 3)->default(0);
+            });
+        }
+        if (Schema::hasTable('variante_receta')) {
+            self::addColumnSafe('variante_receta', 'gramos_por_tapa', function (Blueprint $table) {
+                $table->decimal('gramos_por_tapa', 6, 2)->nullable();
+            });
+            try {
+                DB::statement("UPDATE variante_receta vr JOIN preparaciones p ON p.id = vr.preparacion_id SET vr.gramos_por_tapa = 45 WHERE vr.tipo_componente = 'preparacion' AND p.tipo_preparacion = 'masa' AND vr.gramos_por_tapa IS NULL");
+            } catch (\Throwable $e) {}
+        }
+        if (Schema::hasTable('produccion_armados')) {
+            self::addColumnSafe('produccion_armados', 'gramos_tapa', function (Blueprint $table) {
+                $table->decimal('gramos_tapa', 6, 2)->nullable();
+            });
+            try {
+                DB::statement("UPDATE produccion_armados pa JOIN preparaciones p ON p.id = pa.tapa_preparacion_id SET pa.gramos_tapa = 45 WHERE p.tipo_preparacion = 'masa' AND pa.gramos_tapa IS NULL");
+            } catch (\Throwable $e) {}
+        }
+
         try {
             if (!Schema::hasTable('cache')) {
                 Schema::create('cache', function (Blueprint $table) {

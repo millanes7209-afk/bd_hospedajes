@@ -75,7 +75,7 @@
         <!-- ============================================================== -->
         <!-- PESTAÑA 1: 1. PREPARAR (SIN FORMULARIO ABIERTO)                -->
         <!-- ============================================================== -->
-        <div x-show="activeTab === 'tandas'" x-cloak class="space-y-4" x-data="{ adjustingId: null, nuevoStock: '' }">
+        <div x-show="activeTab === 'tandas'" x-cloak class="space-y-4" x-data="{ adjustingId: null, nuevoStock: '', nuevoStock38: '' }">
             <div class="flex items-center justify-between gap-3">
                 <div>
                     <h1 class="text-lg sm:text-xl font-black text-slate-900 dark:text-white uppercase flex items-center gap-2">
@@ -114,11 +114,9 @@
                                         </span>
                                     </div>
                                     <div class="flex items-center gap-2">
-                                        <span class="text-base font-black {{ $prep->stock_actual > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }}">
-                                            {{ number_format((float)$prep->stock_actual, 0) }}
-                                        </span>
+                                        <span class="text-xs font-black text-emerald-600 dark:text-emerald-400">45 g: {{ number_format((float)$prep->stock_tapas_45, 0) }} | 38 g: {{ number_format((float)$prep->stock_tapas_38, 0) }}</span>
                                         <button type="button"
-                                            @click="adjustingId = (adjustingId === {{ $prep->id }} ? null : {{ $prep->id }}); nuevoStock = '{{ (float)$prep->stock_actual }}'"
+                                            @click="adjustingId = (adjustingId === {{ $prep->id }} ? null : {{ $prep->id }}); nuevoStock = '{{ (float)$prep->stock_tapas_45 }}'; nuevoStock38 = '{{ (float)$prep->stock_tapas_38 }}'"
                                             class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-amber-500 transition-all text-xs"
                                             title="Ajustar stock manualmente">
                                             <i class="fa-solid fa-sliders"></i>
@@ -130,9 +128,9 @@
                                     <form action="{{ route('produccion.ajuste', $prep->id) }}" method="POST" class="flex items-center gap-2">
                                         @csrf
                                         <span class="text-[10px] font-bold text-amber-800 dark:text-amber-300 uppercase shrink-0">AJUSTAR:</span>
-                                        <input type="number" step="any" min="0" name="nuevo_stock" x-model="nuevoStock" required
-                                            @focus="$event.target.select()" @click="$event.target.select()"
-                                            class="w-24 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-black text-slate-900 dark:text-white">
+                                        <label class="text-[10px]">45 g <input type="number" step="1" min="0" name="nuevo_stock_45" x-model="nuevoStock" required class="w-16 bg-white border rounded px-1 py-1 text-xs"></label>
+                                        <label class="text-[10px]">38 g <input type="number" step="1" min="0" name="nuevo_stock_38" x-model="nuevoStock38" required class="w-16 bg-white border rounded px-1 py-1 text-xs"></label>
+
                                         <button type="submit" class="px-2.5 py-1 rounded bg-amber-500 text-slate-950 font-black text-[10px] uppercase">OK</button>
                                         <button type="button" @click="adjustingId = null" class="text-slate-400 hover:text-slate-600 text-xs ml-auto"><i class="fa-solid fa-xmark"></i></button>
                                     </form>
@@ -294,7 +292,11 @@
                                             </span>
                                         </td>
                                         <td class="py-2.5 px-3 text-right font-black text-rose-600 dark:text-rose-400 whitespace-nowrap">
-                                            +{{ number_format((float)$ht->cantidad_producida, 0) }}
+                                            @if(strtolower($ht->preparacion->tipo_preparacion ?? 'masa') === 'masa')
+                                                +{{ number_format((float)$ht->cantidad_tapas_45, 0) }} de 45 g / +{{ number_format((float)$ht->cantidad_tapas_38, 0) }} de 38 g
+                                            @else
+                                                +{{ number_format((float)$ht->cantidad_producida, 0) }}
+                                            @endif
                                         </td>
                                         <td class="py-2.5 px-2 text-center">
                                             <form action="{{ route('produccion.tanda.destroy', $ht->id) }}" method="POST" class="inline"
@@ -467,9 +469,11 @@
                                     <label class="block text-[10px] font-black uppercase text-slate-600 dark:text-slate-300">
                                         CANTIDAD PRODUCIDA <span class="text-amber-500">*</span>
                                     </label>
-                                    <input type="number" step="any" min="0.5" name="cantidad_producida" x-model.number="cantidadProducida" required
+                                    <template x-if="prepSeleccionada()?.tipo_preparacion === 'masa'"><div class="space-y-2"><p class="text-[10px] text-slate-500" x-text="`Rendimiento orientativo: ${Math.round((prepSeleccionada()?.rinde_cantidad || 0) * multiplicador)} tapas de 45 g. El total real puede variar; registra lo que sali?.`"></p><div class="grid grid-cols-2 gap-2"><label class="text-[10px] font-black">TAPAS 45 g<input type="number" step="1" min="0" name="tapas_45" x-model.number="tapas45" class="w-full"></label><label class="text-[10px] font-black">TAPAS 38 g<input type="number" step="1" min="0" name="tapas_38" x-model.number="tapas38" class="w-full"></label></div></div></template>
+                                    <template x-if="prepSeleccionada()?.tipo_preparacion !== 'masa'"><input type="number" step="any" min="0.5" name="cantidad_producida" x-model.number="cantidadProducida" required
                                         @focus="$event.target.select()" @click="$event.target.select()"
                                         class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-lg font-black text-rose-600 dark:text-rose-400 text-center focus:border-rose-500 focus:outline-none">
+                                    </template>
                                 </div>
                             </div>
 
@@ -599,23 +603,10 @@
                                     MERMA: <span x-text="tapasUsadas - cantidadArmada"></span>
                                 </span>
                             </div>
-                            <div class="grid grid-cols-12 gap-2">
-                                <div class="col-span-8">
-                                    <select name="tapa_preparacion_id" x-model="selectedTapaId"
-                                        class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-white uppercase">
-                                        <option value="">SIN DESCONTAR MASA</option>
-                                        <template x-for="m in masasOnly()" :key="m.id">
-                                            <option :value="String(m.id)" x-text="`${m.nombre.toUpperCase()} (DISP: ${m.stock_actual})`"></option>
-                                        </template>
-                                    </select>
-                                </div>
-                                <div class="col-span-4">
-                                    <input type="number" step="1" min="0" name="tapas_usadas" x-model.number="tapasUsadas" placeholder="Cant."
-                                        @focus="$event.target.select()" @click="$event.target.select()"
-                                        class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-black text-slate-900 dark:text-white text-center"
-                                        title="Cantidad usada (si se rompió alguna tapa, suma la merma aquí)">
-                                </div>
-                            </div>
+                            <input type="hidden" name="tapa_preparacion_id" :value="selectedTapaId">
+                            <div class="rounded-lg bg-white dark:bg-slate-900 border p-2 text-xs font-bold" x-text="resumenMasa()"></div>
+                            <input type="number" step="1" min="0" name="tapas_usadas" x-model.number="tapasUsadas" placeholder="Tapas usadas (incluye merma)"
+                                class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-black text-center">
                             <p x-show="excedeStockMasa()" x-cloak class="text-[10px] font-bold text-rose-600 uppercase">
                                 ⚠️ Estás descontando más masa de la registrada (<span x-text="stockMasaSeleccionada()"></span> disponibles).
                             </p>
@@ -726,17 +717,19 @@
                 selectedPrepId: '',
                 multiplicador: 1,
                 cantidadProducida: 30,
+                tapas45: 0, tapas38: 0,
                 currentReceta: [],
                 open() {
                     this.selectedPrepId = '';
                     this.multiplicador = 1;
-                    this.cantidadProducida = 30;
+                    this.cantidadProducida = 30; this.tapas45 = 0; this.tapas38 = 0;
                     this.currentReceta = [];
                     this.isOpen = true;
                 },
                 close() {
                     this.isOpen = false;
                 },
+                prepSeleccionada() { return this.preparacionesList.find(p => String(p.id) === String(this.selectedPrepId)); },
                 onPrepChange() {
                     const prep = this.preparacionesList.find(p => String(p.id) === String(this.selectedPrepId));
                     if (prep) {
@@ -797,8 +790,13 @@
                     return v ? (v.insumos_directos || []) : [];
                 },
                 onVarianteChange() {
+                    const v = this.variantesList.find(item => String(item.id) === String(this.selectedVarId));
+                    this.selectedTapaId = v?.tapa_preparacion_id ? String(v.tapa_preparacion_id) : '';
                     this.insumosMarcados = this.insumosDirectosActuales().map(i => String(i.insumo_id));
+                    this.syncCantidades();
                 },
+                masaSeleccionada() { return this.variantesList.find(v => String(v.id) === String(this.selectedVarId)); },
+                resumenMasa() { const v=this.masaSeleccionada(); return v?.tapa_preparacion_id ? `${v.tapa_nombre} - tapa ${v.gramos_tapa} g - disponibles: ${v.stock_tapas_disponible}` : 'Esta variante no tiene masa vinculada en su receta.'; },
                 syncCantidades() {
                     const cant = parseFloat(this.cantidadArmada) || 0;
                     this.tapasUsadas = cant;
@@ -806,7 +804,7 @@
                 },
                 stockMasaSeleccionada() {
                     const m = this.masasOnly().find(p => String(p.id) === String(this.selectedTapaId));
-                    return m ? (parseFloat(m.stock_actual) || 0) : 0;
+                    const v = this.masaSeleccionada(); return v ? (parseFloat(v.stock_tapas_disponible) || 0) : 0;
                 },
                 excedeStockMasa() {
                     if (!this.selectedTapaId) return false;
