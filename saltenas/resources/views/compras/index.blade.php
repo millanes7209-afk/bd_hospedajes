@@ -167,14 +167,11 @@
                                                     <option value="litro">LT</option>
                                                     <option value="ml">ML</option>
                                                     <option value="unidad">UNIDAD</option>
-                                                    <option value="caldito">CALDITO</option>
-                                                    <option value="cajita">CAJITA</option>
                                                     <option value="sobre">SOBRE</option>
                                                     <option value="bolsa">BOLSA</option>
                                                     <option value="caja">CAJA</option>
                                                     <option value="docena">DOCENA</option>
                                                     <option value="maple">MAPLE</option>
-                                                    <option value="paquete">PAQUETE</option>
                                                     <option value="lata">LATA</option>
                                                     <option value="cucharilla">CUCHARILLA</option>
                                                 </select>
@@ -254,7 +251,6 @@
                                                 class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-2 text-xs font-bold text-slate-900 dark:text-white uppercase">
                                                 <option value="lata">LATA</option>
                                                 <option value="caja">CAJA</option>
-                                                <option value="paquete">PAQUETE</option>
                                                 <option value="bolsa">BOLSA</option>
                                                 <option value="botella">BOTELLA</option>
                                                 <option value="frasco">FRASCO</option>
@@ -531,9 +527,6 @@
                                                         'arroba' => 'arr',
                                                         'quintal' => 'qq',
                                                         'libra' => 'lb',
-                                                        'paquete' => 'paq',
-                                                        'caldito' => 'caldito',
-                                                        'cajita' => 'cajita',
                                                         'caja' => 'caja',
                                                         'sobre' => 'sobre',
                                                         'bolsa' => 'bolsa',
@@ -644,8 +637,6 @@
                     unidades: 'unidad', und: 'unidad', u: 'unidad',
                     docenas: 'docena', doc: 'docena',
                     maples: 'maple', mpl: 'maple',
-                    cajitas: 'cajita', cajas: 'caja', calditos: 'caldito',
-                    sobres: 'sobre', paquetes: 'paquete', paq: 'paquete',
                     bolsas: 'bolsa', latas: 'lata',
                     cucharillas: 'cucharilla', cdita: 'cucharilla', cditas: 'cucharilla',
                     cucharas: 'cuchara', cda: 'cuchara', cdas: 'cuchara',
@@ -669,10 +660,7 @@
                     arroba: 'arr',
                     quintal: 'qq',
                     libra: 'lb',
-                    paquete: 'paq',
                     lata: 'lata',
-                    caldito: 'caldito',
-                    cajita: 'cajita',
                     caja: 'caja',
                     sobre: 'sobre',
                     bolsa: 'bolsa',
@@ -840,7 +828,7 @@
                 return 1;
             },
 
-            // Indica si el precio escrito en el campo "Precio" corresponde a 1 unidad del modo elegido (ej. 1 cuartilla, 1 arroba, 1 maple, 1 paquete)
+            // Indica si el precio escrito en el campo "Precio" corresponde a 1 unidad del modo elegido (ej. 1 cuartilla, 1 arroba, 1 maple)
             isPricePerInputMode(unidadBase = null, mode = null) {
                 const u = this.normalizeUnidad(unidadBase ?? this.inputItem.unidad_medida ?? '');
                 const m = this.normalizeUnidad(mode ?? this.inputItem.input_mode ?? '');
@@ -975,7 +963,6 @@
                 if (u === 'ml') return 'MILILITROS (ML)';
                 if (u === 'docena') return 'DOCENAS';
                 if (u === 'lata') return 'LATAS';
-                if (u === 'paquete') return 'PAQUETES';
                 if (u === 'caja') return 'CAJAS';
                 if (u === 'bolsa') return 'BOLSAS';
                 if (u === 'botella') return 'BOTELLAS';
@@ -1027,7 +1014,6 @@
                 if (u === 'cuartilla') return 'PRECIO / CUARTILLA';
                 if (u === 'libra') return 'PRECIO / LIBRA';
                 if (u === 'lata') return 'PRECIO / LATA';
-                if (u === 'paquete') return 'PRECIO / PAQUETE';
                 return 'PRECIO UNIT.';
             },
 

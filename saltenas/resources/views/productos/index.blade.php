@@ -1046,11 +1046,8 @@
                 if (['unidad', 'unidades', 'und', 'u'].includes(s)) return 'unidad';
                 if (['docena', 'docenas', 'doc'].includes(s)) return 'docena';
                 if (['maple', 'maples', 'mpl'].includes(s)) return 'maple';
-                if (['cajita', 'cajitas'].includes(s)) return 'cajita';
                 if (['caja', 'cajas'].includes(s)) return 'caja';
-                if (['caldito', 'calditos'].includes(s)) return 'caldito';
                 if (['sobre', 'sobres'].includes(s)) return 'sobre';
-                if (['paquete', 'paquetes', 'paq'].includes(s)) return 'paquete';
                 if (['bolsa', 'bolsas'].includes(s)) return 'bolsa';
                 if (['cucharilla', 'cucharillas', 'cdita', 'cditas'].includes(s)) return 'cucharilla';
                 if (['cuchara', 'cucharas', 'cda', 'cdas'].includes(s)) return 'cuchara';
@@ -1088,7 +1085,7 @@
                 },
                 shortUnit(u) {
                     const s = normUnit(u);
-                    const map = { kg: 'kg', g: 'g', litro: 'lt', ml: 'ml', unidad: 'u', docena: 'doc', maple: 'mpl', cuartilla: 'ctll', arroba: 'arr', quintal: 'qq', libra: 'lb', paquete: 'paq', lata: 'lata', caldito: 'caldito', cajita: 'cajita', sobre: 'sobre', bolsa: 'bolsa', caja: 'caja', cucharilla: 'cdita', cuchara: 'cda', bs: 'bs' };
+                    const map = { kg: 'kg', g: 'g', litro: 'lt', ml: 'ml', unidad: 'u', docena: 'doc', maple: 'mpl', cuartilla: 'ctll', arroba: 'arr', quintal: 'qq', libra: 'lb', lata: 'lata', sobre: 'sobre', bolsa: 'bolsa', caja: 'caja', cucharilla: 'cdita', cuchara: 'cda', bs: 'bs' };
                     return map[s] || s;
                 },
                 unitOptionsForRow(row) {

@@ -63,7 +63,7 @@ class ProductoController extends Controller
             'ultimo_precio' => (float)$i->precio_neto,
             'precio_bruto' => (float)$i->ultimo_precio,
             'rendimiento_porcentaje' => (float)($i->rendimiento_porcentaje ?? 100),
-            'unidades' => $i->unidades->map(fn($u) => [
+            'unidades' => $i->unidades->filter(fn($u) => !in_array(strtolower($u->nombre), ['caldito', 'calditos', 'cajita', 'cajitas', 'paquete', 'paquetes', 'paq'], true))->map(fn($u) => [
                 'nombre' => $u->nombre,
                 'tipo' => $u->tipo ?? 'empaque',
                 'factor_base' => (float)$u->factor_base,

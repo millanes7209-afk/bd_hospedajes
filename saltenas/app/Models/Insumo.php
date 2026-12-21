@@ -32,7 +32,7 @@ class Insumo extends Model
 
     /**
      * Convierte una cantidad ingresada en cualquier unidad estándar compatible
-     * o en una presentación personalizada del insumo (ej. cajita, sobre, paquete, cucharilla)
+     * o en una presentación personalizada del insumo (ej. sobre, cucharilla)
      * hacia la unidad base del almacén.
      */
     public function convertirAUnidadBase(float $cantidad, ?string $unidadIngresada): float

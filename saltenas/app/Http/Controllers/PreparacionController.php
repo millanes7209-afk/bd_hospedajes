@@ -198,7 +198,7 @@ class PreparacionController extends Controller
 
     /**
      * Guarda los ingredientes de una preparación preservando la unidad ingresada
-     * (cajita, sobre, cucharilla, bolsa, kg, g, bs) y soportando el modo por valor en Bs.
+     * (sobre, cucharilla, bolsa, kg, g, bs) y soportando el modo por valor en Bs.
      */
     private function guardarRecetaItems(Preparacion $prep, array $items): void
     {

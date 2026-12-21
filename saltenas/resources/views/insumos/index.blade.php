@@ -276,7 +276,7 @@
                                                 unidad_medida: @js(strtolower($ins->unidad_medida)),
                                                 stock_actual: {{ (float)$ins->stock_actual }},
                                                 rendimiento_porcentaje: {{ $rend }},
-                                                unidades: @js($ins->unidades->map(fn($u) => ['nombre' => $u->nombre, 'tipo' => $u->tipo ?? 'empaque', 'factor_base' => (float)$u->factor_base])->values())
+                                                unidades: @js($ins->unidades->filter(fn($u) => !in_array(strtolower($u->nombre), ['caldito', 'calditos', 'cajita', 'cajitas', 'paquete', 'paquetes', 'paq'], true))->map(fn($u) => ['nombre' => $u->nombre, 'tipo' => $u->tipo ?? 'empaque', 'factor_base' => (float)$u->factor_base])->values())
                                             })"
                                             class="p-2 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-950/40 text-slate-500 hover:text-amber-600 transition-all text-xs"
                                             title="Editar Insumo y Rendimiento">
@@ -354,14 +354,11 @@
                                 <option value="litro">LT</option>
                                 <option value="ml">ML</option>
                                 <option value="unidad">UNIDAD</option>
-                                <option value="caldito">CALDITO</option>
-                                <option value="cajita">CAJITA</option>
                                 <option value="sobre">SOBRE</option>
                                 <option value="bolsa">BOLSA</option>
                                 <option value="caja">CAJA</option>
                                 <option value="docena">DOCENA (12)</option>
                                 <option value="maple">MAPLE (30)</option>
-                                <option value="paquete">PAQUETE</option>
                                 <option value="lata">LATA</option>
                                 <option value="cucharilla">CUCHARILLA</option>
                             </select>
@@ -504,7 +501,7 @@
                         </div>
 
                         <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                            Ej. Caldos (base <span class="uppercase" x-text="form.unidad_medida"></span>): <strong>cajita = 2</strong>, <strong>paquete = 48</strong> · Gelatina: <strong>sobre = 15 g</strong> · Pimienta: <strong>cucharilla = 2 g</strong>.
+                            Puedes agregar equivalencias para unidades de cocina; el stock se guarda en la unidad base del insumo.
                         </p>
 
                         <!-- Minicalculadora para pesar varias cucharillas/sobres -->
@@ -544,9 +541,7 @@
                         </div>
 
                         <datalist id="datalist-presentaciones">
-                            <option value="paquete">
                             <option value="caja">
-                            <option value="cajita">
                             <option value="sobre">
                             <option value="bolsa">
                             <option value="cucharilla">
@@ -566,7 +561,7 @@
                                 <div class="bg-white dark:bg-slate-900 p-2 rounded-lg border border-cyan-200/80 dark:border-cyan-900/60 space-y-1.5">
                                     <div class="grid grid-cols-12 gap-1.5 items-center">
                                         <div class="col-span-5">
-                                            <input type="text" list="datalist-presentaciones" :name="`unidades[${uIdx}][nombre]`" x-model="u.nombre" required placeholder="cajita / sobre"
+                                            <input type="text" list="datalist-presentaciones" :name="`unidades[${uIdx}][nombre]`" x-model="u.nombre" required placeholder="sobre / cucharilla"
                                                 class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-[11px] font-black uppercase text-slate-900 dark:text-white">
                                         </div>
                                         <div class="col-span-3">

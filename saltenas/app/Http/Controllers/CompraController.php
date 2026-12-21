@@ -49,7 +49,7 @@ class CompraController extends Controller
                 'nombre' => $i->nombre,
                 'unidad_medida' => strtolower($i->unidad_medida),
                 'ultimo_precio' => (float)$i->ultimo_precio,
-                'unidades' => $i->unidades->map(fn($u) => [
+                'unidades' => $i->unidades->filter(fn($u) => !in_array(strtolower($u->nombre), ['caldito', 'calditos', 'cajita', 'cajitas', 'paquete', 'paquetes', 'paq'], true))->map(fn($u) => [
                     'nombre' => $u->nombre,
                     'tipo' => $u->tipo ?? 'empaque',
                     'factor_base' => (float)$u->factor_base,

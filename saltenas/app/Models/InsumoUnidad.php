@@ -30,7 +30,7 @@ class InsumoUnidad extends Model
 
     /**
      * Normaliza nombres de unidades en español (minúsculas, sin tildes, singular básico)
-     * para evitar fallos entre "cajita" y "cajitas", "sobre" y "sobres", etc.
+     * para evitar fallos entre formas singulares y plurales de las unidades.
      */
     public static function normalizarNombre(string $nombre): string
     {
@@ -52,11 +52,8 @@ class InsumoUnidad extends Model
             'unidades', 'und', 'u' => 'unidad',
             'docenas', 'doc' => 'docena',
             'maples', 'mpl' => 'maple',
-            'cajitas' => 'cajita',
             'cajas' => 'caja',
-            'calditos' => 'caldito',
             'sobres' => 'sobre',
-            'paquetes', 'paq' => 'paquete',
             'bolsas' => 'bolsa',
             'latas' => 'lata',
             'cucharillas', 'cdita', 'cditas' => 'cucharilla',

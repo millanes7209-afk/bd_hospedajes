@@ -55,7 +55,7 @@ class InsumoController extends Controller
             'ultimo_precio' => (float)$i->ultimo_precio,
             'precio_neto' => (float)$i->precio_neto,
             'rendimiento_porcentaje' => (float)($i->rendimiento_porcentaje ?? 100),
-            'unidades' => $i->unidades->map(fn($u) => [
+            'unidades' => $i->unidades->filter(fn($u) => !in_array(strtolower($u->nombre), ['caldito', 'calditos', 'cajita', 'cajitas', 'paquete', 'paquetes', 'paq'], true))->map(fn($u) => [
                 'id' => $u->id,
                 'nombre' => $u->nombre,
                 'tipo' => $u->tipo ?? 'empaque',
@@ -379,7 +379,7 @@ class InsumoController extends Controller
 
     /**
      * Sincroniza las presentaciones / equivalencias personalizadas de un insumo
-     * (ej. Caldos: 1 cajita = 2 caldito, 1 paquete = 48 caldito; Gelatina: 1 sobre = 15 g).
+     * (ej. Gelatina: 1 sobre = 15 g).
      */
     private function syncUnidades(Insumo $insumo, $unidadesInput): void
     {
