@@ -406,7 +406,7 @@
 
                                                 <td class="py-1.5 px-1 text-center whitespace-nowrap">
                                                     <div class="inline-flex flex-col items-center">
-                                                        <input type="number" step="any" min="0.001" :name="'items[' + idx + '][cantidad]'"
+                                                        <input type="number" step="any" min="0.0001" :name="'items[' + idx + '][cantidad]'"
                                                             x-model="row.cantidad" @focus="$event.target.select()" @click="$event.target.select()" @input="calcSubtotal(idx)"
                                                             class="w-12 sm:w-14 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-1 py-0.5 text-[11px] font-black text-center text-slate-900 dark:text-white focus:border-cyan-500 focus:outline-none">
                                                         <span class="text-[9px] leading-none font-bold text-slate-400 uppercase mt-0.5" x-text="getShortUnit(row.unidad_medida)"></span>
@@ -512,20 +512,13 @@
                                             @php
                                                 $detCant = (float)$det->cantidad;
                                                 $uRaw = strtolower(trim($det->insumo->unidad_medida ?? 'unidad'));
-                                                $uNorm = match($uRaw) {
-                                                    'kilo', 'kilos', 'kilogramo', 'kilogramos' => 'kg',
-                                                    'gramo', 'gramos', 'gr' => 'g',
-                                                    'litro', 'litros', 'lt', 'l' => 'litro',
-                                                    'mililitro', 'mililitros' => 'ml',
-                                                    'unidad', 'unidades', 'und', 'u' => 'unidad',
-                                                    default => $uRaw,
-                                                };
+                                                $uNorm = \App\Models\InsumoUnidad::normalizarNombre($uRaw);
                                                 if ($uNorm === 'kg' && $detCant < 1) {
-                                                    $cantTxt = round($detCant * 1000) . 'g';
+                                                    $cantTxt = rtrim(rtrim(number_format($detCant * 1000, 2, '.', ''), '0'), '.') . 'g';
                                                 } elseif ($uNorm === 'litro' && $detCant < 1) {
-                                                    $cantTxt = round($detCant * 1000) . 'ml';
+                                                    $cantTxt = rtrim(rtrim(number_format($detCant * 1000, 2, '.', ''), '0'), '.') . 'ml';
                                                 } else {
-                                                    $numFmt = rtrim(rtrim(number_format($detCant, 2, '.', ''), '0'), '.');
+                                                    $numFmt = rtrim(rtrim(number_format($detCant, $detCant < 0.1 ? 6 : 3, '.', ''), '0'), '.');
                                                     $uShort = match($uNorm) {
                                                         'kg' => 'kg',
                                                         'g' => 'g',
@@ -539,9 +532,15 @@
                                                         'quintal' => 'qq',
                                                         'libra' => 'lb',
                                                         'paquete' => 'paq',
+                                                        'caldito' => 'caldito',
+                                                        'cajita' => 'cajita',
+                                                        'caja' => 'caja',
+                                                        'sobre' => 'sobre',
+                                                        'bolsa' => 'bolsa',
+                                                        'cucharilla' => 'cdita',
                                                         default => $uNorm,
                                                     };
-                                                    $cantTxt = $numFmt . $uShort;
+                                                    $cantTxt = $numFmt . ' ' . $uShort;
                                                 }
                                             @endphp
                                             <span
@@ -632,13 +631,28 @@
             },
 
             normalizeUnidad(u) {
-                const s = (u || '').toLowerCase().trim();
-                if (['kg', 'kilo', 'kilos', 'kilogramo', 'kilogramos'].includes(s)) return 'kg';
-                if (['g', 'gr', 'gramo', 'gramos'].includes(s)) return 'g';
-                if (['litro', 'litros', 'lt', 'l'].includes(s)) return 'litro';
-                if (['ml', 'mililitro', 'mililitros'].includes(s)) return 'ml';
-                if (['unidad', 'unidades', 'und', 'u'].includes(s)) return 'unidad';
-                return s;
+                const s = (u || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ');
+                const map = {
+                    kilo: 'kg', kilos: 'kg', kilogramo: 'kg', kilogramos: 'kg',
+                    gr: 'g', gramo: 'g', gramos: 'g',
+                    libras: 'libra', lb: 'libra', lbs: 'libra',
+                    cuartillas: 'cuartilla', ctll: 'cuartilla',
+                    arrobas: 'arroba', arr: 'arroba',
+                    quintales: 'quintal', qq: 'quintal',
+                    litros: 'litro', lt: 'litro', lts: 'litro', l: 'litro',
+                    mililitro: 'ml', mililitros: 'ml',
+                    unidades: 'unidad', und: 'unidad', u: 'unidad',
+                    docenas: 'docena', doc: 'docena',
+                    maples: 'maple', mpl: 'maple',
+                    cajitas: 'cajita', cajas: 'caja', calditos: 'caldito',
+                    sobres: 'sobre', paquetes: 'paquete', paq: 'paquete',
+                    bolsas: 'bolsa', latas: 'lata',
+                    cucharillas: 'cucharilla', cdita: 'cucharilla', cditas: 'cucharilla',
+                    cucharas: 'cuchara', cda: 'cuchara', cdas: 'cuchara',
+                    tazas: 'taza', frascos: 'frasco', botellas: 'botella',
+                    'bs.': 'bs', boliviano: 'bs', bolivianos: 'bs',
+                };
+                return map[s] || s;
             },
 
             getShortUnit(u) {
@@ -657,6 +671,13 @@
                     libra: 'lb',
                     paquete: 'paq',
                     lata: 'lata',
+                    caldito: 'caldito',
+                    cajita: 'cajita',
+                    caja: 'caja',
+                    sobre: 'sobre',
+                    bolsa: 'bolsa',
+                    cucharilla: 'cdita',
+                    cuchara: 'cda',
                 };
                 return map[s] || s;
             },
@@ -703,28 +724,39 @@
                 const cantEnv = parseFloat(this.inputItem.envase_cant) || 0;
                 const cont = parseFloat(this.inputItem.envase_contenido) || 0;
                 const precInput = parseFloat(this.inputItem.envase_precio_input) || 0;
-                const unidCont = this.inputItem.envase_unidad_contenido || 'g';
+                const unidCont = this.normalizeUnidad(this.inputItem.envase_unidad_contenido || 'g');
 
                 const totalContenido = cantEnv * cont;
-                if (unidCont === 'g' && totalContenido >= 1000) {
-                    this.inputItem.unidad_medida = 'kg';
-                    this.inputItem.raw_cantidad = (totalContenido / 1000).toFixed(3);
-                    this.inputItem.input_mode = 'kg';
-                } else if (unidCont === 'g') {
-                    this.inputItem.unidad_medida = 'g';
-                    this.inputItem.raw_cantidad = totalContenido.toString();
-                    this.inputItem.input_mode = 'g';
-                } else if (unidCont === 'ml' && totalContenido >= 1000) {
-                    this.inputItem.unidad_medida = 'litro';
-                    this.inputItem.raw_cantidad = (totalContenido / 1000).toFixed(3);
-                    this.inputItem.input_mode = 'litro';
-                } else if (unidCont === 'ml') {
-                    this.inputItem.unidad_medida = 'ml';
-                    this.inputItem.raw_cantidad = totalContenido.toString();
-                    this.inputItem.input_mode = 'ml';
+                const baseActual = this.normalizeUnidad(this.inputItem.unidad_medida || '');
+
+                // Si el insumo YA existe, NUNCA sobrescribir su unidad base: convertir al base real
+                if (!this.inputItem.es_nuevo && baseActual) {
+                    const factor = this.getModeFactor(baseActual, unidCont);
+                    const totalEnBase = totalContenido * factor;
+                    this.inputItem.input_mode = baseActual;
+                    this.inputItem.raw_cantidad = totalEnBase > 0 ? parseFloat(totalEnBase.toFixed(6)).toString() : '0';
                 } else {
-                    this.inputItem.unidad_medida = unidCont;
-                    this.inputItem.raw_cantidad = totalContenido.toString();
+                    if (unidCont === 'g' && totalContenido >= 1000) {
+                        this.inputItem.unidad_medida = 'kg';
+                        this.inputItem.raw_cantidad = parseFloat((totalContenido / 1000).toFixed(6)).toString();
+                        this.inputItem.input_mode = 'kg';
+                    } else if (unidCont === 'g') {
+                        this.inputItem.unidad_medida = 'g';
+                        this.inputItem.raw_cantidad = totalContenido.toString();
+                        this.inputItem.input_mode = 'g';
+                    } else if (unidCont === 'ml' && totalContenido >= 1000) {
+                        this.inputItem.unidad_medida = 'litro';
+                        this.inputItem.raw_cantidad = parseFloat((totalContenido / 1000).toFixed(6)).toString();
+                        this.inputItem.input_mode = 'litro';
+                    } else if (unidCont === 'ml') {
+                        this.inputItem.unidad_medida = 'ml';
+                        this.inputItem.raw_cantidad = totalContenido.toString();
+                        this.inputItem.input_mode = 'ml';
+                    } else {
+                        this.inputItem.unidad_medida = unidCont;
+                        this.inputItem.raw_cantidad = totalContenido.toString();
+                        this.inputItem.input_mode = unidCont;
+                    }
                 }
 
                 let subtotal = 0;
@@ -737,8 +769,8 @@
                 this.inputItem.total_pagado = subtotal > 0 ? subtotal.toFixed(2) : '';
                 const baseCant = this.computedBaseCantidad;
                 if (baseCant > 0 && subtotal > 0) {
-                    const dec = (subtotal / baseCant) < 1 ? 4 : 2;
-                    this.inputItem.precio_unitario = (subtotal / baseCant).toFixed(dec);
+                    const p = subtotal / baseCant;
+                    this.inputItem.precio_unitario = p.toFixed(p < 1 ? 4 : 2);
                 }
             },
 
@@ -830,12 +862,12 @@
             get computedBaseCantidad() {
                 if (this.isMercadoWeightMode()) {
                     const pesoReal = parseFloat(this.inputItem.peso_real_kg) || 0;
-                    if (pesoReal > 0) return parseFloat(pesoReal.toFixed(4));
+                    if (pesoReal > 0) return parseFloat(pesoReal.toFixed(6));
                 }
                 const raw = parseFloat(this.inputItem.raw_cantidad) || 0;
                 if (raw <= 0) return 0;
                 const factor = this.getModeFactor(this.inputItem.unidad_medida, this.inputItem.input_mode);
-                return parseFloat((raw * factor).toFixed(4));
+                return parseFloat((raw * factor).toFixed(6));
             },
 
             // Subtotal dinámico del ítem que se está agregando
@@ -893,7 +925,8 @@
                 if (prec > 0 && cant > 0) {
                     this.inputItem.total_pagado = (cant * prec).toFixed(2);
                 } else if (tot > 0 && cant > 0) {
-                    this.inputItem.precio_unitario = (tot / cant).toFixed(2);
+                    const p = tot / cant;
+                    this.inputItem.precio_unitario = p.toFixed(p < 1 ? 4 : 2);
                 }
             },
 

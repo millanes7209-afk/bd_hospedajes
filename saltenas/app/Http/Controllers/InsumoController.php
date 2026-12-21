@@ -184,18 +184,18 @@ class InsumoController extends Controller
 
         $request->validate([
             'insumo_bruto_id' => 'required|exists:insumos,id',
-            'cantidad_bruta' => 'required|numeric|min:0.001',
-            'unidad_bruta' => 'nullable|string|max:20',
+            'cantidad_bruta' => 'required|numeric|min:0.0001',
+            'unidad_bruta' => 'nullable|string|max:60',
             'destino_modo' => 'required|in:existente,nuevo',
             'insumo_destino_id' => 'nullable|exists:insumos,id',
             'nuevo_destino_nombre' => 'nullable|string|max:255',
-            'cantidad_limpia' => 'required|numeric|min:0.001',
-            'unidad_limpia' => 'nullable|string|max:20',
+            'cantidad_limpia' => 'required|numeric|min:0.0001',
+            'unidad_limpia' => 'nullable|string|max:60',
             'observacion' => 'nullable|string|max:255',
         ]);
 
-        $bruto = Insumo::with('preciosHistorial')->findOrFail($request->insumo_bruto_id);
-        $cantBruta = $this->normalizarCantidad((float)$request->cantidad_bruta, $request->unidad_bruta, $bruto->unidad_medida);
+        $bruto = Insumo::with(['preciosHistorial', 'unidades'])->findOrFail($request->insumo_bruto_id);
+        $cantBruta = $bruto->convertirAUnidadBase((float)$request->cantidad_bruta, $request->unidad_bruta);
 
         if ($request->destino_modo === 'existente') {
             if (!$request->filled('insumo_destino_id')) {
@@ -218,14 +218,14 @@ class InsumoController extends Controller
 
         DB::transaction(function () use ($request, $bruto, $cantBruta, $hoyBolivia, &$destino, &$cantLimpia, &$nuevoPrecioLimpio, &$rendCalculado) {
             if ($request->destino_modo === 'existente') {
-                $destino = Insumo::findOrFail($request->insumo_destino_id);
+                $destino = Insumo::with('unidades')->findOrFail($request->insumo_destino_id);
             } else {
                 $nombreDest = trim($request->nuevo_destino_nombre);
-                $destino = Insumo::whereRaw('LOWER(nombre) = ?', [mb_strtolower($nombreDest)])->first();
+                $destino = Insumo::with('unidades')->whereRaw('LOWER(nombre) = ?', [mb_strtolower($nombreDest)])->first();
                 if (!$destino) {
                     $destino = Insumo::create([
                         'nombre' => $nombreDest,
-                        'unidad_medida' => strtolower(trim($bruto->unidad_medida)),
+                        'unidad_medida' => InsumoUnidad::normalizarNombre((string)$bruto->unidad_medida),
                         'stock_actual' => 0,
                         'stock_minimo' => 0,
                         'rendimiento_porcentaje' => 100,
@@ -233,20 +233,20 @@ class InsumoController extends Controller
                 }
             }
 
-            $cantLimpia = $this->normalizarCantidad((float)$request->cantidad_limpia, $request->unidad_limpia, $destino->unidad_medida);
+            $cantLimpia = $destino->convertirAUnidadBase((float)$request->cantidad_limpia, $request->unidad_limpia);
 
             // 1. Descontar stock del insumo en bruto
             $nuevoStockBruto = max(0, (float)$bruto->stock_actual - $cantBruta);
-            $bruto->update(['stock_actual' => $nuevoStockBruto]);
+            $bruto->update(['stock_actual' => round($nuevoStockBruto, 6)]);
 
             // 2. Sumar stock al insumo limpio (100% útil porque ya está pelado)
-            $destino->increment('stock_actual', $cantLimpia);
+            $destino->increment('stock_actual', round($cantLimpia, 6));
 
-            // 3. Calcular y registrar costo real unitario del insumo limpio
+            // 3. Calcular y registrar costo real unitario del insumo limpio (4 decimales)
             $precioBruto = (float)$bruto->ultimo_precio;
             $costoLote = $cantBruta * $precioBruto;
             if ($costoLote > 0 && $cantLimpia > 0) {
-                $nuevoPrecioLimpio = round($costoLote / $cantLimpia, 2);
+                $nuevoPrecioLimpio = round($costoLote / $cantLimpia, 4);
                 InsumoPrecioHistorial::create([
                     'insumo_id' => $destino->id,
                     'precio' => $nuevoPrecioLimpio,
@@ -263,14 +263,14 @@ class InsumoController extends Controller
                 }
             }
 
-            // 5. Guardar trazabilidad en insumo_movimientos
+            // 5. Guardar trazabilidad en insumo_movimientos (6 decimales)
             InsumoMovimiento::create([
                 'fecha' => $hoyBolivia,
                 'insumo_id' => $bruto->id,
                 'insumo_destino_id' => $destino->id,
                 'tipo' => 'pelado',
-                'cantidad' => round($cantBruta, 3),
-                'cantidad_destino' => round($cantLimpia, 3),
+                'cantidad' => round($cantBruta, 6),
+                'cantidad_destino' => round($cantLimpia, 6),
                 'costo_estimado' => round($costoLote, 2),
                 'observacion' => trim((string)$request->observacion) ?: ($rendCalculado ? "Rendimiento real: {$rendCalculado}%" : null),
                 'user_id' => Auth::id(),
@@ -296,25 +296,25 @@ class InsumoController extends Controller
         $request->validate([
             'insumo_id' => 'required|exists:insumos,id',
             'tipo' => 'required|in:consumo_casa,danado',
-            'cantidad' => 'required|numeric|min:0.001',
-            'unidad_ingresada' => 'nullable|string|max:20',
+            'cantidad' => 'required|numeric|min:0.0001',
+            'unidad_ingresada' => 'nullable|string|max:60',
             'observacion' => 'nullable|string|max:255',
         ]);
 
-        $insumo = Insumo::with('preciosHistorial')->findOrFail($request->insumo_id);
+        $insumo = Insumo::with(['preciosHistorial', 'unidades'])->findOrFail($request->insumo_id);
         $cantBase = $insumo->convertirAUnidadBase((float)$request->cantidad, $request->unidad_ingresada);
         $hoyBolivia = Carbon::now('America/La_Paz')->format('Y-m-d');
         $costoEstimado = round($cantBase * (float)$insumo->ultimo_precio, 2);
 
         DB::transaction(function () use ($request, $insumo, $cantBase, $hoyBolivia, $costoEstimado) {
             $nuevoStock = max(0, (float)$insumo->stock_actual - $cantBase);
-            $insumo->update(['stock_actual' => $nuevoStock]);
+            $insumo->update(['stock_actual' => round($nuevoStock, 6)]);
 
             InsumoMovimiento::create([
                 'fecha' => $hoyBolivia,
                 'insumo_id' => $insumo->id,
                 'tipo' => $request->tipo,
-                'cantidad' => round($cantBase, 3),
+                'cantidad' => round($cantBase, 6),
                 'costo_estimado' => $costoEstimado,
                 'observacion' => trim((string)$request->observacion) ?: null,
                 'user_id' => Auth::id(),

@@ -649,18 +649,16 @@
                         </select>
                         <div class="grid grid-cols-12 gap-2">
                             <div class="col-span-8">
-                                <input type="number" step="any" min="0.001" name="cantidad_bruta" x-model.number="pelar.cantBruta" required placeholder="EJ. 1.327"
+                                <input type="number" step="any" min="0.0001" name="cantidad_bruta" x-model.number="pelar.cantBruta" required placeholder="EJ. 1.327"
                                     @focus="$event.target.select()" @click="$event.target.select()"
                                     class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs font-black text-slate-900 dark:text-white">
                             </div>
                             <div class="col-span-4">
                                 <select name="unidad_bruta" x-model="pelar.unidadBruta"
                                     class="w-full bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-lg px-2 py-1.5 text-xs font-black text-amber-700 dark:text-amber-300 uppercase">
-                                    <option value="kg">KG</option>
-                                    <option value="g">G</option>
-                                    <option value="litro">LITRO</option>
-                                    <option value="ml">ML</option>
-                                    <option value="unidad">UNID.</option>
+                                    <template x-for="opt in pelarBrutoUnitOptions()" :key="opt">
+                                        <option :value="opt" x-text="opt.toUpperCase()"></option>
+                                    </template>
                                 </select>
                             </div>
                         </div>
@@ -700,7 +698,7 @@
 
                         <div class="grid grid-cols-12 gap-2">
                             <div class="col-span-8">
-                                <input type="number" step="any" min="0.001" name="cantidad_limpia" x-model.number="pelar.cantLimpia" required placeholder="EJ. 645"
+                                <input type="number" step="any" min="0.0001" name="cantidad_limpia" x-model.number="pelar.cantLimpia" required placeholder="EJ. 645"
                                     @focus="$event.target.select()" @click="$event.target.select()"
                                     class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs font-black text-emerald-700 dark:text-emerald-400">
                             </div>
@@ -795,32 +793,18 @@
                     <div class="grid grid-cols-12 gap-2">
                         <div class="col-span-7">
                             <label class="block text-[10px] font-black uppercase text-slate-500 mb-1">CANTIDAD *</label>
-                            <input type="number" step="any" min="0.001" name="cantidad" x-model.number="salida.cantidad" required
+                            <input type="number" step="any" min="0.0001" name="cantidad" x-model.number="salida.cantidad" required
                                 @focus="$event.target.select()" @click="$event.target.select()"
                                 class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-black text-slate-900 dark:text-white">
                         </div>
                         <div class="col-span-5">
                             <label class="block text-[10px] font-black uppercase text-slate-500 mb-1">UNIDAD</label>
-                            <template x-if="salida.baseUnidad === 'kg' || salida.baseUnidad === 'g'">
-                                <select name="unidad_ingresada" x-model="salida.unidadIngresada"
-                                    class="w-full bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-lg px-2 py-2 text-xs font-black text-amber-700 dark:text-amber-300 uppercase">
-                                    <option value="g">G (GRAMOS)</option>
-                                    <option value="kg">KG (KILOS)</option>
-                                </select>
-                            </template>
-                            <template x-if="salida.baseUnidad === 'litro' || salida.baseUnidad === 'l' || salida.baseUnidad === 'ml'">
-                                <select name="unidad_ingresada" x-model="salida.unidadIngresada"
-                                    class="w-full bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-lg px-2 py-2 text-xs font-black text-amber-700 dark:text-amber-300 uppercase">
-                                    <option value="ml">ML</option>
-                                    <option value="litro">LITRO</option>
-                                </select>
-                            </template>
-                            <template x-if="salida.baseUnidad && !['kg','g','litro','l','ml'].includes(salida.baseUnidad)">
-                                <div>
-                                    <span class="block text-center py-2 px-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-black uppercase text-slate-600 dark:text-slate-300" x-text="salida.baseUnidad"></span>
-                                    <input type="hidden" name="unidad_ingresada" :value="salida.baseUnidad">
-                                </div>
-                            </template>
+                            <select name="unidad_ingresada" x-model="salida.unidadIngresada"
+                                class="w-full bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-lg px-2 py-2 text-xs font-black text-amber-700 dark:text-amber-300 uppercase">
+                                <template x-for="opt in salidaUnitOptions()" :key="opt">
+                                    <option :value="opt" x-text="opt.toUpperCase()"></option>
+                                </template>
+                            </select>
                         </div>
                     </div>
 
@@ -913,6 +897,7 @@
                     insumoNombre: '',
                     baseUnidad: 'kg',
                     unidadIngresada: 'g',
+                    unidades: [],
                     ultimoPrecio: 0,
                     tipo: 'consumo_casa',
                     cantidad: '',
@@ -1051,12 +1036,27 @@
                     };
                     this.pelarOpen = true;
                 },
+                pelarBrutoUnitOptions() {
+                    const b = this.insumosList.find(i => String(i.id) === String(this.pelar.brutoId));
+                    const opts = [];
+                    const add = (u) => { if (u && !opts.includes(u)) opts.push(u); };
+                    const u = b ? (b.unidad_medida || 'kg').toLowerCase() : 'kg';
+                    if (['kg', 'g', 'libra', 'cuartilla', 'arroba', 'quintal'].includes(u)) {
+                        add(u); add('kg'); add('g'); add('libra'); add('cuartilla'); add('arroba'); add('quintal');
+                    } else if (['litro', 'ml'].includes(u)) {
+                        add(u); add('litro'); add('ml');
+                    } else {
+                        add(u);
+                    }
+                    (b?.unidades || []).forEach(cu => add((cu.nombre || '').toLowerCase()));
+                    return opts;
+                },
                 onPelarBrutoChange() {
                     const b = this.insumosList.find(i => String(i.id) === String(this.pelar.brutoId));
                     if (b) {
-                        const u = b.unidad_medida;
-                        this.pelar.unidadBruta = ['kg', 'g', 'litro', 'ml', 'unidad'].includes(u) ? u : 'kg';
-                        this.pelar.unidadLimpia = u === 'kg' ? 'g' : (u === 'litro' ? 'ml' : this.pelar.unidadBruta);
+                        const u = (b.unidad_medida || 'kg').toLowerCase();
+                        this.pelar.unidadBruta = u;
+                        this.pelar.unidadLimpia = ['kg', 'libra', 'cuartilla', 'arroba', 'quintal'].includes(u) ? 'g' : (u === 'litro' ? 'ml' : u);
                         if (!this.pelar.nuevoDestinoNombre) {
                             this.pelar.nuevoDestinoNombre = `${b.nombre.toUpperCase()} PELADA`;
                         }
@@ -1067,10 +1067,24 @@
                     const cB = toKg(this.pelar.cantBruta, this.pelar.unidadBruta);
                     const cL = toKg(this.pelar.cantLimpia, this.pelar.unidadLimpia);
                     if (!b || cB <= 0 || cL <= 0) return { rendimiento: 0, costoLimpio: 0, unidad: 'KG' };
-                    const rend = Math.min(100, (cL / cB) * 100);
-                    const costoTotal = cB * (parseFloat(b.ultimo_precio) || 0);
-                    const costoLimpio = costoTotal > 0 ? (costoTotal / cL) : 0;
-                    return { rendimiento: rend, costoLimpio: costoLimpio, unidad: b.unidad_medida.toUpperCase() };
+                    const pesoKg = { kg: 1, g: 0.001, libra: 0.5, cuartilla: 2.875, arroba: 11.5, quintal: 46 };
+                    const baseU = (b.unidad_medida || 'kg').toLowerCase();
+                    let cantBrutaBase = parseFloat(this.pelar.cantBruta) || 0;
+                    const found = (b.unidades || []).find(cu => (cu.nombre || '').toLowerCase() === (this.pelar.unidadBruta || '').toLowerCase());
+                    if (found && found.factor_base > 0) {
+                        cantBrutaBase = cantBrutaBase * found.factor_base;
+                    } else if (pesoKg[baseU] && pesoKg[this.pelar.unidadBruta]) {
+                        cantBrutaBase = cantBrutaBase * (pesoKg[this.pelar.unidadBruta] / pesoKg[baseU]);
+                    }
+                    let cantLimpiaBase = parseFloat(this.pelar.cantLimpia) || 0;
+                    if (pesoKg[baseU] && pesoKg[this.pelar.unidadLimpia]) {
+                        cantLimpiaBase = cantLimpiaBase * (pesoKg[this.pelar.unidadLimpia] / pesoKg[baseU]);
+                    }
+                    if (cantBrutaBase <= 0 || cantLimpiaBase <= 0) return { rendimiento: 0, costoLimpio: 0, unidad: baseU.toUpperCase() };
+                    const rend = Math.min(100, (cantLimpiaBase / cantBrutaBase) * 100);
+                    const costoTotal = cantBrutaBase * (parseFloat(b.ultimo_precio) || 0);
+                    const costoLimpio = costoTotal > 0 ? (costoTotal / cantLimpiaBase) : 0;
+                    return { rendimiento: rend, costoLimpio: costoLimpio, unidad: baseU.toUpperCase() };
                 },
 
                 openSalida(insumoId) {
@@ -1081,7 +1095,8 @@
                         insumoId: ins.id,
                         insumoNombre: ins.nombre.toUpperCase(),
                         baseUnidad: u,
-                        unidadIngresada: u === 'kg' ? 'g' : ((u === 'litro' || u === 'l') ? 'ml' : u),
+                        unidadIngresada: ['kg', 'libra', 'cuartilla', 'arroba', 'quintal'].includes(u) ? 'g' : ((u === 'litro' || u === 'l') ? 'ml' : u),
+                        unidades: ins.unidades || [],
                         ultimoPrecio: parseFloat(ins.ultimo_precio) || 0,
                         tipo: 'consumo_casa',
                         cantidad: '',
@@ -1089,14 +1104,36 @@
                     };
                     this.salidaOpen = true;
                 },
+                salidaUnitOptions() {
+                    const u = (this.salida.baseUnidad || 'unidad').toLowerCase();
+                    const opts = [];
+                    const add = (x) => { if (x && !opts.includes(x)) opts.push(x); };
+                    if (['kg', 'g', 'libra', 'cuartilla', 'arroba', 'quintal'].includes(u)) {
+                        add('g'); add('kg'); add(u);
+                    } else if (['litro', 'l', 'ml'].includes(u)) {
+                        add('ml'); add('litro');
+                    } else if (['unidad', 'docena', 'maple'].includes(u)) {
+                        add('unidad'); add('docena'); add('maple'); add(u);
+                    } else {
+                        add(u);
+                    }
+                    (this.salida.unidades || []).forEach(cu => add((cu.nombre || '').toLowerCase()));
+                    return opts;
+                },
                 calcularCostoSalida() {
                     const cant = parseFloat(this.salida.cantidad) || 0;
                     if (cant <= 0 || this.salida.ultimoPrecio <= 0) return 0;
+                    const base = (this.salida.baseUnidad || '').toLowerCase();
+                    const ing = (this.salida.unidadIngresada || '').toLowerCase();
                     let cantBase = cant;
-                    if (this.salida.baseUnidad === 'kg' && this.salida.unidadIngresada === 'g') cantBase = cant / 1000;
-                    else if (this.salida.baseUnidad === 'g' && this.salida.unidadIngresada === 'kg') cantBase = cant * 1000;
-                    else if ((this.salida.baseUnidad === 'litro' || this.salida.baseUnidad === 'l') && this.salida.unidadIngresada === 'ml') cantBase = cant / 1000;
-                    else if (this.salida.baseUnidad === 'ml' && (this.salida.unidadIngresada === 'litro' || this.salida.unidadIngresada === 'l')) cantBase = cant * 1000;
+                    const custom = (this.salida.unidades || []).find(cu => (cu.nombre || '').toLowerCase() === ing);
+                    const pesoKg = { kg: 1, g: 0.001, libra: 0.5, cuartilla: 2.875, arroba: 11.5, quintal: 46 };
+                    const volLt = { litro: 1, l: 1, ml: 0.001 };
+                    const contU = { unidad: 1, docena: 12, maple: 30 };
+                    if (ing !== base && custom && custom.factor_base > 0) cantBase = cant * custom.factor_base;
+                    else if (pesoKg[base] && pesoKg[ing]) cantBase = cant * (pesoKg[ing] / pesoKg[base]);
+                    else if (volLt[base] && volLt[ing]) cantBase = cant * (volLt[ing] / volLt[base]);
+                    else if (contU[base] && contU[ing]) cantBase = cant * (contU[ing] / contU[base]);
                     return cantBase * this.salida.ultimoPrecio;
                 },
 

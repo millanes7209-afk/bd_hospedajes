@@ -6,6 +6,7 @@ use App\Models\Compra;
 use App\Models\CompraDetalle;
 use App\Models\Insumo;
 use App\Models\InsumoPrecioHistorial;
+use App\Models\InsumoUnidad;
 use Illuminate\Support\Facades\DB;
 
 class CompraService
@@ -39,12 +40,15 @@ class CompraService
                     // Evitar doble ingreso: buscar si ya existe insumo con este nombre (case-insensitive)
                     $insumo = Insumo::whereRaw('LOWER(nombre) = ?', [mb_strtolower($nombre)])->first();
                     if (!$insumo) {
-                        $unidad = !empty($item['unidad_medida']) ? strtolower(trim($item['unidad_medida'])) : 'unidad';
+                        $unidad = !empty($item['unidad_medida'])
+                            ? InsumoUnidad::normalizarNombre((string)$item['unidad_medida'])
+                            : 'unidad';
                         $insumo = Insumo::create([
                             'nombre' => $nombre,
-                            'unidad_medida' => $unidad,
+                            'unidad_medida' => $unidad !== '' ? $unidad : 'unidad',
                             'stock_actual' => 0,
                             'stock_minimo' => 0,
+                            'rendimiento_porcentaje' => 100,
                         ]);
                     }
                 }
@@ -53,19 +57,47 @@ class CompraService
                     continue;
                 }
 
-                $cantidad = (float)str_replace(',', '.', (string)($item['cantidad'] ?? 0));
-                $precioUnitario = round((float)str_replace(',', '.', (string)($item['precio_unitario'] ?? 0)), 4);
+                $insumo->loadMissing('unidades');
 
-                if ($cantidad <= 0 || $precioUnitario <= 0) {
+                $cantidadRaw = (float)str_replace(',', '.', (string)($item['cantidad'] ?? 0));
+                $precioUnitarioRaw = (float)str_replace(',', '.', (string)($item['precio_unitario'] ?? 0));
+                $unidadEnviada = !empty($item['unidad_medida'])
+                    ? InsumoUnidad::normalizarNombre((string)$item['unidad_medida'])
+                    : InsumoUnidad::normalizarNombre((string)$insumo->unidad_medida);
+                $unidadBase = InsumoUnidad::normalizarNombre((string)$insumo->unidad_medida);
+
+                if ($cantidadRaw <= 0) {
                     continue;
                 }
 
-                $subtotalCalculado = round($cantidad * $precioUnitario, 2);
+                // Blindaje backend: siempre convertir la cantidad a la unidad base real del insumo
+                $cantidad = $unidadEnviada !== $unidadBase
+                    ? $insumo->convertirAUnidadBase($cantidadRaw, $unidadEnviada)
+                    : $cantidadRaw;
+
+                if ($cantidad <= 0) {
+                    continue;
+                }
+
                 $subtotalEnviado = isset($item['subtotal']) ? round((float)str_replace(',', '.', (string)$item['subtotal']), 2) : 0;
-                // Preservar el total exacto pagado cuando el precio unitario se redondea a 4 decimales
-                $subtotal = ($subtotalEnviado > 0 && abs($subtotalEnviado - $subtotalCalculado) <= 0.15)
-                    ? $subtotalEnviado
-                    : $subtotalCalculado;
+                $subtotalCalculadoRaw = round($cantidadRaw * $precioUnitarioRaw, 2);
+
+                // Determinar el subtotal exacto pagado y derivar el precio unitario en unidad base
+                if ($subtotalEnviado > 0 && ($precioUnitarioRaw <= 0 || abs($subtotalEnviado - $subtotalCalculadoRaw) <= 0.15 || $unidadEnviada !== $unidadBase)) {
+                    $subtotal = $subtotalEnviado;
+                    $precioUnitario = round($subtotal / $cantidad, 4);
+                } else {
+                    if ($precioUnitarioRaw <= 0) {
+                        continue;
+                    }
+                    $subtotal = $subtotalCalculadoRaw;
+                    $precioUnitario = round($subtotal / $cantidad, 4);
+                }
+
+                if ($precioUnitario <= 0 || $subtotal <= 0) {
+                    continue;
+                }
+
                 $montoTotal += $subtotal;
 
                 $itemsValidos[] = [
