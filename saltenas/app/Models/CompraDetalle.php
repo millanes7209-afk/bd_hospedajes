@@ -20,8 +20,8 @@ class CompraDetalle extends Model
     ];
 
     protected $casts = [
-        'cantidad' => 'decimal:3',
-        'precio_unitario' => 'decimal:2',
+        'cantidad' => 'decimal:6',
+        'precio_unitario' => 'decimal:4',
         'subtotal' => 'decimal:2',
     ];
 

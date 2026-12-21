@@ -34,7 +34,7 @@ class Preparacion extends Model
     }
 
     /**
-     * Costo total del lote completo (ajustado por rendimiento útil / merma de cada insumo)
+     * Costo total del lote completo (ajustado por rendimiento útil / merma de cada insumo y montos fijos en Bs.)
      */
     public function costoTotalLote($fecha = null): float
     {
@@ -42,8 +42,7 @@ class Preparacion extends Model
 
         foreach ($this->receta as $item) {
             if ($item->insumo) {
-                $precioNeto = $item->insumo->precioNetoEnFecha($fecha);
-                $costoTotal += ((float)$item->cantidad_usada * $precioNeto);
+                $costoTotal += $item->costoLoteItem($fecha);
             }
         }
 
@@ -82,10 +81,12 @@ class Preparacion extends Model
 
         foreach ($this->receta as $item) {
             if (!$item->insumo) continue;
+            $esMontoBs = $item->esPorMontoBs();
+            $precioUnitBruto = (float)$item->insumo->precioEnFecha($fecha);
             $precioUnitNeto = $item->insumo->precioNetoEnFecha($fecha);
-            $cantNeta = (float)$item->cantidad_usada;
-            $cantBruta = $item->insumo->cantidadBruta($cantNeta);
-            $subtotalLote = $cantNeta * $precioUnitNeto;
+            $cantNeta = $item->cantidadNetaEquivalente($fecha);
+            $cantBruta = $item->cantidadBrutaDescontar($fecha);
+            $subtotalLote = $item->costoLoteItem($fecha);
             $costoPorSaltena = $subtotalLote / $rinde;
             $porcentaje = $totalLote > 0 ? ($subtotalLote / $totalLote) * 100 : 0;
 
@@ -94,8 +95,13 @@ class Preparacion extends Model
                 'nombre' => $item->insumo->nombre,
                 'unidad' => $item->insumo->unidad_medida,
                 'rendimiento_porcentaje' => (float)($item->insumo->rendimiento_porcentaje ?? 100),
+                'modo_calculo' => $esMontoBs ? 'monto_bs' : 'cantidad',
+                'monto_fijo_bs' => $esMontoBs ? (float)($item->monto_fijo_bs ?? 0) : null,
+                'cantidad_ingresada' => $item->cantidad_ingresada !== null ? (float)$item->cantidad_ingresada : null,
+                'unidad_ingresada' => $item->unidad_ingresada,
                 'cantidad_lote' => $cantNeta,
-                'cantidad_bruta' => round($cantBruta, 4),
+                'cantidad_bruta' => round($cantBruta, 6),
+                'sin_precio' => !$esMontoBs && $precioUnitBruto <= 0,
                 'precio_compra' => (float)$precioUnitNeto,
                 'subtotal_lote' => (float)$subtotalLote,
                 'costo_por_saltena' => (float)$costoPorSaltena,

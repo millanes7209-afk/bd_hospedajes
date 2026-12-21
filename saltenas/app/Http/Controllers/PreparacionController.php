@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Insumo;
+use App\Models\InsumoUnidad;
 use App\Models\Preparacion;
 use App\Models\PreparacionReceta;
 use App\Services\SchemaSyncService;
@@ -64,24 +65,7 @@ class PreparacionController extends Controller
                     'stock_actual' => 0,
                 ]);
 
-                foreach ($request->insumos as $item) {
-                    $cant = (float)str_replace(',', '.', (string)($item['cantidad_usada'] ?? 0));
-                    $insumoId = (int)($item['insumo_id'] ?? 0);
-                    $unidadIngresada = strtolower(trim($item['unidad_ingresada'] ?? ''));
-
-                    if ($cant > 0 && $insumoId > 0) {
-                        $insumo = Insumo::find($insumoId);
-                        if ($insumo) {
-                            $cant = $this->convertirAUnidadBase($cant, $unidadIngresada, (string)$insumo->unidad_medida);
-
-                            PreparacionReceta::create([
-                                'preparacion_id' => $prep->id,
-                                'insumo_id' => $insumo->id,
-                                'cantidad_usada' => round($cant, 6),
-                            ]);
-                        }
-                    }
-                }
+                $this->guardarRecetaItems($prep, $request->insumos);
             });
 
             if ($isJson) {
@@ -155,24 +139,7 @@ class PreparacionController extends Controller
 
                 PreparacionReceta::where('preparacion_id', $prep->id)->delete();
 
-                foreach ($request->insumos as $item) {
-                    $cant = (float)str_replace(',', '.', (string)($item['cantidad_usada'] ?? 0));
-                    $insumoId = (int)($item['insumo_id'] ?? 0);
-                    $unidadIngresada = strtolower(trim($item['unidad_ingresada'] ?? ''));
-
-                    if ($cant > 0 && $insumoId > 0) {
-                        $insumo = Insumo::find($insumoId);
-                        if ($insumo) {
-                            $cant = $this->convertirAUnidadBase($cant, $unidadIngresada, (string)$insumo->unidad_medida);
-
-                            PreparacionReceta::create([
-                                'preparacion_id' => $prep->id,
-                                'insumo_id' => $insumo->id,
-                                'cantidad_usada' => round($cant, 6),
-                            ]);
-                        }
-                    }
-                }
+                $this->guardarRecetaItems($prep, $request->insumos);
             });
 
             if ($isJson) {
@@ -226,6 +193,54 @@ class PreparacionController extends Controller
         } catch (\Throwable $e) {
             return redirect()->route('productos.index', ['tab' => 'preparaciones'])
                 ->with('error', 'Error al eliminar la preparación: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Guarda los ingredientes de una preparación preservando la unidad ingresada
+     * (cajita, sobre, cucharilla, bolsa, kg, g, bs) y soportando el modo por valor en Bs.
+     */
+    private function guardarRecetaItems(Preparacion $prep, array $items): void
+    {
+        foreach ($items as $item) {
+            $cantIngresada = (float)str_replace(',', '.', (string)($item['cantidad_usada'] ?? 0));
+            $insumoId = (int)($item['insumo_id'] ?? 0);
+            $unidadRaw = InsumoUnidad::normalizarNombre((string)($item['unidad_ingresada'] ?? ''));
+
+            if ($cantIngresada <= 0 || $insumoId <= 0) {
+                continue;
+            }
+
+            $insumo = Insumo::with('unidades')->find($insumoId);
+            if (!$insumo) {
+                continue;
+            }
+
+            if ($unidadRaw === 'bs') {
+                PreparacionReceta::create([
+                    'preparacion_id' => $prep->id,
+                    'insumo_id' => $insumo->id,
+                    'cantidad_usada' => 0,
+                    'cantidad_ingresada' => round($cantIngresada, 4),
+                    'unidad_ingresada' => 'bs',
+                    'modo_calculo' => 'monto_bs',
+                    'monto_fijo_bs' => round($cantIngresada, 4),
+                ]);
+                continue;
+            }
+
+            $unidadGuardar = $unidadRaw !== '' ? $unidadRaw : InsumoUnidad::normalizarNombre((string)$insumo->unidad_medida);
+            $cantBase = $insumo->convertirAUnidadBase($cantIngresada, $unidadGuardar);
+
+            PreparacionReceta::create([
+                'preparacion_id' => $prep->id,
+                'insumo_id' => $insumo->id,
+                'cantidad_usada' => round($cantBase, 6),
+                'cantidad_ingresada' => round($cantIngresada, 4),
+                'unidad_ingresada' => $unidadGuardar,
+                'modo_calculo' => 'cantidad',
+                'monto_fijo_bs' => null,
+            ]);
         }
     }
 

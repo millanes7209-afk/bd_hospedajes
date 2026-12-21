@@ -20,10 +20,83 @@ class Insumo extends Model
     ];
 
     protected $casts = [
-        'stock_actual' => 'decimal:3',
-        'stock_minimo' => 'decimal:3',
+        'stock_actual' => 'decimal:6',
+        'stock_minimo' => 'decimal:6',
         'rendimiento_porcentaje' => 'decimal:2',
     ];
+
+    public function unidades()
+    {
+        return $this->hasMany(InsumoUnidad::class, 'insumo_id')->orderBy('tipo')->orderBy('factor_base');
+    }
+
+    /**
+     * Convierte una cantidad ingresada en cualquier unidad estándar compatible
+     * o en una presentación personalizada del insumo (ej. cajita, sobre, paquete, cucharilla)
+     * hacia la unidad base del almacén.
+     */
+    public function convertirAUnidadBase(float $cantidad, ?string $unidadIngresada): float
+    {
+        $ing = InsumoUnidad::normalizarNombre((string)$unidadIngresada);
+        $base = InsumoUnidad::normalizarNombre((string)$this->unidad_medida);
+
+        if ($ing === '' || $ing === $base) {
+            return $cantidad;
+        }
+
+        // 1. Buscar primero en las presentaciones personalizadas de ESTE insumo
+        $unidadesPersonalizadas = $this->relationLoaded('unidades') ? $this->unidades : $this->unidades()->get();
+        foreach ($unidadesPersonalizadas as $u) {
+            if (InsumoUnidad::normalizarNombre((string)$u->nombre) === $ing) {
+                return $cantidad * (float)$u->factor_base;
+            }
+        }
+
+        // 2. Conversiones estándar de peso, volumen y conteo
+        $pesoKg = [
+            'kg' => 1.0,
+            'g' => 0.001,
+            'libra' => 0.5,
+            'cuartilla' => 2.875,
+            'arroba' => 11.5,
+            'quintal' => 46.0,
+        ];
+        if (isset($pesoKg[$ing], $pesoKg[$base])) {
+            return $cantidad * ($pesoKg[$ing] / $pesoKg[$base]);
+        }
+
+        $volLt = [
+            'litro' => 1.0,
+            'ml' => 0.001,
+        ];
+        if (isset($volLt[$ing], $volLt[$base])) {
+            return $cantidad * ($volLt[$ing] / $volLt[$base]);
+        }
+
+        $contU = [
+            'unidad' => 1.0,
+            'docena' => 12.0,
+            'maple' => 30.0,
+        ];
+        if (isset($contU[$ing], $contU[$base])) {
+            return $cantidad * ($contU[$ing] / $contU[$base]);
+        }
+
+        return $cantidad;
+    }
+
+    /**
+     * Formatea una cantidad de stock sin ceros innecesarios ni perder precisión en especias.
+     */
+    public function formatStock(float $valor = null): string
+    {
+        $n = $valor ?? (float)$this->stock_actual;
+        if (abs($n) < 0.000001) {
+            return '0';
+        }
+        $dec = abs($n) < 0.1 ? 6 : 3;
+        return rtrim(rtrim(number_format($n, $dec, '.', ''), '0'), '.');
+    }
 
     /**
      * Factor de rendimiento útil (0.01 a 1.00). Ej. 83.33% -> 0.8333

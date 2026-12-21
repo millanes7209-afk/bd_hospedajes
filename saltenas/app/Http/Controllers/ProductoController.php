@@ -34,14 +34,16 @@ class ProductoController extends Controller
         $insumos = Insumo::with([
             'preciosHistorial' => function ($q) {
                 $q->orderBy('vigente_desde', 'desc')->orderBy('id', 'desc');
-            }
+            },
+            'unidades',
         ])
         ->orderByRaw('CASE WHEN stock_actual > 0 THEN 0 ELSE 1 END')
         ->orderBy('nombre')
         ->get();
 
         $preparaciones = Preparacion::with([
-            'receta.insumo.preciosHistorial'
+            'receta.insumo.preciosHistorial',
+            'receta.insumo.unidades',
         ])->orderBy('nombre')->get();
 
         $variantes = VarianteSaltena::with([
@@ -61,6 +63,11 @@ class ProductoController extends Controller
             'ultimo_precio' => (float)$i->precio_neto,
             'precio_bruto' => (float)$i->ultimo_precio,
             'rendimiento_porcentaje' => (float)($i->rendimiento_porcentaje ?? 100),
+            'unidades' => $i->unidades->map(fn($u) => [
+                'nombre' => $u->nombre,
+                'tipo' => $u->tipo ?? 'empaque',
+                'factor_base' => (float)$u->factor_base,
+            ])->values(),
         ])->values();
 
         $preparacionesJson = $preparaciones->map(fn($p) => [
@@ -73,6 +80,10 @@ class ProductoController extends Controller
             'insumos' => $p->receta->map(fn($r) => [
                 'insumo_id' => $r->insumo_id,
                 'cantidad_usada' => (float)$r->cantidad_usada,
+                'cantidad_ingresada' => $r->cantidad_ingresada !== null ? (float)$r->cantidad_ingresada : null,
+                'unidad_ingresada' => $r->unidad_ingresada,
+                'modo_calculo' => $r->modo_calculo ?? 'cantidad',
+                'monto_fijo_bs' => $r->monto_fijo_bs !== null ? (float)$r->monto_fijo_bs : null,
             ]),
         ])->values();
 

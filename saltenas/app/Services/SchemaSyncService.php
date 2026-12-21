@@ -41,9 +41,30 @@ class SchemaSyncService
                 $table->decimal('rendimiento_porcentaje', 5, 2)->default(100);
             });
             try {
-                DB::statement("ALTER TABLE insumos MODIFY COLUMN stock_actual DECIMAL(12, 3) NOT NULL DEFAULT 0.000");
-                DB::statement("ALTER TABLE insumos MODIFY COLUMN stock_minimo DECIMAL(12, 3) NOT NULL DEFAULT 0.000");
+                DB::statement("ALTER TABLE insumos MODIFY COLUMN stock_actual DECIMAL(14, 6) NOT NULL DEFAULT 0.000000");
+                DB::statement("ALTER TABLE insumos MODIFY COLUMN stock_minimo DECIMAL(14, 6) NOT NULL DEFAULT 0.000000");
                 DB::statement("UPDATE insumos SET rendimiento_porcentaje = 100 WHERE rendimiento_porcentaje IS NULL OR rendimiento_porcentaje <= 0");
+            } catch (\Throwable $e) {}
+        }
+
+        try {
+            if (!Schema::hasTable('insumo_unidades')) {
+                Schema::create('insumo_unidades', function (Blueprint $table) {
+                    $table->id();
+                    $table->foreignId('insumo_id')->constrained('insumos')->onDelete('cascade');
+                    $table->string('nombre', 60);
+                    $table->string('tipo', 20)->default('empaque'); // empaque, cocina
+                    $table->decimal('factor_base', 14, 6);
+                    $table->string('nota', 120)->nullable();
+                    $table->timestamps();
+                    $table->unique(['insumo_id', 'nombre']);
+                });
+            }
+        } catch (\Throwable $e) {}
+
+        if (Schema::hasTable('insumo_precios_historial')) {
+            try {
+                DB::statement("ALTER TABLE insumo_precios_historial MODIFY COLUMN precio DECIMAL(12, 4) NOT NULL DEFAULT 0.0000");
             } catch (\Throwable $e) {}
         }
 
@@ -55,19 +76,25 @@ class SchemaSyncService
                     $table->foreignId('insumo_id')->constrained('insumos')->onDelete('cascade');
                     $table->unsignedBigInteger('insumo_destino_id')->nullable();
                     $table->string('tipo', 30); // consumo_casa, danado, pelado
-                    $table->decimal('cantidad', 12, 3)->default(0);
-                    $table->decimal('cantidad_destino', 12, 3)->nullable();
+                    $table->decimal('cantidad', 14, 6)->default(0);
+                    $table->decimal('cantidad_destino', 14, 6)->nullable();
                     $table->decimal('costo_estimado', 10, 2)->default(0);
                     $table->string('observacion', 255)->nullable();
                     $table->unsignedBigInteger('user_id')->nullable();
                     $table->timestamps();
                 });
+            } else {
+                try {
+                    DB::statement("ALTER TABLE insumo_movimientos MODIFY COLUMN cantidad DECIMAL(14, 6) NOT NULL DEFAULT 0.000000");
+                    DB::statement("ALTER TABLE insumo_movimientos MODIFY COLUMN cantidad_destino DECIMAL(14, 6) NULL");
+                } catch (\Throwable $e) {}
             }
         } catch (\Throwable $e) {}
 
         if (Schema::hasTable('compra_detalle')) {
             try {
-                DB::statement("ALTER TABLE compra_detalle MODIFY COLUMN cantidad DECIMAL(12, 3) NOT NULL DEFAULT 0.000");
+                DB::statement("ALTER TABLE compra_detalle MODIFY COLUMN cantidad DECIMAL(14, 6) NOT NULL DEFAULT 0.000000");
+                DB::statement("ALTER TABLE compra_detalle MODIFY COLUMN precio_unitario DECIMAL(12, 4) NOT NULL DEFAULT 0.0000");
             } catch (\Throwable $e) {}
         }
 
@@ -271,8 +298,20 @@ class SchemaSyncService
                       AND COLUMN_NAME = 'cantidad_usada'
                 ");
                 if ($col && (int) ($col->NUMERIC_SCALE ?? 0) < 6) {
-                    DB::statement("ALTER TABLE `preparacion_receta` MODIFY COLUMN `cantidad_usada` DECIMAL(12,6) NOT NULL");
+                    DB::statement("ALTER TABLE `preparacion_receta` MODIFY COLUMN `cantidad_usada` DECIMAL(14,6) NOT NULL DEFAULT 0.000000");
                 }
+                self::addColumnSafe('preparacion_receta', 'cantidad_ingresada', function (Blueprint $table) {
+                    $table->decimal('cantidad_ingresada', 12, 4)->nullable();
+                });
+                self::addColumnSafe('preparacion_receta', 'unidad_ingresada', function (Blueprint $table) {
+                    $table->string('unidad_ingresada', 60)->nullable();
+                });
+                self::addColumnSafe('preparacion_receta', 'modo_calculo', function (Blueprint $table) {
+                    $table->string('modo_calculo', 20)->default('cantidad');
+                });
+                self::addColumnSafe('preparacion_receta', 'monto_fijo_bs', function (Blueprint $table) {
+                    $table->decimal('monto_fijo_bs', 10, 4)->nullable();
+                });
             }
         } catch (\Throwable $e) {
             // Ignorar si ya tiene precisión suficiente o no aplica en el motor actual

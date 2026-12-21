@@ -29,7 +29,8 @@ class CompraController extends Controller
         $insumos = Insumo::with([
             'preciosHistorial' => function ($q) {
                 $q->orderBy('vigente_desde', 'desc')->orderBy('id', 'desc');
-            }
+            },
+            'unidades',
         ])
         ->orderByRaw('CASE WHEN stock_actual > 0 THEN 0 ELSE 1 END')
         ->orderBy('nombre')
@@ -46,8 +47,13 @@ class CompraController extends Controller
             return [
                 'id' => $i->id,
                 'nombre' => $i->nombre,
-                'unidad_medida' => $i->unidad_medida,
+                'unidad_medida' => strtolower($i->unidad_medida),
                 'ultimo_precio' => (float)$i->ultimo_precio,
+                'unidades' => $i->unidades->map(fn($u) => [
+                    'nombre' => $u->nombre,
+                    'tipo' => $u->tipo ?? 'empaque',
+                    'factor_base' => (float)$u->factor_base,
+                ])->values(),
             ];
         })->values();
 
@@ -78,8 +84,8 @@ class CompraController extends Controller
             'proveedor' => 'nullable|string|max:100',
             'comprobante_nro' => 'nullable|string|max:50',
             'items' => 'required|array|min:1',
-            'items.*.cantidad' => 'required|numeric|min:0.001',
-            'items.*.precio_unitario' => 'required|numeric|min:0.01',
+            'items.*.cantidad' => 'required|numeric|min:0.0001',
+            'items.*.precio_unitario' => 'required|numeric|min:0.0001',
             'observaciones' => 'nullable|string',
         ], [
             'items.required' => 'Debes agregar al menos un insumo a la compra.',

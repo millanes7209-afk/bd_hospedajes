@@ -193,6 +193,29 @@
                                             </span>
                                         @endif
                                     </div>
+                                    @if($ins->unidades && $ins->unidades->isNotEmpty())
+                                        <div class="mt-1 flex flex-wrap gap-1">
+                                            @foreach($ins->unidades as $un)
+                                                @php
+                                                    $fb = (float)$un->factor_base;
+                                                    $uBase = strtolower($ins->unidad_medida);
+                                                    $pesoMap = ['kg' => 1.0, 'g' => 0.001, 'libra' => 0.5, 'cuartilla' => 2.875, 'arroba' => 11.5, 'quintal' => 46.0];
+                                                    if (isset($pesoMap[$uBase]) && ($fb * $pesoMap[$uBase]) < 1) {
+                                                        $eqTxt = rtrim(rtrim(number_format($fb * $pesoMap[$uBase] * 1000, 2, '.', ''), '0'), '.') . ' g';
+                                                    } elseif (isset($pesoMap[$uBase]) && $uBase !== 'kg') {
+                                                        $eqTxt = rtrim(rtrim(number_format($fb * $pesoMap[$uBase], 3, '.', ''), '0'), '.') . ' kg';
+                                                    } elseif ($uBase === 'litro' && $fb < 1) {
+                                                        $eqTxt = rtrim(rtrim(number_format($fb * 1000, 2, '.', ''), '0'), '.') . ' ml';
+                                                    } else {
+                                                        $eqTxt = rtrim(rtrim(number_format($fb, 4, '.', ''), '0'), '.') . ' ' . $uBase;
+                                                    }
+                                                @endphp
+                                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase {{ $un->tipo === 'cocina' ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300' : 'bg-cyan-50 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300' }}">
+                                                    1 {{ $un->nombre }} = {{ $eqTxt }}
+                                                </span>
+                                            @endforeach
+                                        </div>
+                                    @endif
                                 </td>
                                 <td class="py-3 px-3 text-center">
                                     @php
@@ -211,12 +234,16 @@
                                 </td>
                                 <td class="py-3 px-3 text-right font-black">
                                     @if($ins->ultimo_precio > 0)
+                                        @php
+                                            $pDec = $ins->ultimo_precio < 1 ? 4 : 2;
+                                            $pNetoDec = $ins->precio_neto < 1 ? 4 : 2;
+                                        @endphp
                                         <span class="text-amber-600 dark:text-amber-400 block">
-                                            Bs. {{ number_format($ins->ultimo_precio, 2) }}
+                                            Bs. {{ rtrim(rtrim(number_format($ins->ultimo_precio, $pDec), '0'), '.') }}
                                         </span>
                                         @if($rend < 100)
                                             <span class="text-[9px] font-bold text-rose-500 block">
-                                                Bs. {{ number_format($ins->precio_neto, 2) }} limpio
+                                                Bs. {{ rtrim(rtrim(number_format($ins->precio_neto, $pNetoDec), '0'), '.') }} limpio
                                             </span>
                                         @endif
                                     @else
@@ -226,10 +253,10 @@
                                 <td class="py-3 px-3 text-right font-bold">
                                     @if((float)$ins->stock_actual > 0)
                                         <span class="text-emerald-600 dark:text-emerald-400 font-black">
-                                            {{ number_format((float)$ins->stock_actual, 3) }}
+                                            {{ $ins->formatStock() }}
                                         </span>
                                     @else
-                                        <span class="text-slate-400 font-bold text-[10px] uppercase">0.000</span>
+                                        <span class="text-slate-400 font-bold text-[10px] uppercase">0</span>
                                     @endif
                                 </td>
                                 <td class="py-3 px-4 text-center">
@@ -248,7 +275,8 @@
                                                 nombre: @js($ins->nombre),
                                                 unidad_medida: @js(strtolower($ins->unidad_medida)),
                                                 stock_actual: {{ (float)$ins->stock_actual }},
-                                                rendimiento_porcentaje: {{ $rend }}
+                                                rendimiento_porcentaje: {{ $rend }},
+                                                unidades: @js($ins->unidades->map(fn($u) => ['nombre' => $u->nombre, 'tipo' => $u->tipo ?? 'empaque', 'factor_base' => (float)$u->factor_base])->values())
                                             })"
                                             class="p-2 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-950/40 text-slate-500 hover:text-amber-600 transition-all text-xs"
                                             title="Editar Insumo y Rendimiento">
@@ -326,10 +354,16 @@
                                 <option value="litro">LT</option>
                                 <option value="ml">ML</option>
                                 <option value="unidad">UNIDAD</option>
+                                <option value="caldito">CALDITO</option>
+                                <option value="cajita">CAJITA</option>
+                                <option value="sobre">SOBRE</option>
+                                <option value="bolsa">BOLSA</option>
+                                <option value="caja">CAJA</option>
                                 <option value="docena">DOCENA (12)</option>
                                 <option value="maple">MAPLE (30)</option>
                                 <option value="paquete">PAQUETE</option>
                                 <option value="lata">LATA</option>
+                                <option value="cucharilla">CUCHARILLA</option>
                             </select>
                         </div>
 
@@ -445,6 +479,125 @@
                                     APLICAR %
                                 </button>
                             </div>
+                        </div>
+                    </div>
+
+                    <input type="hidden" name="sync_unidades" value="1">
+
+                    <!-- PRESENTACIONES / EQUIVALENCIAS PERSONALIZADAS (empaques y medidas de cocina) -->
+                    <div class="p-3.5 rounded-xl bg-cyan-50/50 dark:bg-cyan-950/20 border border-cyan-200 dark:border-cyan-900/60 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <label class="text-[11px] font-black uppercase text-cyan-800 dark:text-cyan-300">
+                                PRESENTACIONES / EQUIVALENCIAS
+                            </label>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" @click="showPesoCalc = !showPesoCalc"
+                                    class="px-2 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-700 dark:text-indigo-300 text-[9px] font-black uppercase flex items-center gap-1">
+                                    <i class="fa-solid fa-scale-balanced"></i>
+                                    <span>PESAR VARIAS</span>
+                                </button>
+                                <button type="button" @click="addUnidad()"
+                                    class="px-2 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-[9px] font-black uppercase flex items-center gap-1">
+                                    <i class="fa-solid fa-plus"></i> AGREGAR
+                                </button>
+                            </div>
+                        </div>
+
+                        <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                            Ej. Caldos (base <span class="uppercase" x-text="form.unidad_medida"></span>): <strong>cajita = 2</strong>, <strong>paquete = 48</strong> · Gelatina: <strong>sobre = 15 g</strong> · Pimienta: <strong>cucharilla = 2 g</strong>.
+                        </p>
+
+                        <!-- Minicalculadora para pesar varias cucharillas/sobres -->
+                        <div x-show="showPesoCalc" x-cloak class="p-2.5 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 space-y-2">
+                            <div class="grid grid-cols-12 gap-1.5 items-end">
+                                <div class="col-span-4">
+                                    <label class="block text-[9px] font-black uppercase text-indigo-700 dark:text-indigo-300 mb-0.5">NOMBRE</label>
+                                    <input type="text" x-model="pesoCalc.nombre" list="datalist-presentaciones" placeholder="cucharilla"
+                                        class="w-full bg-white dark:bg-slate-900 border border-indigo-300 dark:border-indigo-700 rounded px-2 py-1 text-[11px] font-bold uppercase text-slate-900 dark:text-white">
+                                </div>
+                                <div class="col-span-3">
+                                    <label class="block text-[9px] font-black uppercase text-indigo-700 dark:text-indigo-300 mb-0.5">CANT.</label>
+                                    <input type="number" step="any" min="1" x-model.number="pesoCalc.cantidad" placeholder="10"
+                                        class="w-full bg-white dark:bg-slate-900 border border-indigo-300 dark:border-indigo-700 rounded px-2 py-1 text-[11px] font-bold text-slate-900 dark:text-white">
+                                </div>
+                                <div class="col-span-3">
+                                    <label class="block text-[9px] font-black uppercase text-indigo-700 dark:text-indigo-300 mb-0.5">PESO TOTAL</label>
+                                    <input type="number" step="any" min="0.001" x-model.number="pesoCalc.pesoTotal" placeholder="25"
+                                        class="w-full bg-white dark:bg-slate-900 border border-indigo-300 dark:border-indigo-700 rounded px-2 py-1 text-[11px] font-bold text-slate-900 dark:text-white">
+                                </div>
+                                <div class="col-span-2">
+                                    <select x-model="pesoCalc.unidad" class="w-full bg-white dark:bg-slate-900 border border-indigo-300 dark:border-indigo-700 rounded px-1 py-1 text-[10px] font-black uppercase text-slate-900 dark:text-white">
+                                        <option value="g">G</option>
+                                        <option value="kg">KG</option>
+                                        <option value="ml">ML</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between text-[10px]">
+                                <span class="font-black text-indigo-700 dark:text-indigo-300 uppercase"
+                                    x-text="pesoCalcPromedio() > 0 ? `1 ${pesoCalc.nombre || 'unidad'} = ${pesoCalcPromedio()} ${pesoCalc.unidad}` : 'Ingresa cantidad y peso total'"></span>
+                                <button type="button" @click="aplicarPesoCalc()" :disabled="pesoCalcPromedio() <= 0"
+                                    class="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white font-black uppercase text-[9px]">
+                                    USAR
+                                </button>
+                            </div>
+                        </div>
+
+                        <datalist id="datalist-presentaciones">
+                            <option value="paquete">
+                            <option value="caja">
+                            <option value="cajita">
+                            <option value="sobre">
+                            <option value="bolsa">
+                            <option value="cucharilla">
+                            <option value="cuchara">
+                            <option value="taza">
+                            <option value="lata">
+                            <option value="frasco">
+                            <option value="botella">
+                        </datalist>
+
+                        <div x-show="form.unidades.length === 0" class="text-[10px] font-bold text-slate-400 uppercase text-center py-1">
+                            Sin equivalencias extra (usa solo <span x-text="form.unidad_medida"></span>).
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <template x-for="(u, uIdx) in form.unidades" :key="u._uid">
+                                <div class="bg-white dark:bg-slate-900 p-2 rounded-lg border border-cyan-200/80 dark:border-cyan-900/60 space-y-1.5">
+                                    <div class="grid grid-cols-12 gap-1.5 items-center">
+                                        <div class="col-span-5">
+                                            <input type="text" list="datalist-presentaciones" :name="`unidades[${uIdx}][nombre]`" x-model="u.nombre" required placeholder="cajita / sobre"
+                                                class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-[11px] font-black uppercase text-slate-900 dark:text-white">
+                                        </div>
+                                        <div class="col-span-3">
+                                            <select :name="`unidades[${uIdx}][tipo]`" x-model="u.tipo"
+                                                class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-1 py-1 text-[10px] font-bold uppercase text-slate-700 dark:text-slate-300">
+                                                <option value="empaque">EMPAQUE</option>
+                                                <option value="cocina">COCINA</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-span-3">
+                                            <select :name="`unidades[${uIdx}][equiv_unidad]`" x-model="u.equiv_unidad"
+                                                class="w-full bg-cyan-50 dark:bg-cyan-950/60 border border-cyan-300 dark:border-cyan-800 rounded px-1 py-1 text-[10px] font-black uppercase text-cyan-800 dark:text-cyan-300">
+                                                <template x-for="opt in equivUnitOptions()" :key="opt">
+                                                    <option :value="opt" x-text="opt.toUpperCase()"></option>
+                                                </template>
+                                            </select>
+                                        </div>
+                                        <div class="col-span-1 text-right">
+                                            <button type="button" @click="removeUnidad(uIdx)" class="text-slate-400 hover:text-rose-500 text-xs">
+                                                <i class="fa-solid fa-trash-can"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 text-[10px] font-bold text-slate-500">
+                                        <span>1 <span class="uppercase text-slate-800 dark:text-slate-200" x-text="u.nombre || '...'"></span> =</span>
+                                        <input type="number" step="any" min="0.000001" :name="`unidades[${uIdx}][equiv_valor]`" x-model="u.equiv_valor" required placeholder="Ej. 2 o 15"
+                                            class="w-24 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-2 py-0.5 text-[11px] font-black text-cyan-700 dark:text-cyan-300">
+                                        <span class="uppercase font-black text-cyan-700 dark:text-cyan-300" x-text="u.equiv_unidad"></span>
+                                    </div>
+                                </div>
+                            </template>
                         </div>
                     </div>
 
@@ -734,7 +887,11 @@
                     unidad_medida: 'kg',
                     stock_actual: 0,
                     rendimiento_porcentaje: 100,
+                    unidades: [],
                 },
+                showPesoCalc: false,
+                pesoCalc: { nombre: 'cucharilla', cantidad: 10, pesoTotal: '', unidad: 'g' },
+                _uSeq: 1,
 
                 // Modal 2: Pelar Lote
                 pelarOpen: false,
@@ -765,23 +922,99 @@
                 openCreate() {
                     this.editingId = null;
                     this.showCalc = false;
-                    this.form = { nombre: '', unidad_medida: 'kg', stock_actual: 0, rendimiento_porcentaje: 100 };
+                    this.showPesoCalc = false;
+                    this.form = { nombre: '', unidad_medida: 'kg', stock_actual: 0, rendimiento_porcentaje: 100, unidades: [] };
                     this.modalOpen = true;
                 },
                 openEdit(ins) {
                     this.editingId = ins.id;
                     this.showCalc = false;
+                    this.showPesoCalc = false;
                     const uRaw = (ins.unidad_medida || 'kg').toLowerCase().trim();
                     const uNorm = ['kilo', 'kilos', 'kilogramo', 'kilogramos'].includes(uRaw) ? 'kg'
                         : (['gramo', 'gramos', 'gr'].includes(uRaw) ? 'g'
                         : (['litros', 'lt', 'l'].includes(uRaw) ? 'litro' : uRaw));
+                    const pesoKg = { kg: 1, g: 0.001, libra: 0.5, cuartilla: 2.875, arroba: 11.5, quintal: 46 };
+                    const unidadesFmt = (ins.unidades || []).map(u => {
+                        const fb = parseFloat(u.factor_base) || 0;
+                        let eqVal = fb;
+                        let eqUnit = uNorm;
+                        if (pesoKg[uNorm]) {
+                            const kgVal = fb * pesoKg[uNorm];
+                            if (kgVal > 0 && kgVal < 1) {
+                                eqUnit = 'g';
+                                eqVal = Math.round(kgVal * 1000 * 1000) / 1000;
+                            } else {
+                                eqUnit = 'kg';
+                                eqVal = Math.round(kgVal * 10000) / 10000;
+                            }
+                        } else if (uNorm === 'litro' && fb > 0 && fb < 1) {
+                            eqUnit = 'ml';
+                            eqVal = Math.round(fb * 1000 * 100) / 100;
+                        }
+                        return {
+                            _uid: 'u_' + (this._uSeq++),
+                            nombre: u.nombre || '',
+                            tipo: u.tipo || 'empaque',
+                            equiv_valor: eqVal,
+                            equiv_unidad: eqUnit,
+                        };
+                    });
                     this.form = {
                         nombre: ins.nombre,
                         unidad_medida: uNorm,
                         stock_actual: ins.stock_actual || 0,
                         rendimiento_porcentaje: ins.rendimiento_porcentaje || 100,
+                        unidades: unidadesFmt,
                     };
                     this.modalOpen = true;
+                },
+                equivUnitOptions() {
+                    const u = (this.form.unidad_medida || '').toLowerCase();
+                    if (['kg', 'g', 'libra', 'cuartilla', 'arroba', 'quintal'].includes(u)) {
+                        return Array.from(new Set(['g', 'kg', u]));
+                    }
+                    if (['litro', 'ml'].includes(u)) {
+                        return ['ml', 'litro'];
+                    }
+                    if (['unidad', 'docena', 'maple'].includes(u)) {
+                        return Array.from(new Set(['unidad', 'docena', 'maple', u]));
+                    }
+                    return [u || 'unidad'];
+                },
+                addUnidad(preset = null) {
+                    const opts = this.equivUnitOptions();
+                    const defaultEq = opts.includes('g') ? 'g' : (opts.includes('ml') ? 'ml' : opts[0]);
+                    this.form.unidades.push({
+                        _uid: 'u_' + (this._uSeq++),
+                        nombre: preset ? preset.nombre : '',
+                        tipo: preset ? preset.tipo : 'empaque',
+                        equiv_valor: preset ? preset.equiv_valor : '',
+                        equiv_unidad: preset ? preset.equiv_unidad : defaultEq,
+                    });
+                },
+                removeUnidad(idx) {
+                    this.form.unidades.splice(idx, 1);
+                },
+                pesoCalcPromedio() {
+                    const c = parseFloat(this.pesoCalc.cantidad) || 0;
+                    const p = parseFloat(this.pesoCalc.pesoTotal) || 0;
+                    if (c <= 0 || p <= 0) return 0;
+                    return Math.round((p / c) * 1000) / 1000;
+                },
+                aplicarPesoCalc() {
+                    const prom = this.pesoCalcPromedio();
+                    if (prom <= 0) return;
+                    const nom = (this.pesoCalc.nombre || 'cucharilla').trim().toLowerCase();
+                    const existing = this.form.unidades.find(x => (x.nombre || '').toLowerCase() === nom);
+                    if (existing) {
+                        existing.equiv_valor = prom;
+                        existing.equiv_unidad = this.pesoCalc.unidad;
+                        existing.tipo = 'cocina';
+                    } else {
+                        this.addUnidad({ nombre: nom, tipo: 'cocina', equiv_valor: prom, equiv_unidad: this.pesoCalc.unidad });
+                    }
+                    this.showPesoCalc = false;
                 },
                 calcularPorcentajePreview() {
                     if (this.calcModo === 'limpio_cascara') {

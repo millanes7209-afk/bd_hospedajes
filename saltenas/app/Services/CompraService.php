@@ -54,7 +54,7 @@ class CompraService
                 }
 
                 $cantidad = (float)str_replace(',', '.', (string)($item['cantidad'] ?? 0));
-                $precioUnitario = round((float)str_replace(',', '.', (string)($item['precio_unitario'] ?? 0)), 2);
+                $precioUnitario = round((float)str_replace(',', '.', (string)($item['precio_unitario'] ?? 0)), 4);
 
                 if ($cantidad <= 0 || $precioUnitario <= 0) {
                     continue;
@@ -62,7 +62,7 @@ class CompraService
 
                 $subtotalCalculado = round($cantidad * $precioUnitario, 2);
                 $subtotalEnviado = isset($item['subtotal']) ? round((float)str_replace(',', '.', (string)$item['subtotal']), 2) : 0;
-                // Preservar el total exacto pagado cuando el precio unitario se redondea a 2 decimales
+                // Preservar el total exacto pagado cuando el precio unitario se redondea a 4 decimales
                 $subtotal = ($subtotalEnviado > 0 && abs($subtotalEnviado - $subtotalCalculado) <= 0.15)
                     ? $subtotalEnviado
                     : $subtotalCalculado;
@@ -70,7 +70,7 @@ class CompraService
 
                 $itemsValidos[] = [
                     'insumo' => $insumo,
-                    'cantidad' => $cantidad,
+                    'cantidad' => round($cantidad, 6),
                     'precio_unitario' => $precioUnitario,
                     'subtotal' => $subtotal,
                 ];

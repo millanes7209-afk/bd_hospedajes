@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Insumo;
 use App\Models\InsumoMovimiento;
 use App\Models\InsumoPrecioHistorial;
+use App\Models\InsumoUnidad;
 use App\Services\SchemaSyncService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -21,7 +22,8 @@ class InsumoController extends Controller
         $insumos = Insumo::with([
             'preciosHistorial' => function ($q) {
                 $q->orderBy('vigente_desde', 'desc')->orderBy('id', 'desc');
-            }
+            },
+            'unidades',
         ])
         ->orderByRaw('CASE WHEN stock_actual > 0 THEN 0 ELSE 1 END')
         ->orderBy('nombre')
@@ -53,6 +55,13 @@ class InsumoController extends Controller
             'ultimo_precio' => (float)$i->ultimo_precio,
             'precio_neto' => (float)$i->precio_neto,
             'rendimiento_porcentaje' => (float)($i->rendimiento_porcentaje ?? 100),
+            'unidades' => $i->unidades->map(fn($u) => [
+                'id' => $u->id,
+                'nombre' => $u->nombre,
+                'tipo' => $u->tipo ?? 'empaque',
+                'factor_base' => (float)$u->factor_base,
+                'nota' => $u->nota,
+            ])->values(),
         ])->values();
 
         return view('insumos.index', compact(
@@ -91,13 +100,17 @@ class InsumoController extends Controller
 
         $rend = $request->filled('rendimiento_porcentaje') ? (float)$request->rendimiento_porcentaje : 100.0;
 
-        Insumo::create([
-            'nombre' => $nombre,
-            'unidad_medida' => strtolower(trim($request->unidad_medida)),
-            'stock_actual' => $request->stock_actual ? (float)$request->stock_actual : 0,
-            'stock_minimo' => $request->stock_minimo ? (float)$request->stock_minimo : 0,
-            'rendimiento_porcentaje' => max(1, min(100, $rend)),
-        ]);
+        DB::transaction(function () use ($request, $nombre, $rend) {
+            $insumo = Insumo::create([
+                'nombre' => $nombre,
+                'unidad_medida' => InsumoUnidad::normalizarNombre((string)$request->unidad_medida),
+                'stock_actual' => $request->stock_actual ? (float)$request->stock_actual : 0,
+                'stock_minimo' => $request->stock_minimo ? (float)$request->stock_minimo : 0,
+                'rendimiento_porcentaje' => max(1, min(100, $rend)),
+            ]);
+
+            $this->syncUnidades($insumo, $request->input('unidades', []));
+        });
 
         return redirect()->route('insumos.index')
             ->with('success', 'Insumo "' . strtoupper($nombre) . '" creado correctamente.');
@@ -137,13 +150,19 @@ class InsumoController extends Controller
             ? max(1, min(100, (float)$request->rendimiento_porcentaje))
             : (float)($insumo->rendimiento_porcentaje ?? 100);
 
-        $insumo->update([
-            'nombre' => $nombre,
-            'unidad_medida' => strtolower(trim($request->unidad_medida)),
-            'stock_actual' => $request->has('stock_actual') && $request->stock_actual !== '' ? (float)$request->stock_actual : $insumo->stock_actual,
-            'stock_minimo' => $request->has('stock_minimo') && $request->stock_minimo !== '' ? (float)$request->stock_minimo : $insumo->stock_minimo,
-            'rendimiento_porcentaje' => $rend,
-        ]);
+        DB::transaction(function () use ($request, $insumo, $nombre, $rend) {
+            $insumo->update([
+                'nombre' => $nombre,
+                'unidad_medida' => InsumoUnidad::normalizarNombre((string)$request->unidad_medida),
+                'stock_actual' => $request->has('stock_actual') && $request->stock_actual !== '' ? (float)$request->stock_actual : $insumo->stock_actual,
+                'stock_minimo' => $request->has('stock_minimo') && $request->stock_minimo !== '' ? (float)$request->stock_minimo : $insumo->stock_minimo,
+                'rendimiento_porcentaje' => $rend,
+            ]);
+
+            if ($request->has('sync_unidades')) {
+                $this->syncUnidades($insumo, $request->input('unidades', []));
+            }
+        });
 
         return redirect()->route('insumos.index')
             ->with('success', 'Insumo "' . strtoupper($insumo->nombre) . '" actualizado correctamente.');
@@ -283,7 +302,7 @@ class InsumoController extends Controller
         ]);
 
         $insumo = Insumo::with('preciosHistorial')->findOrFail($request->insumo_id);
-        $cantBase = $this->normalizarCantidad((float)$request->cantidad, $request->unidad_ingresada, $insumo->unidad_medida);
+        $cantBase = $insumo->convertirAUnidadBase((float)$request->cantidad, $request->unidad_ingresada);
         $hoyBolivia = Carbon::now('America/La_Paz')->format('Y-m-d');
         $costoEstimado = round($cantBase * (float)$insumo->ultimo_precio, 2);
 
@@ -358,24 +377,85 @@ class InsumoController extends Controller
             ->with('success', 'Insumo "' . strtoupper($nombre) . '" eliminado correctamente.');
     }
 
-    private function normalizarCantidad(float $cantidad, ?string $unidadIngresada, string $unidadBase): float
+    /**
+     * Sincroniza las presentaciones / equivalencias personalizadas de un insumo
+     * (ej. Caldos: 1 cajita = 2 caldito, 1 paquete = 48 caldito; Gelatina: 1 sobre = 15 g).
+     */
+    private function syncUnidades(Insumo $insumo, $unidadesInput): void
     {
-        $base = strtolower(trim($unidadBase));
-        $ing = strtolower(trim((string)$unidadIngresada));
+        if (!is_array($unidadesInput)) {
+            $unidadesInput = [];
+        }
 
-        if (in_array($base, ['kg', 'kilo', 'kilos', 'kilogramo', 'kilogramos']) && in_array($ing, ['g', 'gr', 'gramos', 'gramo'])) {
-            return $cantidad / 1000;
+        $baseNorm = InsumoUnidad::normalizarNombre((string)$insumo->unidad_medida);
+        InsumoUnidad::where('insumo_id', $insumo->id)->delete();
+
+        $guardados = [];
+        foreach ($unidadesInput as $u) {
+            if (!is_array($u)) continue;
+            $nombreRaw = trim((string)($u['nombre'] ?? ''));
+            $nombreNorm = InsumoUnidad::normalizarNombre($nombreRaw);
+            $equivValor = (float)str_replace(',', '.', (string)($u['equiv_valor'] ?? $u['factor_base'] ?? 0));
+            $equivUnidad = trim((string)($u['equiv_unidad'] ?? ''));
+            $tipo = in_array($u['tipo'] ?? 'empaque', ['empaque', 'cocina'], true) ? $u['tipo'] : 'empaque';
+            $nota = trim((string)($u['nota'] ?? '')) ?: null;
+
+            if ($nombreNorm === '' || $nombreNorm === $baseNorm || $equivValor <= 0) {
+                continue;
+            }
+            if (isset($guardados[$nombreNorm])) {
+                continue;
+            }
+
+            // Convertir el valor de equivalencia a la unidad base (ej. 15 g -> 0.015 kg; 4 g -> 0.000087 quintal)
+            $factorBase = $equivUnidad !== ''
+                ? $this->convertirUnidadEstandar($equivValor, $equivUnidad, $baseNorm)
+                : $equivValor;
+
+            if ($factorBase <= 0) {
+                continue;
+            }
+
+            InsumoUnidad::create([
+                'insumo_id' => $insumo->id,
+                'nombre' => $nombreNorm,
+                'tipo' => $tipo,
+                'factor_base' => round($factorBase, 6),
+                'nota' => $nota,
+            ]);
+
+            $guardados[$nombreNorm] = true;
         }
-        if ($base === 'g' && in_array($ing, ['kg', 'kilo', 'kilos', 'kilogramo', 'kilogramos'])) {
-            return $cantidad * 1000;
+    }
+
+    private function convertirUnidadEstandar(float $cantidad, string $unidadOrigen, string $unidadBase): float
+    {
+        $ing = InsumoUnidad::normalizarNombre($unidadOrigen);
+        $base = InsumoUnidad::normalizarNombre($unidadBase);
+        if ($ing === '' || $ing === $base) {
+            return $cantidad;
         }
-        if (in_array($base, ['litro', 'l']) && in_array($ing, ['ml', 'mililitro', 'mililitros'])) {
-            return $cantidad / 1000;
+
+        $pesoKg = ['kg' => 1.0, 'g' => 0.001, 'libra' => 0.5, 'cuartilla' => 2.875, 'arroba' => 11.5, 'quintal' => 46.0];
+        if (isset($pesoKg[$ing], $pesoKg[$base])) {
+            return $cantidad * ($pesoKg[$ing] / $pesoKg[$base]);
         }
-        if ($base === 'ml' && in_array($ing, ['litro', 'l', 'litros'])) {
-            return $cantidad * 1000;
+
+        $volLt = ['litro' => 1.0, 'ml' => 0.001];
+        if (isset($volLt[$ing], $volLt[$base])) {
+            return $cantidad * ($volLt[$ing] / $volLt[$base]);
+        }
+
+        $contU = ['unidad' => 1.0, 'docena' => 12.0, 'maple' => 30.0];
+        if (isset($contU[$ing], $contU[$base])) {
+            return $cantidad * ($contU[$ing] / $contU[$base]);
         }
 
         return $cantidad;
+    }
+
+    private function normalizarCantidad(float $cantidad, ?string $unidadIngresada, string $unidadBase): float
+    {
+        return $this->convertirUnidadEstandar($cantidad, (string)$unidadIngresada, $unidadBase);
     }
 }

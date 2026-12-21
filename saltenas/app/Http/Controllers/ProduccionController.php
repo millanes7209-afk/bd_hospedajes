@@ -62,9 +62,13 @@ class ProduccionController extends Controller
                 'insumo_id' => $r->insumo_id,
                 'insumo_nombre' => $r->insumo->nombre ?? 'Insumo',
                 'unidad' => strtolower($r->insumo->unidad_medida ?? 'kg'),
-                'cantidad_base' => (float)$r->cantidad_usada,
+                'modo_calculo' => $r->modo_calculo ?? 'cantidad',
+                'monto_fijo_bs' => $r->esPorMontoBs() ? (float)($r->monto_fijo_bs ?? 0) : null,
+                'cantidad_ingresada' => $r->cantidad_ingresada !== null ? (float)$r->cantidad_ingresada : null,
+                'unidad_ingresada' => $r->unidad_ingresada,
+                'cantidad_base' => $r->insumo ? round($r->cantidadNetaEquivalente(), 6) : (float)$r->cantidad_usada,
                 'rendimiento_porcentaje' => (float)($r->insumo->rendimiento_porcentaje ?? 100),
-                'cantidad_bruta_base' => $r->insumo ? round($r->insumo->cantidadBruta((float)$r->cantidad_usada), 4) : (float)$r->cantidad_usada,
+                'cantidad_bruta_base' => $r->insumo ? round($r->cantidadBrutaDescontar(), 6) : (float)$r->cantidad_usada,
                 'stock_disponible' => (float)($r->insumo->stock_actual ?? 0),
                 'precio_compra' => (float)($r->insumo->ultimo_precio ?? 0),
             ])->values(),
@@ -143,12 +147,13 @@ class ProduccionController extends Controller
 
             foreach ($prep->receta as $item) {
                 if ($item->insumo) {
-                    $cantidadNeta = (float)$item->cantidad_usada * $numTandas;
-                    $cantidadBruta = $item->insumo->cantidadBruta($cantidadNeta);
-                    $precioInsumo = (float)$item->insumo->ultimo_precio;
-                    $costoTotal += ($cantidadBruta * $precioInsumo);
+                    $cantidadBruta = $item->cantidadBrutaDescontar($request->fecha) * $numTandas;
+                    $costoItem = $item->costoLoteItem($request->fecha) * $numTandas;
+                    $costoTotal += $costoItem;
 
-                    $item->insumo->decrement('stock_actual', $cantidadBruta);
+                    if ($cantidadBruta > 0) {
+                        $item->insumo->decrement('stock_actual', round($cantidadBruta, 6));
+                    }
                 }
             }
 
@@ -186,8 +191,10 @@ class ProduccionController extends Controller
             if ($prep) {
                 foreach ($prep->receta as $item) {
                     if ($item->insumo) {
-                        $cantDevolver = $item->insumo->cantidadBruta((float)$item->cantidad_usada * $numTandas);
-                        $item->insumo->increment('stock_actual', $cantDevolver);
+                        $cantDevolver = $item->cantidadBrutaDescontar($tanda->fecha) * $numTandas;
+                        if ($cantDevolver > 0) {
+                            $item->insumo->increment('stock_actual', round($cantDevolver, 6));
+                        }
                     }
                 }
 

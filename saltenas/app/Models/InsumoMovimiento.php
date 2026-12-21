@@ -25,8 +25,8 @@ class InsumoMovimiento extends Model
 
     protected $casts = [
         'fecha' => 'date',
-        'cantidad' => 'decimal:3',
-        'cantidad_destino' => 'decimal:3',
+        'cantidad' => 'decimal:6',
+        'cantidad_destino' => 'decimal:6',
         'costo_estimado' => 'decimal:2',
     ];
 

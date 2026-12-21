@@ -492,12 +492,18 @@
                                                 <tr>
                                                     <td class="py-1.5 px-2.5 font-bold text-slate-800 dark:text-slate-200 uppercase">
                                                         <span x-text="r.insumo_nombre"></span>
-                                                        <span x-show="(r.rendimiento_porcentaje || 100) < 100" x-cloak
+                                                        <span x-show="r.modo_calculo === 'monto_bs'" x-cloak
+                                                            class="block text-[9px] font-bold text-indigo-600 dark:text-indigo-400"
+                                                            x-text="`Bs. ${((r.monto_fijo_bs || 0) * (multiplicador || 1)).toFixed(2)} (valor fijo)`"></span>
+                                                        <span x-show="r.modo_calculo !== 'monto_bs' && r.unidad_ingresada && r.unidad_ingresada !== r.unidad" x-cloak
+                                                            class="block text-[9px] font-bold text-cyan-600 dark:text-cyan-400"
+                                                            x-text="`${Math.round((r.cantidad_ingresada || 0) * (multiplicador || 1) * 1000) / 1000} ${r.unidad_ingresada}`"></span>
+                                                        <span x-show="r.modo_calculo !== 'monto_bs' && (r.rendimiento_porcentaje || 100) < 100" x-cloak
                                                             class="block text-[9px] font-bold text-amber-600 dark:text-amber-400"
                                                             x-text="`${formatCant(r.cantidad_base * (multiplicador || 1), r.unidad)} neto (${r.rendimiento_porcentaje}% útil)`"></span>
                                                     </td>
                                                     <td class="py-1.5 px-2.5 text-right font-black text-rose-600 dark:text-rose-400"
-                                                        x-text="formatCant((r.cantidad_bruta_base || r.cantidad_base) * (multiplicador || 1), r.unidad)"></td>
+                                                        x-text="r.modo_calculo === 'monto_bs' && (r.cantidad_bruta_base || 0) <= 0 ? 'SIN PRECIO' : formatCant((r.cantidad_bruta_base || r.cantidad_base) * (multiplicador || 1), r.unidad)"></td>
                                                     <td class="py-1.5 px-2.5 text-right font-bold"
                                                         :class="r.stock_disponible < ((r.cantidad_bruta_base || r.cantidad_base) * (multiplicador || 1)) ? 'text-rose-500' : 'text-slate-400'"
                                                         x-text="formatCant(r.stock_disponible, r.unidad)"></td>
@@ -690,13 +696,18 @@
         function formatCantidadLegible(cant, unidad) {
             const val = parseFloat(cant) || 0;
             const u = (unidad || '').toLowerCase();
-            if (u === 'kg' && val > 0 && val < 1) {
-                return `${Math.round(val * 1000 * 100) / 100} G`;
+            const pesoKg = { kg: 1, g: 0.001, libra: 0.5, cuartilla: 2.875, arroba: 11.5, quintal: 46 };
+            if (pesoKg[u] !== undefined) {
+                const kg = val * pesoKg[u];
+                if (kg > 0 && kg < 1) {
+                    return `${Math.round(kg * 1000 * 100) / 100} G`;
+                }
+                return `${Math.round(kg * 1000) / 1000} KG`;
             }
             if ((u === 'litro' || u === 'l') && val > 0 && val < 1) {
                 return `${Math.round(val * 1000 * 100) / 100} ML`;
             }
-            const clean = Math.round(val * 1000) / 1000;
+            const clean = Math.round(val * 10000) / 10000;
             return `${clean} ${u.toUpperCase()}`;
         }
 

@@ -21,7 +21,7 @@ class InsumoPrecioHistorial extends Model
     ];
 
     protected $casts = [
-        'precio' => 'decimal:2',
+        'precio' => 'decimal:4',
         'vigente_desde' => 'date',
     ];
 
