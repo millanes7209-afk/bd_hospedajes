@@ -338,7 +338,7 @@
                             class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none uppercase">
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3">
+                    <div :class="editingId ? 'grid grid-cols-2 gap-3' : 'grid grid-cols-1 gap-3'">
                         <div>
                             <label class="block text-[11px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">
                                 UNIDAD <span class="text-amber-500">*</span>
@@ -364,6 +364,7 @@
                             </select>
                         </div>
 
+                        <template x-if="editingId">
                         <div>
                             <label class="block text-[11px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">
                                 STOCK ALMACÉN
@@ -372,6 +373,7 @@
                                 @focus="$event.target.select()" @click="$event.target.select()"
                                 class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none">
                         </div>
+                        </template>
                     </div>
 
                     <!-- RENDIMIENTO ÚTIL (%) EDITABLE EN TODOS LOS INSUMOS + MINICALCULADORA DUAL -->
@@ -479,6 +481,7 @@
                         </div>
                     </div>
 
+                    <template x-if="editingId">
                     <input type="hidden" name="sync_unidades" value="1">
 
                     <!-- PRESENTACIONES / EQUIVALENCIAS PERSONALIZADAS (empaques y medidas de cocina) -->
@@ -596,6 +599,7 @@
                         </div>
                     </div>
 
+                    </template>
                     <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                         <button type="button" @click="modalOpen = false"
                             class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold uppercase">

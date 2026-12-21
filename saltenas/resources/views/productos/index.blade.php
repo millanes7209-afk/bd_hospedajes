@@ -17,7 +17,7 @@
                 :class="activeTab === 'preparaciones' ? 'bg-amber-500 text-slate-950 font-black shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800 font-bold'"
                 class="px-2 sm:px-4 py-2.5 rounded-xl text-[11px] sm:text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 text-center">
                 <i class="fa-solid fa-bowl-rice"></i>
-                <span>MASA/JIGOTE</span>
+                <span>MASAS</span>
             </button>
 
             <button type="button" @click="activeTab = 'variantes'; history.replaceState(null, '', '?tab=variantes')"

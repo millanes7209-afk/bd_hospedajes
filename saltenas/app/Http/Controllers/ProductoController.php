@@ -15,7 +15,7 @@ class ProductoController extends Controller
     {
         SchemaSyncService::ensureUpdatedColumns();
 
-        $requestedTab = $request->get('tab', old('tab', 'variantes'));
+        $requestedTab = $request->get('tab', old('tab', 'preparaciones'));
 
         // Compatibilidad hacia atrás: Insumos ahora vive en CAJA -> INSUMOS
         if ($requestedTab === 'insumos') {
@@ -29,7 +29,7 @@ class ProductoController extends Controller
 
         $tab = in_array($requestedTab, ['preparaciones', 'variantes', 'promos'])
             ? $requestedTab
-            : 'variantes';
+            : 'preparaciones';
 
         $insumos = Insumo::with([
             'preciosHistorial' => function ($q) {
