@@ -7,6 +7,7 @@
         activeTab: '{{ $tab }}',
         insumos: {{ json_encode($insumosJson) }},
         preparaciones: {{ json_encode($preparacionesJson) }},
+        gramajes: {{ json_encode($gramajesTapaJson) }},
         variantes: {{ json_encode($variantesJson) }},
         promociones: {{ json_encode($promocionesJson) }}
     })">
@@ -882,8 +883,9 @@
                                             <template x-if="comp.tipo_componente === 'preparacion' && comp.prep_tipo === 'masa'">
                                                 <select :name="`componentes[${idx}][gramos_por_tapa]`" x-model.number="comp.gramos_por_tapa" @change="updateCompCost(idx)"
                                                     class="w-full bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded px-1 py-1 text-[10px] font-black text-rose-700 dark:text-rose-300 uppercase">
-                                                    <option value="45">TAPA 45 G</option>
-                                                    <option value="38">TAPA 38 G</option>
+                                                    <template x-for="g in gramajesList" :key="g.id">
+                                                        <option :value="g.gramos" x-text="`TAPA ${g.gramos} G`"></option>
+                                                    </template>
                                                 </select>
                                             </template>
                                             <template x-if="comp.tipo_componente === 'preparacion' && comp.prep_tipo === 'jigote'">
@@ -1031,6 +1033,7 @@
                 activeTab: config.activeTab || 'variantes',
                 insumosList: config.insumos || [],
                 preparacionesList: config.preparaciones || [],
+                gramajesList: config.gramajes || [],
                 variantesList: config.variantes || [],
                 promocionesList: config.promociones || [],
             };

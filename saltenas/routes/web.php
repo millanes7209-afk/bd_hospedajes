@@ -14,6 +14,7 @@ use App\Http\Controllers\CierreDiarioController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\DespachoController;
 use App\Http\Controllers\ProduccionController;
+use App\Http\Controllers\TapaGramajeController;
 
 // Rutas Públicas
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
@@ -71,6 +72,7 @@ Route::middleware(['auth'])->group(function () {
     // Producción Central: Preparaciones & Armado en 2 Tiempos (COCINA)
     Route::get('/produccion', [ProduccionController::class, 'index'])->name('produccion.index');
     Route::post('/produccion/tanda', [ProduccionController::class, 'storeTanda'])->name('produccion.tanda.store');
+    Route::post('/produccion/gramajes', [TapaGramajeController::class, 'store'])->name('produccion.gramajes.store');
     Route::delete('/produccion/tanda/{id}', [ProduccionController::class, 'destroyTanda'])->name('produccion.tanda.destroy');
     Route::post('/produccion/armado', [ProduccionController::class, 'storeArmado'])->name('produccion.armado.store');
     Route::delete('/produccion/armado/{id}', [ProduccionController::class, 'destroyArmado'])->name('produccion.armado.destroy');

@@ -32,6 +32,11 @@ class Preparacion extends Model
         return $this->hasMany(ProduccionTanda::class, 'preparacion_id');
     }
 
+    public function tapasStock()
+    {
+        return $this->hasMany(PreparacionTapaStock::class, 'preparacion_id');
+    }
+
     public function receta()
     {
         return $this->hasMany(PreparacionReceta::class, 'preparacion_id');

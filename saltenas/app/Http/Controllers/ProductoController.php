@@ -6,6 +6,7 @@ use App\Models\Insumo;
 use App\Models\Preparacion;
 use App\Models\Promocion;
 use App\Models\VarianteSaltena;
+use App\Models\TapaGramaje;
 use App\Services\SchemaSyncService;
 use Illuminate\Http\Request;
 
@@ -54,6 +55,7 @@ class ProductoController extends Controller
         ])->orderBy('nombre')->get();
 
         $promociones = Promocion::with('variante')->orderBy('nombre')->get();
+        $gramajesTapaJson = TapaGramaje::where('activo', true)->orderBy('gramos')->get()->map(fn($g) => ['id'=>$g->id,'gramos'=>(float)$g->gramos])->values();
 
         // Datos JSON para reactividad instantánea en modales CRUD (Alpine.js)
         $insumosJson = $insumos->map(fn($i) => [
@@ -123,7 +125,8 @@ class ProductoController extends Controller
             'insumosJson',
             'preparacionesJson',
             'variantesJson',
-            'promocionesJson'
+            'promocionesJson',
+            'gramajesTapaJson'
         ));
     }
 }

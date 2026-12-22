@@ -7,10 +7,12 @@ use App\Models\Preparacion;
 use App\Models\VariantePrecioHistorial;
 use App\Models\VarianteReceta;
 use App\Models\VarianteSaltena;
+use App\Models\TapaGramaje;
 use App\Services\SchemaSyncService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class VarianteSaltenaController extends Controller
 {
@@ -47,7 +49,7 @@ class VarianteSaltenaController extends Controller
                 'nombre' => 'required|string|max:255',
                 'precio_venta' => 'required|numeric|min:0.01',
                 'componentes' => 'nullable|array',
-                'componentes.*.gramos_por_tapa' => 'nullable|in:38,45',
+                'componentes.*.gramos_por_tapa' => ['nullable', 'numeric', Rule::in(TapaGramaje::where('activo', true)->pluck('gramos')->map(fn($g)=>(float)$g)->all())],
             ], [
                 'nombre.required' => 'El nombre de la salteña es obligatorio.',
                 'precio_venta.required' => 'El precio de venta al público es obligatorio.',
@@ -133,7 +135,7 @@ class VarianteSaltenaController extends Controller
                 'nombre' => 'required|string|max:255',
                 'precio_venta' => 'required|numeric|min:0.01',
                 'componentes' => 'nullable|array',
-                'componentes.*.gramos_por_tapa' => 'nullable|in:38,45',
+                'componentes.*.gramos_por_tapa' => ['nullable', 'numeric', Rule::in(TapaGramaje::where('activo', true)->pluck('gramos')->map(fn($g)=>(float)$g)->all())],
             ], [
                 'nombre.required' => 'El nombre de la variante es obligatorio.',
                 'precio_venta.required' => 'El precio de venta es obligatorio.',
@@ -293,7 +295,7 @@ class VarianteSaltenaController extends Controller
                 if (!$prep) continue;
                 $gramosSolicitados = (float)($comp['gramos_por_tapa'] ?? 45);
                 $gramosPorTapa = strtolower($prep->tipo_preparacion ?? 'masa') === 'masa'
-                    ? (in_array($gramosSolicitados, [38.0, 45.0], true) ? $gramosSolicitados : 45)
+                    ? ($gramosSolicitados > 0 ? $gramosSolicitados : 45)
                     : null;
                 VarianteReceta::create([
                     'variante_id' => $varianteId,

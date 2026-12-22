@@ -6,6 +6,7 @@
     <div class="space-y-6" x-data="cocinaManager({
         activeTab: '{{ $tab }}',
         preparaciones: {{ json_encode($preparacionesJson) }},
+        gramajes: {{ json_encode($gramajesTapa->map(fn($g)=>['id'=>$g->id,'gramos'=>(float)$g->gramos])->values()) }},
         variantes: {{ json_encode($variantesJson) }}
     })">
 
@@ -75,7 +76,7 @@
         <!-- ============================================================== -->
         <!-- PESTAÑA 1: 1. PREPARAR (SIN FORMULARIO ABIERTO)                -->
         <!-- ============================================================== -->
-        <div x-show="activeTab === 'tandas'" x-cloak class="space-y-4" x-data="{ adjustingId: null, nuevoStock: '', nuevoStock38: '' }">
+        <div x-show="activeTab === 'tandas'" x-cloak class="space-y-4" x-data="{ adjustingId: null, nuevoStock: '', stockAjuste: {} }">
             <div class="flex items-center justify-between gap-3">
                 <div>
                     <h1 class="text-lg sm:text-xl font-black text-slate-900 dark:text-white uppercase flex items-center gap-2">
@@ -85,10 +86,18 @@
                         LISTOS PARA ARMAR SALTEÑAS
                     </p>
                 </div>
-                <button type="button" @click="$dispatch('abrir-modal-preparar')"
-                    class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase tracking-wider shadow-sm transition-all flex items-center gap-1.5 shrink-0">
-                    <i class="fa-solid fa-plus"></i> PREPARAR
-                </button>
+                <div class="flex flex-col sm:flex-row gap-2 items-stretch">
+                    <form action="{{ route('produccion.gramajes.store') }}" method="POST" class="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2 py-1">
+                        @csrf
+                        <label class="text-[9px] font-black uppercase text-slate-500">Nuevo tamano (g)</label>
+                        <input type="number" name="gramos" min="1" max="200" step="1" required placeholder="50" class="w-14 bg-slate-50 dark:bg-slate-950 border rounded px-2 py-1 text-xs font-bold">
+                        <button class="px-2 py-1 rounded-lg bg-amber-500 text-slate-950 font-black text-[10px] uppercase">AGREGAR</button>
+                    </form>
+                    <button type="button" @click="$dispatch('abrir-modal-preparar')"
+                        class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase tracking-wider shadow-sm transition-all flex items-center justify-center gap-1.5 shrink-0">
+                        <i class="fa-solid fa-plus"></i> PREPARAR
+                    </button>
+                </div>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -114,9 +123,14 @@
                                         </span>
                                     </div>
                                     <div class="flex items-center gap-2">
-                                        <span class="text-xs font-black text-emerald-600 dark:text-emerald-400">45 g: {{ number_format((float)$prep->stock_tapas_45, 0) }} | 38 g: {{ number_format((float)$prep->stock_tapas_38, 0) }}</span>
+                                        <div class="flex flex-wrap justify-end gap-x-2 text-xs font-black text-emerald-600 dark:text-emerald-400">
+                                            @foreach($gramajesTapa as $gramaje)
+                                                @php($stockTapa = $prep->tapasStock->firstWhere('gramaje_id', $gramaje->id))
+                                                <span>{{ (float)$gramaje->gramos }} g: {{ number_format((float)($stockTapa->stock ?? 0), 0) }}</span>
+                                            @endforeach
+                                        </div>
                                         <button type="button"
-                                            @click="adjustingId = (adjustingId === {{ $prep->id }} ? null : {{ $prep->id }}); nuevoStock = '{{ (float)$prep->stock_tapas_45 }}'; nuevoStock38 = '{{ (float)$prep->stock_tapas_38 }}'"
+                                            @click="adjustingId = (adjustingId === {{ $prep->id }} ? null : {{ $prep->id }}); stockAjuste = {{ json_encode($prep->tapasStock->mapWithKeys(fn($st)=>[$st->gramaje_id=>(float)$st->stock])) }}"
                                             class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-amber-500 transition-all text-xs"
                                             title="Ajustar stock manualmente">
                                             <i class="fa-solid fa-sliders"></i>
@@ -128,8 +142,9 @@
                                     <form action="{{ route('produccion.ajuste', $prep->id) }}" method="POST" class="flex items-center gap-2">
                                         @csrf
                                         <span class="text-[10px] font-bold text-amber-800 dark:text-amber-300 uppercase shrink-0">AJUSTAR:</span>
-                                        <label class="text-[10px]">45 g <input type="number" step="1" min="0" name="nuevo_stock_45" x-model="nuevoStock" required class="w-16 bg-white border rounded px-1 py-1 text-xs"></label>
-                                        <label class="text-[10px]">38 g <input type="number" step="1" min="0" name="nuevo_stock_38" x-model="nuevoStock38" required class="w-16 bg-white border rounded px-1 py-1 text-xs"></label>
+                                        @foreach($gramajesTapa as $gramaje)
+                                            <label class="text-[10px]">{{ (float)$gramaje->gramos }} g <input type="number" step="1" min="0" name="stock[{{ $gramaje->id }}]" x-model.number="stockAjuste[{{ $gramaje->id }}]" required class="w-16 bg-white border rounded px-1 py-1 text-xs"></label>
+                                        @endforeach
 
                                         <button type="submit" class="px-2.5 py-1 rounded bg-amber-500 text-slate-950 font-black text-[10px] uppercase">OK</button>
                                         <button type="button" @click="adjustingId = null" class="text-slate-400 hover:text-slate-600 text-xs ml-auto"><i class="fa-solid fa-xmark"></i></button>
@@ -293,7 +308,9 @@
                                         </td>
                                         <td class="py-2.5 px-3 text-right font-black text-rose-600 dark:text-rose-400 whitespace-nowrap">
                                             @if(strtolower($ht->preparacion->tipo_preparacion ?? 'masa') === 'masa')
-                                                +{{ number_format((float)$ht->cantidad_tapas_45, 0) }} de 45 g / +{{ number_format((float)$ht->cantidad_tapas_38, 0) }} de 38 g
+                                                @foreach($ht->tapas as $salida)
+                                                    @if(!$loop->first) / @endif +{{ number_format((float)$salida->cantidad, 0) }} de {{ (float)$salida->gramaje->gramos }} g
+                                                @endforeach
                                             @else
                                                 +{{ number_format((float)$ht->cantidad_producida, 0) }}
                                             @endif
@@ -469,7 +486,7 @@
                                     <label class="block text-[10px] font-black uppercase text-slate-600 dark:text-slate-300">
                                         CANTIDAD PRODUCIDA <span class="text-amber-500">*</span>
                                     </label>
-                                    <template x-if="prepSeleccionada()?.tipo_preparacion === 'masa'"><div class="space-y-2"><p class="text-[10px] text-slate-500" x-text="`Rendimiento orientativo: ${Math.round((prepSeleccionada()?.rinde_cantidad || 0) * multiplicador)} tapas de 45 g. El total real puede variar; registra lo que sali?.`"></p><div class="grid grid-cols-2 gap-2"><label class="text-[10px] font-black">TAPAS 45 g<input type="number" step="1" min="0" name="tapas_45" x-model.number="tapas45" class="w-full"></label><label class="text-[10px] font-black">TAPAS 38 g<input type="number" step="1" min="0" name="tapas_38" x-model.number="tapas38" class="w-full"></label></div></div></template>
+                                    <template x-if="prepSeleccionada()?.tipo_preparacion === 'masa'"><div class="space-y-2"><p class="text-[10px] text-slate-500" x-text="`Rendimiento orientativo: ${Math.round((prepSeleccionada()?.rinde_cantidad || 0) * multiplicador)} tapas de 45 g. Registra el resultado real por tamano.`"></p><div class="grid grid-cols-2 gap-2"><template x-for="g in gramajesTapa" :key="g.id"><label class="text-[10px] font-black"><span x-text="`TAPAS ${g.gramos} g`"></span><input type="number" step="1" min="0" :name="`tapas[${g.id}]`" x-model.number="tapasSalida[g.id]" class="w-full"></label></template></div></div></template>
                                     <template x-if="prepSeleccionada()?.tipo_preparacion !== 'masa'"><input type="number" step="any" min="0.5" name="cantidad_producida" x-model.number="cantidadProducida" required
                                         @focus="$event.target.select()" @click="$event.target.select()"
                                         class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-lg font-black text-rose-600 dark:text-rose-400 text-center focus:border-rose-500 focus:outline-none">
@@ -706,6 +723,7 @@
             return {
                 activeTab: config.activeTab || 'tandas',
                 preparacionesList: config.preparaciones || [],
+                gramajesTapa: config.gramajes || [],
                 variantesList: config.variantes || [],
                 formatCant: formatCantidadLegible,
             };
@@ -717,12 +735,12 @@
                 selectedPrepId: '',
                 multiplicador: 1,
                 cantidadProducida: 30,
-                tapas45: 0, tapas38: 0,
+                tapasSalida: {},
                 currentReceta: [],
                 open() {
                     this.selectedPrepId = '';
                     this.multiplicador = 1;
-                    this.cantidadProducida = 30; this.tapas45 = 0; this.tapas38 = 0;
+                    this.cantidadProducida = 30; this.tapasSalida = {};
                     this.currentReceta = [];
                     this.isOpen = true;
                 },

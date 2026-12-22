@@ -35,4 +35,9 @@ class ProduccionTanda extends Model
     {
         return $this->belongsTo(Preparacion::class, 'preparacion_id');
     }
+
+    public function tapas()
+    {
+        return $this->hasMany(ProduccionTandaTapa::class, 'produccion_tanda_id');
+    }
 }
