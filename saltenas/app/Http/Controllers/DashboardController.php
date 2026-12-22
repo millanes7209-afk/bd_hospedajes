@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Carrito;
 use App\Models\CierreDiario;
 use App\Models\Compra;
+use App\Models\Insumo;
+use App\Models\Preparacion;
+use App\Models\TapaGramaje;
 use App\Models\VarianteSaltena;
 use App\Services\BovedaService;
 use App\Services\ProyeccionVentasService;
@@ -27,6 +30,7 @@ class DashboardController extends Controller
     {
         SchemaSyncService::ensureUpdatedColumns();
 
+        $tab = $request->get('tab', 'resumen') === 'reporte' ? 'reporte' : 'resumen';
         $fechaProyeccion = $request->get('fecha_proyeccion', Carbon::tomorrow()->format('Y-m-d'));
         $carritoId = $request->get('carrito_id');
         $tempMin = $request->get('temp_min');
@@ -63,7 +67,17 @@ class DashboardController extends Controller
         ->orderBy('nombre')
         ->get();
 
+        $saltenasReporte = VarianteSaltena::orderBy('nombre')->get();
+        $gramajesReporte = TapaGramaje::where('activo', true)->orderBy('gramos')->get();
+        $preparacionesReporte = Preparacion::with('tapasStock.gramaje')->orderBy('tipo_preparacion')->orderBy('nombre')->get();
+        $insumosReporte = Insumo::orderBy('nombre')->get();
+
         return view('dashboard', compact(
+            'tab',
+            'saltenasReporte',
+            'gramajesReporte',
+            'preparacionesReporte',
+            'insumosReporte',
             'saldoBoveda',
             'totalCarritos',
             'totalCierresInconsistentes',

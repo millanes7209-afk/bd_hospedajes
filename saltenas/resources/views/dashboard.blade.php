@@ -4,6 +4,63 @@
 
 @section('content')
     <div class="space-y-6">
+        <div class="flex gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+            <a href="{{ route('dashboard', ['tab' => 'resumen']) }}" class="px-4 py-2 rounded-lg text-xs font-black uppercase {{ $tab === 'resumen' ? 'bg-amber-500 text-slate-950' : 'bg-white dark:bg-slate-900 text-slate-500' }}">Resumen</a>
+            <a href="{{ route('dashboard', ['tab' => 'reporte']) }}" class="px-4 py-2 rounded-lg text-xs font-black uppercase {{ $tab === 'reporte' ? 'bg-amber-500 text-slate-950' : 'bg-white dark:bg-slate-900 text-slate-500' }}">Reporte</a>
+        </div>
+        @if($tab === 'reporte')
+            <div class="space-y-6">
+                <section class="bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900/50 rounded-xl overflow-hidden shadow-sm">
+                    <div class="px-5 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2"><i class="fa-solid fa-pie-chart text-amber-500"></i><h2 class="text-sm font-black uppercase">Saltenas armadas</h2></div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 p-4">
+                        @forelse($saltenasReporte as $saltena)
+                            <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4 flex items-center justify-between gap-3">
+                                <div><div class="text-sm font-black uppercase">{{ $saltena->nombre }}</div><span class="text-[10px] uppercase font-bold {{ $saltena->activo ? 'text-emerald-600' : 'text-slate-400' }}">{{ $saltena->activo ? 'Activa' : 'Inactiva' }}</span></div>
+                                <div class="text-right"><span class="block text-[9px] uppercase font-black text-slate-400">Disponibles</span><span class="text-2xl font-black {{ (float)$saltena->stock_armadas > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400' }}">{{ number_format((float)$saltena->stock_armadas, 0) }}</span></div>
+                            </div>
+                        @empty
+                            <p class="text-xs text-slate-400 uppercase p-2">Todavia no hay saltenas registradas.</p>
+                        @endforelse
+                    </div>
+                </section>
+                <section class="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/50 rounded-xl overflow-hidden shadow-sm">
+                    <div class="px-5 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2"><i class="fa-solid fa-bowl-food text-rose-500"></i><h2 class="text-sm font-black uppercase">Masas y jigotes</h2></div>
+                    <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                        @forelse($preparacionesReporte as $preparacion)
+                            @php($esMasaReporte = strtolower($preparacion->tipo_preparacion ?? 'masa') === 'masa')
+                            <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div><span class="text-sm font-black uppercase">{{ $preparacion->nombre }}</span><span class="ml-2 text-[9px] font-black uppercase px-2 py-1 rounded {{ $esMasaReporte ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300' }}">{{ $esMasaReporte ? 'Masa' : 'Jigote' }}</span></div>
+                                <div class="flex flex-wrap gap-2">
+                                    @if($esMasaReporte)
+                                        @foreach($gramajesReporte as $gramajeReporte)
+                                            @php($stockReporte = $preparacion->tapasStock->firstWhere('gramaje_id', $gramajeReporte->id))
+                                            <span class="rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs font-black">{{ (float)$gramajeReporte->gramos }} g: <strong class="{{ (float)($stockReporte->stock ?? 0) > 0 ? 'text-emerald-600' : 'text-slate-400' }}">{{ number_format((float)($stockReporte->stock ?? 0), 0) }}</strong></span>
+                                        @endforeach
+                                    @else
+                                        <span class="rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs font-black">Porciones: <strong class="{{ (float)$preparacion->stock_actual > 0 ? 'text-emerald-600' : 'text-slate-400' }}">{{ number_format((float)$preparacion->stock_actual, 1) }}</strong></span>
+                                    @endif
+                                </div>
+                            </div>
+                        @empty
+                            <p class="text-xs text-slate-400 uppercase p-4">Todavia no hay masas ni jigotes registrados.</p>
+                        @endforelse
+                    </div>
+                </section>
+                <section class="bg-white dark:bg-slate-900 border border-cyan-200 dark:border-cyan-900/50 rounded-xl overflow-hidden shadow-sm">
+                    <div class="px-5 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2"><i class="fa-solid fa-boxes-stacked text-cyan-500"></i><h2 class="text-sm font-black uppercase">Insumos</h2></div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 p-4">
+                        @forelse($insumosReporte as $insumo)
+                            <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-3 flex items-center justify-between gap-3">
+                                <span class="text-xs font-black uppercase">{{ $insumo->nombre }}</span>
+                                <span class="text-sm font-black whitespace-nowrap {{ (float)$insumo->stock_actual > 0 ? 'text-cyan-700 dark:text-cyan-400' : 'text-slate-400' }}">{{ number_format((float)$insumo->stock_actual, 2) }} {{ strtoupper($insumo->unidad_medida) }}</span>
+                            </div>
+                        @empty
+                            <p class="text-xs text-slate-400 uppercase p-2">Todavia no hay insumos registrados.</p>
+                        @endforelse
+                    </div>
+                </section>
+            </div>
+        @else
 
         <!-- KPI Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -330,6 +387,7 @@
                     </table>
                 </div>
             </div>
+        @endif
         @endif
     </div>
 @endsection
