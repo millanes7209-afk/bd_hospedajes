@@ -75,7 +75,7 @@
                                         </span>
                                     </div>
                                     <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase block mt-0.5">
-                                        RINDE: {{ (float)$prep->rinde_cantidad }} {{ $esMasa ? 'TAPAS' : 'PORCIONES' }} · LOTE: BS. {{ number_format($costoLote, 2) }}
+                                        RINDE: {{ (float)$prep->rinde_cantidad }} {{ $esMasa ? 'TAPAS APROX. DE 45 G' : 'PORCIONES APROX.' }} · LOTE: BS. {{ number_format($costoLote, 2) }}
                                     </span>
                                 </div>
 
@@ -579,7 +579,7 @@
                                 </div>
                                 <div>
                                     <label class="block text-[10px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">
-                                        <span x-text="tipoPreparacion === 'jigote' ? 'RINDE (PORC.)' : 'RINDE (TAPAS)'"></span> <span class="text-amber-500">*</span>
+                                        <span x-text="tipoPreparacion === 'jigote' ? 'RINDE ESTIMADO (PORCIONES)' : 'RINDE BASE ESTIMADO (TAPAS DE 45 G)'"></span> <span class="text-amber-500">*</span>
                                     </label>
                                     <input type="number" step="any" min="1" name="rinde_cantidad" x-model.number="rinde" required placeholder="EJ. 30"
                                         @focus="$event.target.select()" @click="$event.target.select()"
@@ -833,7 +833,7 @@
                                                     <option value="">SELECCIONAR MASA O JIGOTE...</option>
                                                     <template x-for="p in preparacionesList" :key="p.id">
                                                         <option :value="String(p.id)" :selected="String(p.id) === String(comp.preparacion_id)"
-                                                            x-text="`${p.nombre.toUpperCase()} (BS. ${p.costo_unitario.toFixed(3)})`"></option>
+                                                            x-text="p.tipo_preparacion === 'masa' ? `${p.nombre.toUpperCase()} (BASE 45 G: BS. ${p.costo_unitario.toFixed(3)})` : `${p.nombre.toUpperCase()} (PORCION: BS. ${p.costo_unitario.toFixed(3)})`"></option>
                                                     </template>
                                                 </select>
                                             </template>
@@ -885,6 +885,9 @@
                                                     <option value="45">TAPA 45 G</option>
                                                     <option value="38">TAPA 38 G</option>
                                                 </select>
+                                            </template>
+                                            <template x-if="comp.tipo_componente === 'preparacion' && comp.prep_tipo === 'masa'">
+                                                <p class="col-span-12 text-[9px] font-bold text-rose-600 dark:text-rose-300 uppercase" x-text="detalleMasa(comp)"></p>
                                             </template>
                                             <template x-if="comp.tipo_componente === 'preparacion' && comp.prep_tipo === 'jigote'">
                                                 <span class="text-[9px] font-black px-1.5 py-1 rounded bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 uppercase block text-center truncate">
@@ -1457,6 +1460,12 @@
                         comp.unidad_ingresada = 'porcion';
                     }
                     this.updateCompCost(idx);
+                },
+                detalleMasa(comp) {
+                    const prep = this.preparacionesList.find(p => String(p.id) === String(comp.preparacion_id));
+                    const cantidad = parseFloat(comp.cantidad_usada) || 1;
+                    const costo = (parseFloat(comp.subtotal) || 0) / cantidad;
+                    return prep ? `${prep.nombre} - tapa ${parseFloat(comp.gramos_por_tapa) || 45} g - BS. ${costo.toFixed(3)} por tapa (base 45 g: BS. ${(parseFloat(prep.costo_unitario) || 0).toFixed(3)})` : 'Elige una masa y luego el gramaje de la tapa.';
                 },
                 updateCompCost(idx) {
                     const comp = this.componentes[idx];

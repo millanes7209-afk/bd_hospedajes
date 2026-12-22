@@ -10,9 +10,8 @@
                 <i class="fa-solid fa-bowl-rice text-rose-400"></i> PREPARACIONES INTERMEDIAS (MASA, RELLENOS)
             </h1>
             <p class="text-xs text-slate-400 mt-1 uppercase">
-                UNA PREPARACIÓN ES UN LOTE ELABORADO (EJ. "MASA") QUE TIENE UN <strong class="text-white">RINDE</strong> EN
-                UNIDADES.
-                SU COSTO POR UNIDAD SE CALCULA DIVIDIENDO EL COSTO TOTAL DE INSUMOS DEL LOTE ENTRE LAS UNIDADES QUE RINDE.
+                UNA PREPARACION ES UNA RECETA DE LOTE. EN MASA, EL RINDE ES UNA REFERENCIA DE TAPAS DE 45 G PARA CALCULAR COSTO; NO SIGNIFICA QUE YA HAYA MASA PREPARADA.
+                EL COSTO DE UNA TAPA DE 38 G SE CALCULA SEGUN SU PESO.
             </p>
         </div>
 
@@ -42,8 +41,8 @@
                                         class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white focus:border-rose-500 focus:outline-none uppercase">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-black uppercase text-slate-400 mb-1">RINDE
-                                        (UNIDADES)</label>
+                                    <label class="block text-[11px] font-black uppercase text-slate-400 mb-1">RINDE BASE ESTIMADO
+                                        (TAPAS DE 45 G)</label>
                                     <input type="number" name="rinde_cantidad" step="0.01" required placeholder="EJ. 100"
                                         class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-rose-400 focus:border-rose-500 focus:outline-none uppercase">
                                 </div>
@@ -100,7 +99,7 @@
                                     <span class="font-black text-white text-sm uppercase">🥣
                                         {{ strtoupper($prep->nombre) }}</span>
                                     <span class="text-[11px] font-extrabold text-rose-400 uppercase">RINDE:
-                                        {{ $prep->rinde_cantidad }} UNIDADES / LOTE</span>
+                                        {{ $prep->rinde_cantidad }} TAPAS APROX. DE 45 G / LOTE</span>
                                 </div>
                                 <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800 text-xs space-y-1">
                                     <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest block">INSUMOS
