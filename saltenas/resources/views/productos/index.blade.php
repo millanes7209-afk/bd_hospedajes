@@ -886,9 +886,6 @@
                                                     <option value="38">TAPA 38 G</option>
                                                 </select>
                                             </template>
-                                            <template x-if="comp.tipo_componente === 'preparacion' && comp.prep_tipo === 'masa'">
-                                                <p class="col-span-12 text-[9px] font-bold text-rose-600 dark:text-rose-300 uppercase" x-text="detalleMasa(comp)"></p>
-                                            </template>
                                             <template x-if="comp.tipo_componente === 'preparacion' && comp.prep_tipo === 'jigote'">
                                                 <span class="text-[9px] font-black px-1.5 py-1 rounded bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 uppercase block text-center truncate">
                                                     PORCI?N
@@ -1460,12 +1457,6 @@
                         comp.unidad_ingresada = 'porcion';
                     }
                     this.updateCompCost(idx);
-                },
-                detalleMasa(comp) {
-                    const prep = this.preparacionesList.find(p => String(p.id) === String(comp.preparacion_id));
-                    const cantidad = parseFloat(comp.cantidad_usada) || 1;
-                    const costo = (parseFloat(comp.subtotal) || 0) / cantidad;
-                    return prep ? `${prep.nombre} - tapa ${parseFloat(comp.gramos_por_tapa) || 45} g - BS. ${costo.toFixed(3)} por tapa (base 45 g: BS. ${(parseFloat(prep.costo_unitario) || 0).toFixed(3)})` : 'Elige una masa y luego el gramaje de la tapa.';
                 },
                 updateCompCost(idx) {
                     const comp = this.componentes[idx];
