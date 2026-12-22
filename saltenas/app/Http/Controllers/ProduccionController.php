@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Insumo;
+use App\Models\Horneado;
 use App\Models\Preparacion;
 use App\Models\ProduccionArmado;
 use App\Models\ProduccionTanda;
@@ -22,7 +23,7 @@ class ProduccionController extends Controller
         SchemaSyncService::ensureUpdatedColumns();
 
         $tab = $request->get('tab', 'tandas');
-        if (!in_array($tab, ['tandas', 'armado', 'historial'])) {
+        if (!in_array($tab, ['tandas', 'armado', 'hornear', 'historial'])) {
             $tab = 'tandas';
         }
 
@@ -48,10 +49,12 @@ class ProduccionController extends Controller
         $gramajesTapa = TapaGramaje::where('activo', true)->orderBy('gramos')->get();
         $totalJigoteStock = $jigotes->sum('stock_actual');
         $totalSaltenasArmadas = $variantes->sum('stock_armadas');
+        $totalSaltenasListas = $variantes->sum('stock_listas');
 
         // Historiales recientes
         $historialTandas = ProduccionTanda::with(['preparacion', 'tapas.gramaje'])->orderByDesc('fecha')->orderByDesc('id')->take(30)->get();
         $historialArmados = ProduccionArmado::with(['variante', 'tapaPreparacion', 'jigotePreparacion'])->orderByDesc('fecha')->orderByDesc('id')->take(30)->get();
+        $historialHorneados = Horneado::with('variante')->orderByDesc('fecha')->orderByDesc('id')->take(30)->get();
 
         // Datos JSON para modales reactivos (Alpine.js)
         $preparacionesJson = $preparaciones->map(fn($p) => [
@@ -81,13 +84,20 @@ class ProduccionController extends Controller
 
         $variantesJson = $variantes->map(function ($v) {
             $recetaMasa = $v->recetas->first(fn($r) => $r->tipo_componente === 'preparacion' && $r->preparacion && strtolower($r->preparacion->tipo_preparacion ?? 'masa') === 'masa');
+            $recetaJigote = $v->recetas->first(fn($r) => $r->tipo_componente === 'preparacion' && $r->preparacion && strtolower($r->preparacion->tipo_preparacion ?? '') === 'jigote');
             return [
                 'id' => $v->id,
                 'nombre' => $v->nombre,
                 'stock_armadas' => (float)$v->stock_armadas,
+                'stock_listas' => (float)$v->stock_listas,
                 'tapa_preparacion_id' => $recetaMasa?->preparacion_id,
                 'gramos_tapa' => $recetaMasa ? (float)($recetaMasa->gramos_por_tapa ?: 45) : null,
                 'tapa_nombre' => $recetaMasa?->preparacion?->nombre,
+                'tapas_por_saltena' => (float)($recetaMasa?->cantidad_usada ?: 1),
+                'jigote_preparacion_id' => $recetaJigote?->preparacion_id,
+                'jigote_nombre' => $recetaJigote?->preparacion?->nombre,
+                'jigote_por_saltena' => (float)($recetaJigote?->cantidad_usada ?: 1),
+                'jigote_stock_disponible' => (float)($recetaJigote?->preparacion?->stock_actual ?? 0),
                 'stock_tapas_disponible' => $recetaMasa
                     ? (float)($recetaMasa->preparacion->tapasStock->first(fn($st) => (float)$st->gramaje->gramos === (float)($recetaMasa->gramos_por_tapa ?: 45))?->stock ?? 0)
                     : 0,
@@ -115,6 +125,8 @@ class ProduccionController extends Controller
             'totalTapasStock',
             'totalJigoteStock',
             'totalSaltenasArmadas',
+            'totalSaltenasListas',
+            'historialHorneados',
             'historialTandas',
             'historialArmados',
             'preparacionesJson',
@@ -215,7 +227,6 @@ class ProduccionController extends Controller
         $request->validate([
             'fecha' => 'required|date', 'variante_id' => 'required|exists:variantes_saltena,id',
             'cantidad_armada' => 'required|numeric|min:1', 'tapas_usadas' => 'nullable|numeric|min:0',
-            'jigote_preparacion_id' => 'nullable|exists:preparaciones,id',
             'jigote_porciones_usadas' => 'nullable|numeric|min:0', 'insumos_directos' => 'nullable|array',
             'observaciones' => 'nullable|string|max:500',
         ]);
@@ -224,13 +235,17 @@ class ProduccionController extends Controller
         $recetaMasa = $var->recetas->first(fn($r) => $r->tipo_componente === 'preparacion' && $r->preparacion && strtolower($r->preparacion->tipo_preparacion ?? '') === 'masa');
         $prepMasa = $recetaMasa?->preparacion;
         $gramosTapa = $recetaMasa ? (float)($recetaMasa->gramos_por_tapa ?: 45) : null;
+        $tapasPorSaltena = (float)($recetaMasa?->cantidad_usada ?: 1);
         $cantidadArmada = (float)$request->cantidad_armada;
-        $tapasUsadas = $prepMasa ? (($request->tapas_usadas !== null && $request->tapas_usadas !== '') ? (float)$request->tapas_usadas : $cantidadArmada) : 0;
-        $mermaTapas = max(0, $tapasUsadas - $cantidadArmada);
-        $jigoteSolicitado = ($request->jigote_porciones_usadas !== null && $request->jigote_porciones_usadas !== '') ? (float)$request->jigote_porciones_usadas : $cantidadArmada;
+        $tapasEsperadas = $cantidadArmada * $tapasPorSaltena;
+        $tapasUsadas = $prepMasa ? (($request->tapas_usadas !== null && $request->tapas_usadas !== '') ? (float)$request->tapas_usadas : $tapasEsperadas) : 0;
+        $mermaTapas = max(0, $tapasUsadas - $tapasEsperadas);
+        $recetaJigote = $var->recetas->first(fn($r) => $r->tipo_componente === 'preparacion' && $r->preparacion && strtolower($r->preparacion->tipo_preparacion ?? '') === 'jigote');
+        $prepJigote = $recetaJigote?->preparacion;
+        $porcionesPorSaltena = (float)($recetaJigote?->cantidad_usada ?: 1);
+        $jigoteSolicitado = ($request->jigote_porciones_usadas !== null && $request->jigote_porciones_usadas !== '') ? (float)$request->jigote_porciones_usadas : ($cantidadArmada * $porcionesPorSaltena);
         $terminarOlla = $request->boolean('terminar_olla');
-        $jigoteReceta = $var->recetas->first(fn($r) => $r->tipo_componente === 'preparacion' && $r->preparacion && strtolower($r->preparacion->tipo_preparacion ?? '') === 'jigote');
-        $idJigote = $request->jigote_preparacion_id ?: ($jigoteReceta?->preparacion_id);
+        $idJigote = $prepJigote?->id;
 
         DB::transaction(function () use ($request, $var, $prepMasa, $gramosTapa, $cantidadArmada, $tapasUsadas, $mermaTapas, $jigoteSolicitado, $terminarOlla, $idJigote) {
             $costoTotalArmado = 0; $jigoteDescontadoReal = 0; $insumosDescontados = [];
@@ -243,13 +258,17 @@ class ProduccionController extends Controller
                 $costoTotalArmado += $tapasUsadas * $prepMasa->costoEnFecha() * ($gramosTapa / 45);
             }
             if ($idJigote && ($jigoteSolicitado > 0 || $terminarOlla)) {
-                $prepJigote = Preparacion::find($idJigote);
-                if ($prepJigote) {
-                    $stockPrevio = (float)$prepJigote->stock_actual;
-                    if ($terminarOlla || $jigoteSolicitado >= $stockPrevio) { $jigoteDescontadoReal = max(0, $stockPrevio); $prepJigote->update(['stock_actual' => 0]); }
-                    else { $jigoteDescontadoReal = $jigoteSolicitado; $prepJigote->decrement('stock_actual', $jigoteSolicitado); }
-                    $costoTotalArmado += $jigoteSolicitado * $prepJigote->costoEnFecha();
+                $prepJigote = Preparacion::whereKey($idJigote)->lockForUpdate()->firstOrFail();
+                $stockPrevio = (float)$prepJigote->stock_actual;
+                if ($terminarOlla) {
+                    $jigoteDescontadoReal = $stockPrevio;
+                    $prepJigote->update(['stock_actual'=>0]);
+                } else {
+                    if ($jigoteSolicitado > $stockPrevio) throw \Illuminate\Validation\ValidationException::withMessages(['jigote_porciones_usadas'=>"No hay suficientes porciones de {$prepJigote->nombre}. Disponibles: {$stockPrevio}."]);
+                    $jigoteDescontadoReal = $jigoteSolicitado;
+                    $prepJigote->decrement('stock_actual',$jigoteDescontadoReal);
                 }
+                $costoTotalArmado += $jigoteDescontadoReal * $prepJigote->costoEnFecha();
             }
             $idsMarcados = array_map('intval', (array)$request->input('insumos_directos', []));
             foreach ($var->recetas as $receta) {
@@ -270,6 +289,43 @@ class ProduccionController extends Controller
             ]);
         });
         return redirect()->route('produccion.index', ['tab'=>'armado'])->with('success', "Armado registrado: +{$cantidadArmada} salte?as crudas de '{$var->nombre}'.");
+    }
+
+    /** Registrar horneado: buenas pasan a listas, malas se pierden y devueltas quedan crudas. */
+    public function storeHorneado(Request $request)
+    {
+        SchemaSyncService::ensureUpdatedColumns();
+        $request->validate([
+            'fecha' => 'required|date', 'variante_id' => 'required|exists:variantes_saltena,id',
+            'cantidad_entrada' => 'required|integer|min:1', 'cantidad_buenas' => 'required|integer|min:0',
+            'cantidad_malas' => 'required|integer|min:0', 'observaciones' => 'nullable|string|max:500',
+        ]);
+        $entrada=(int)$request->cantidad_entrada; $buenas=(int)$request->cantidad_buenas; $malas=(int)$request->cantidad_malas;
+        if ($buenas + $malas > $entrada) throw \Illuminate\Validation\ValidationException::withMessages(['cantidad_buenas'=>'Buenas y malas no pueden superar la cantidad que entro al horno.']);
+        $regresadas=$entrada-$buenas-$malas;
+        DB::transaction(function () use ($request,$entrada,$buenas,$malas,$regresadas) {
+            $var=VarianteSaltena::whereKey($request->variante_id)->lockForUpdate()->firstOrFail();
+            if ((int)$var->stock_armadas < $entrada) throw \Illuminate\Validation\ValidationException::withMessages(['cantidad_entrada'=>"Solo hay {$var->stock_armadas} saltenas crudas disponibles."]);
+            $var->decrement('stock_armadas',$buenas+$malas);
+            $var->increment('stock_listas',$buenas);
+            Horneado::create(['fecha'=>$request->fecha,'variante_id'=>$var->id,'cantidad_entrada'=>$entrada,'cantidad_buenas'=>$buenas,'cantidad_malas'=>$malas,'cantidad_regresadas_crudas'=>$regresadas,'observaciones'=>$request->observaciones]);
+        });
+        return redirect()->route('produccion.index',['tab'=>'hornear'])->with('success',"Horneado registrado: {$buenas} buenas listas, {$malas} malas y {$regresadas} devueltas crudas.");
+    }
+
+    /** Anular hornada solo si las unidades buenas siguen disponibles. */
+    public function destroyHorneado($id)
+    {
+        SchemaSyncService::ensureUpdatedColumns();
+        $horneado=Horneado::with('variante')->findOrFail($id);
+        DB::transaction(function () use ($horneado) {
+            $var=VarianteSaltena::whereKey($horneado->variante_id)->lockForUpdate()->firstOrFail();
+            if ((int)$var->stock_listas < (int)$horneado->cantidad_buenas) throw \Illuminate\Validation\ValidationException::withMessages(['horneado'=>'No se puede anular: parte de las saltenas buenas ya salieron en un despacho.']);
+            $var->decrement('stock_listas',(int)$horneado->cantidad_buenas);
+            $var->increment('stock_armadas',(int)$horneado->cantidad_entrada);
+            $horneado->delete();
+        });
+        return redirect()->route('produccion.index',['tab'=>'hornear'])->with('success','Horneado anulado; todas las unidades volvieron a crudas.');
     }
 
     /**

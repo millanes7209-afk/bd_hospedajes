@@ -94,6 +94,11 @@ class DespachoController extends Controller
             foreach ($request->detalles as $det) {
                 $cant = (int)$det['cantidad_enviada'];
                 if ($cant > 0) {
+                    $variante = VarianteSaltena::whereKey($det['variante_id'])->lockForUpdate()->firstOrFail();
+                    if ((int)$variante->stock_listas < $cant) {
+                        throw \Illuminate\Validation\ValidationException::withMessages(['detalles' => "No hay suficientes {$variante->nombre} horneadas. Disponibles: {$variante->stock_listas}."]);
+                    }
+                    $variante->decrement('stock_listas', $cant);
                     DespachoDetalle::create([
                         'despacho_diario_id' => $despacho->id,
                         'variante_id' => $det['variante_id'],
@@ -117,7 +122,14 @@ class DespachoController extends Controller
             return back()->with('warning', 'No se puede eliminar un despacho ya aceptado por el carrito.');
         }
 
-        $despacho->delete();
+        DB::transaction(function () use ($despacho) {
+            $despacho->load('detalles');
+            foreach ($despacho->detalles as $detalle) {
+                $variante = VarianteSaltena::whereKey($detalle->variante_id)->lockForUpdate()->first();
+                if ($variante) $variante->increment('stock_listas', (int)$detalle->cantidad_enviada);
+            }
+            $despacho->delete();
+        });
 
         return redirect()->route('despachos.index')->with('success', 'Despacho eliminado.');
     }

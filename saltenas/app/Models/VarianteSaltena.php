@@ -16,13 +16,20 @@ class VarianteSaltena extends Model
         'precio_venta',
         'activo',
         'stock_armadas',
+        'stock_listas',
     ];
 
     protected $casts = [
         'precio_venta' => 'decimal:2',
         'activo' => 'boolean',
         'stock_armadas' => 'decimal:2',
+        'stock_listas' => 'decimal:2',
     ];
+
+    public function horneados()
+    {
+        return $this->hasMany(Horneado::class, 'variante_id');
+    }
 
     public function armados()
     {

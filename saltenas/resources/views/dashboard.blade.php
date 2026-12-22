@@ -16,7 +16,7 @@
                         @forelse($saltenasReporte as $saltena)
                             <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4 flex items-center justify-between gap-3">
                                 <div><div class="text-sm font-black uppercase">{{ $saltena->nombre }}</div><span class="text-[10px] uppercase font-bold {{ $saltena->activo ? 'text-emerald-600' : 'text-slate-400' }}">{{ $saltena->activo ? 'Activa' : 'Inactiva' }}</span></div>
-                                <div class="text-right"><span class="block text-[9px] uppercase font-black text-slate-400">Disponibles</span><span class="text-2xl font-black {{ (float)$saltena->stock_armadas > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400' }}">{{ number_format((float)$saltena->stock_armadas, 0) }}</span></div>
+                                <div class="flex gap-3 text-right"><div><span class="block text-[9px] uppercase font-black text-slate-400">Crudas</span><span class="text-xl font-black {{ (float)$saltena->stock_armadas > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400' }}">{{ number_format((float)$saltena->stock_armadas, 0) }}</span></div><div><span class="block text-[9px] uppercase font-black text-slate-400">Listas</span><span class="text-xl font-black {{ (float)$saltena->stock_listas > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }}">{{ number_format((float)$saltena->stock_listas, 0) }}</span></div></div>
                             </div>
                         @empty
                             <p class="text-xs text-slate-400 uppercase p-2">Todavia no hay saltenas registradas.</p>

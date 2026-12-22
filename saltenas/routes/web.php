@@ -75,6 +75,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/produccion/gramajes', [TapaGramajeController::class, 'store'])->name('produccion.gramajes.store');
     Route::delete('/produccion/tanda/{id}', [ProduccionController::class, 'destroyTanda'])->name('produccion.tanda.destroy');
     Route::post('/produccion/armado', [ProduccionController::class, 'storeArmado'])->name('produccion.armado.store');
+    Route::post('/produccion/hornear', [ProduccionController::class, 'storeHorneado'])->name('produccion.horneado.store');
+    Route::delete('/produccion/horneado/{id}', [ProduccionController::class, 'destroyHorneado'])->name('produccion.horneado.destroy');
     Route::delete('/produccion/armado/{id}', [ProduccionController::class, 'destroyArmado'])->name('produccion.armado.destroy');
     Route::post('/produccion/ajuste/{id}', [ProduccionController::class, 'ajustarStock'])->name('produccion.ajuste');
 

@@ -151,6 +151,7 @@ class SchemaSyncService
                     $table->decimal('precio_venta', 10, 2)->default(0);
                     $table->boolean('activo')->default(true);
                     $table->decimal('stock_armadas', 10, 2)->default(0);
+                    $table->decimal('stock_listas', 10, 2)->default(0);
                     $table->timestamps();
                 });
             } else {
@@ -162,6 +163,9 @@ class SchemaSyncService
                 });
                 self::addColumnSafe('variantes_saltena', 'stock_armadas', function (Blueprint $table) {
                     $table->decimal('stock_armadas', 10, 2)->default(0);
+                });
+                self::addColumnSafe('variantes_saltena', 'stock_listas', function (Blueprint $table) {
+                    $table->decimal('stock_listas', 10, 2)->default(0);
                 });
             }
         } catch (\Throwable $e) {
@@ -367,6 +371,15 @@ class SchemaSyncService
         }
 
         self::ensureFlexibleTapaTables();
+        if (Schema::hasTable('variantes_saltena') && !Schema::hasTable('produccion_horneados')) {
+            Schema::create('produccion_horneados', function (Blueprint $table) {
+                $table->id(); $table->date('fecha'); $table->foreignId('variante_id')->constrained('variantes_saltena')->cascadeOnDelete();
+                $table->unsignedInteger('cantidad_entrada'); $table->unsignedInteger('cantidad_buenas')->default(0);
+                $table->unsignedInteger('cantidad_malas')->default(0); $table->unsignedInteger('cantidad_regresadas_crudas')->default(0);
+                $table->string('observaciones',500)->nullable(); $table->timestamps();
+            });
+        }
+
 
         try {
             if (!Schema::hasTable('cache')) {

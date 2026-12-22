@@ -89,14 +89,14 @@
                                 <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
                                     <td class="px-4 py-3 font-bold text-slate-700 dark:text-slate-300">
                                         <input type="hidden" name="detalles[{{ $i }}][variante_id]" value="{{ $v->id }}">
-                                        <span class="text-sm font-bold text-slate-900 dark:text-white">{{ $v->nombre }}</span>
+                                        <span class="text-sm font-bold text-slate-900 dark:text-white">{{ $v->nombre }}</span><span class="block text-[10px] uppercase text-slate-500">Listas para enviar: {{ number_format((float)$v->stock_listas, 0) }}</span>
                                         @if($v->precio_venta)
                                             <span class="text-slate-400 font-normal ml-1">— Bs
                                                 {{ number_format($v->precio_venta, 2) }}</span>
                                         @endif
                                     </td>
                                     <td class="px-4 py-3">
-                                        <input type="number" name="detalles[{{ $i }}][cantidad_enviada]" min="0"
+                                        <input type="number" name="detalles[{{ $i }}][cantidad_enviada]" min="0" max="{{ (int)$v->stock_listas }}"
                                             value="{{ old("detalles.$i.cantidad_enviada", 0) }}"
                                             onfocus="this.select()"
                                             onclick="this.select()"

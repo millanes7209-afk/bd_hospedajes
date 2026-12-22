@@ -107,7 +107,7 @@ class DespachoApiController extends Controller
 
         return response()->json([
             'success' => true,
-            'mensaje' => 'Despacho aceptado. Stock confirmado en Central.',
+            'mensaje' => 'Despacho aceptado; el stock ya estaba reservado al registrarlo.',
             'estado' => 'aceptado',
         ]);
     }

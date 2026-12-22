@@ -11,7 +11,7 @@
     })">
 
         <!-- 3 KPI Cards Compactas: Masas, Jigotes y Salteñas Crudas (Armadas) -->
-        <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 rounded-xl shadow-sm">
                 <span class="text-[9px] sm:text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
                     🥟 MASAS
@@ -47,10 +47,15 @@
                     ARMADAS
                 </span>
             </div>
+            <div class="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/50 p-3 sm:p-4 rounded-xl shadow-sm">
+                <span class="text-[9px] sm:text-[10px] font-black text-slate-500 uppercase tracking-wider block mb-1">LISTAS</span>
+                <span class="text-lg sm:text-2xl font-black text-emerald-600 dark:text-emerald-400">{{ number_format((float)$totalSaltenasListas, 0) }}</span>
+                <span class="text-[9px] sm:text-[10px] font-bold text-slate-400 block uppercase">HORNEADAS</span>
+            </div>
         </div>
 
         <!-- 3 Pestañas Fijas para Móvil -->
-        <div class="grid grid-cols-3 gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
             <button type="button" @click="activeTab = 'tandas'; history.replaceState(null, '', '?tab=tandas')"
                 :class="activeTab === 'tandas' ? 'bg-rose-600 text-white font-black shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800 font-bold'"
                 class="px-2 sm:px-4 py-2.5 rounded-xl text-[11px] sm:text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 text-center">
@@ -63,6 +68,12 @@
                 class="px-2 sm:px-4 py-2.5 rounded-xl text-[11px] sm:text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 text-center">
                 <i class="fa-solid fa-cookie"></i>
                 <span>2. ARMAR</span>
+            </button>
+
+            <button type="button" @click="activeTab = 'hornear'; history.replaceState(null, '', '?tab=hornear')"
+                :class="activeTab === 'hornear' ? 'bg-emerald-600 text-white font-black shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 font-bold'"
+                class="px-2 sm:px-4 py-2.5 rounded-xl text-[10px] sm:text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 text-center">
+                <i class="fa-solid fa-fire"></i><span>3. HORNEAR</span>
             </button>
 
             <button type="button" @click="activeTab = 'historial'; history.replaceState(null, '', '?tab=historial')"
@@ -275,6 +286,49 @@
         <!-- ============================================================== -->
         <!-- PESTAÑA 3: HISTORIAL CON ANULACIÓN DE ERRORES                  -->
         <!-- ============================================================== -->
+        <div x-show="activeTab === 'hornear'" x-cloak class="space-y-5">
+            <section class="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/50 rounded-xl p-4 sm:p-5">
+                <h2 class="text-sm font-black uppercase mb-1"><i class="fa-solid fa-fire text-emerald-500 mr-2"></i>Registrar horneado</h2>
+                <p class="text-xs text-slate-500 mb-4">Las buenas pasan a listas; las malas se descuentan y las que vuelven siguen crudas.</p>
+                <form action="{{ route('produccion.horneado.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+                    @csrf
+                    <input type="hidden" name="fecha" value="{{ \Carbon\Carbon::now('America/La_Paz')->format('Y-m-d') }}">
+                    <label class="text-[10px] uppercase font-black text-slate-500 lg:col-span-2">Saltena
+                        <select name="variante_id" required class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs font-bold">
+                            <option value="">Seleccionar...</option>
+                            @foreach($variantes as $v)<option value="{{ $v->id }}">{{ $v->nombre }} - {{ number_format((float)$v->stock_armadas,0) }} crudas</option>@endforeach
+                        </select>
+                    </label>
+                    <label class="text-[10px] uppercase font-black text-slate-500">Entraron
+                        <input type="number" name="cantidad_entrada" min="1" step="1" required class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-sm font-black">
+                    </label>
+                    <label class="text-[10px] uppercase font-black text-emerald-600">Buenas
+                        <input type="number" name="cantidad_buenas" min="0" step="1" value="0" required class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-sm font-black">
+                    </label>
+                    <label class="text-[10px] uppercase font-black text-rose-600">Malas
+                        <input type="number" name="cantidad_malas" min="0" step="1" value="0" required class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-sm font-black">
+                    </label>
+                    <label class="text-[10px] uppercase font-black text-slate-500 lg:col-span-2">Observacion
+                        <input type="text" name="observaciones" maxlength="500" class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs">
+                    </label>
+                    <p class="lg:col-span-4 text-[10px] font-bold text-slate-500">La diferencia entre entraron, buenas y malas queda registrada como devuelta cruda.</p>
+                    <button class="lg:col-span-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-black uppercase text-white">Registrar horneado</button>
+                </form>
+            </section>
+            <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 text-xs font-black uppercase">Ultimos horneados</div>
+                <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                    @forelse($historialHorneados as $horneado)
+                        <div class="p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                            <div><span class="font-black uppercase">{{ $horneado->variante->nombre ?? 'Saltena' }}</span><span class="block text-[10px] text-slate-500">{{ $horneado->fecha->format('d/m/Y') }} - entraron {{ $horneado->cantidad_entrada }} - {{ $horneado->observaciones }}</span></div>
+                            <div class="flex gap-3 font-black"><span class="text-emerald-600">{{ $horneado->cantidad_buenas }} buenas</span><span class="text-rose-600">{{ $horneado->cantidad_malas }} malas</span><span class="text-amber-600">{{ $horneado->cantidad_regresadas_crudas }} crudas</span></div>
+                            <form action="{{ route('produccion.horneado.destroy',$horneado->id) }}" method="POST" onsubmit="return confirm('Anular este horneado y devolver las unidades a crudas?')">@csrf @method('DELETE')<button class="text-slate-400 hover:text-rose-600" title="Anular horneado"><i class="fa-solid fa-trash-can"></i></button></form>
+                        </div>
+                    @empty<div class="p-5 text-center text-xs font-bold uppercase text-slate-400">Sin horneados registrados.</div>@endforelse
+                </div>
+            </section>
+        </div>
+
         <div x-show="activeTab === 'historial'" x-cloak class="space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <!-- Historial de Preparaciones -->
@@ -634,16 +688,10 @@
                             <label class="block text-[11px] font-black uppercase text-rose-700 dark:text-rose-400">
                                 🥣 2. JIGOTE UTILIZADO
                             </label>
+                            <input type="hidden" name="jigote_preparacion_id" :value="selectedJigoteId">
+                            <div class="rounded-lg bg-white dark:bg-slate-900 border p-2 text-xs font-bold" x-text="resumenJigote()"></div>
                             <div class="grid grid-cols-12 gap-2">
-                                <div class="col-span-8">
-                                    <select name="jigote_preparacion_id" x-model="selectedJigoteId"
-                                        class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-900 dark:text-white uppercase">
-                                        <option value="">SIN DESCONTAR JIGOTE</option>
-                                        <template x-for="j in jigotesOnly()" :key="j.id">
-                                            <option :value="String(j.id)" x-text="`${j.nombre.toUpperCase()} (DISP: ~${j.stock_actual})`"></option>
-                                        </template>
-                                    </select>
-                                </div>
+                                <div class="col-span-8 text-[10px] text-slate-500 uppercase" x-show="selectedJigoteId">Porciones segun receta por cantidad armada</div>
                                 <div class="col-span-4">
                                     <input type="number" step="any" min="0" name="jigote_porciones_usadas" x-model.number="jigoteUsado" placeholder="Cant."
                                         @focus="$event.target.select()" @click="$event.target.select()"
@@ -810,15 +858,17 @@
                 onVarianteChange() {
                     const v = this.variantesList.find(item => String(item.id) === String(this.selectedVarId));
                     this.selectedTapaId = v?.tapa_preparacion_id ? String(v.tapa_preparacion_id) : '';
+                    this.selectedJigoteId = v?.jigote_preparacion_id ? String(v.jigote_preparacion_id) : '';
                     this.insumosMarcados = this.insumosDirectosActuales().map(i => String(i.insumo_id));
                     this.syncCantidades();
                 },
                 masaSeleccionada() { return this.variantesList.find(v => String(v.id) === String(this.selectedVarId)); },
                 resumenMasa() { const v=this.masaSeleccionada(); return v?.tapa_preparacion_id ? `${v.tapa_nombre} - tapa ${v.gramos_tapa} g - disponibles: ${v.stock_tapas_disponible}` : 'Esta variante no tiene masa vinculada en su receta.'; },
+                resumenJigote() { const v=this.masaSeleccionada(); return v?.jigote_preparacion_id ? `${v.jigote_nombre} - disponibles: ${v.jigote_stock_disponible}` : 'Esta variante no tiene jigote vinculado en su receta.'; },
                 syncCantidades() {
-                    const cant = parseFloat(this.cantidadArmada) || 0;
-                    this.tapasUsadas = cant;
-                    this.jigoteUsado = cant;
+                    const cant = parseFloat(this.cantidadArmada) || 0; const v=this.masaSeleccionada();
+                    this.tapasUsadas = cant * (parseFloat(v?.tapas_por_saltena) || 1);
+                    this.jigoteUsado = cant * (parseFloat(v?.jigote_por_saltena) || 1);
                 },
                 stockMasaSeleccionada() {
                     const m = this.masasOnly().find(p => String(p.id) === String(this.selectedTapaId));
