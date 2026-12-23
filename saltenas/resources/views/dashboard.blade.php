@@ -12,11 +12,17 @@
             <div class="space-y-6">
                 <section class="bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900/50 rounded-xl overflow-hidden shadow-sm">
                     <div class="px-5 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2"><i class="fa-solid fa-pie-chart text-amber-500"></i><h2 class="text-sm font-black uppercase">Saltenas armadas</h2></div>
+                    <form method="GET" action="{{ route('dashboard') }}" class="px-4 py-3 flex flex-wrap items-center gap-2 border-b border-slate-100 dark:border-slate-800">
+                        <input type="hidden" name="tab" value="reporte">
+                        <label for="fecha_reporte" class="text-[10px] font-black uppercase text-slate-500">Dia</label>
+                        <input id="fecha_reporte" type="date" name="fecha_reporte" value="{{ $fechaReporte }}" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1.5 text-xs font-bold">
+                        <button class="rounded-lg bg-amber-500 px-3 py-1.5 text-[10px] font-black uppercase text-slate-950">Ver dia</button>
+                    </form>
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 p-4">
                         @forelse($saltenasReporte as $saltena)
                             <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4 flex items-center justify-between gap-3">
                                 <div><div class="text-sm font-black uppercase">{{ $saltena->nombre }}</div><span class="text-[10px] uppercase font-bold {{ $saltena->activo ? 'text-emerald-600' : 'text-slate-400' }}">{{ $saltena->activo ? 'Activa' : 'Inactiva' }}</span></div>
-                                <div class="flex gap-3 text-right"><div><span class="block text-[9px] uppercase font-black text-slate-400">Crudas</span><span class="text-xl font-black {{ (float)$saltena->stock_armadas > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400' }}">{{ number_format((float)$saltena->stock_armadas, 0) }}</span></div><div><span class="block text-[9px] uppercase font-black text-slate-400">Listas</span><span class="text-xl font-black {{ (float)$saltena->stock_listas > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }}">{{ number_format((float)$saltena->stock_listas, 0) }}</span></div></div>
+                                <div class="flex gap-3 text-right"><div><span class="block text-[9px] uppercase font-black text-slate-400">Crudas</span><span class="text-xl font-black {{ (float)$saltena->stock_armadas > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400' }}">{{ number_format((float)$saltena->stock_armadas, 0) }}</span></div><div><span class="block text-[9px] uppercase font-black text-slate-400">Horneadas</span><span class="text-xl font-black {{ (float)$saltena->stock_listas > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }}">{{ number_format((float)$saltena->stock_listas, 0) }}</span></div><div><span class="block text-[9px] uppercase font-black text-rose-500">Malas del dia</span><span class="text-xl font-black {{ (int)($saltenasMalasReporte[$saltena->id] ?? 0) > 0 ? 'text-rose-600' : 'text-slate-400' }}">{{ number_format((int)($saltenasMalasReporte[$saltena->id] ?? 0), 0) }}</span></div></div>
                             </div>
                         @empty
                             <p class="text-xs text-slate-400 uppercase p-2">Todavia no hay saltenas registradas.</p>

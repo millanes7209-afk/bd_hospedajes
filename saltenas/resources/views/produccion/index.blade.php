@@ -48,7 +48,7 @@
                 </span>
             </div>
             <div class="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/50 p-3 sm:p-4 rounded-xl shadow-sm">
-                <span class="text-[9px] sm:text-[10px] font-black text-slate-500 uppercase tracking-wider block mb-1">LISTAS</span>
+                <span class="text-[9px] sm:text-[10px] font-black text-slate-500 uppercase tracking-wider block mb-1">HORNEADAS</span>
                 <span class="text-lg sm:text-2xl font-black text-emerald-600 dark:text-emerald-400">{{ number_format((float)$totalSaltenasListas, 0) }}</span>
                 <span class="text-[9px] sm:text-[10px] font-bold text-slate-400 block uppercase">HORNEADAS</span>
             </div>
@@ -289,7 +289,7 @@
         <div x-show="activeTab === 'hornear'" x-cloak class="space-y-5">
             <section class="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/50 rounded-xl p-4 sm:p-5">
                 <h2 class="text-sm font-black uppercase mb-1"><i class="fa-solid fa-fire text-emerald-500 mr-2"></i>Registrar horneado</h2>
-                <p class="text-xs text-slate-500 mb-4">Las buenas pasan a listas; las malas se descuentan y las que vuelven siguen crudas.</p>
+                <p class="text-xs text-slate-500 mb-4">Las buenas pasan a stock de horneadas; las malas se descuentan y las que vuelven siguen crudas.</p>
                 <form action="{{ route('produccion.horneado.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
                     @csrf
                     <input type="hidden" name="fecha" value="{{ \Carbon\Carbon::now('America/La_Paz')->format('Y-m-d') }}">

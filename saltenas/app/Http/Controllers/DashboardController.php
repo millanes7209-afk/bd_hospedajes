@@ -6,6 +6,7 @@ use App\Models\Carrito;
 use App\Models\CierreDiario;
 use App\Models\Compra;
 use App\Models\Insumo;
+use App\Models\Horneado;
 use App\Models\Preparacion;
 use App\Models\TapaGramaje;
 use App\Models\VarianteSaltena;
@@ -67,7 +68,12 @@ class DashboardController extends Controller
         ->orderBy('nombre')
         ->get();
 
+        $fechaReporte = $request->input('fecha_reporte', Carbon::now('America/La_Paz')->toDateString());
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechaReporte)) $fechaReporte = Carbon::now('America/La_Paz')->toDateString();
         $saltenasReporte = VarianteSaltena::orderBy('nombre')->get();
+        $saltenasMalasReporte = Horneado::whereDate('fecha', $fechaReporte)
+            ->selectRaw('variante_id, SUM(cantidad_malas) as cantidad_malas')
+            ->groupBy('variante_id')->pluck('cantidad_malas', 'variante_id');
         $gramajesReporte = TapaGramaje::where('activo', true)->orderBy('gramos')->get();
         $preparacionesReporte = Preparacion::with('tapasStock.gramaje')->orderBy('tipo_preparacion')->orderBy('nombre')->get();
         $insumosReporte = Insumo::orderBy('nombre')->get();
@@ -75,6 +81,8 @@ class DashboardController extends Controller
         return view('dashboard', compact(
             'tab',
             'saltenasReporte',
+            'saltenasMalasReporte',
+            'fechaReporte',
             'gramajesReporte',
             'preparacionesReporte',
             'insumosReporte',
