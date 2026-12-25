@@ -45,8 +45,8 @@ try {
              FROM ingreso_pagos ip
              JOIN ingresos i ON ip.ingresoID = i.ingresoID
              JOIN hospedajes h ON h.ingresoID = i.ingresoID
-             WHERE h.hospedajeID = ? AND i._estado <> 'X'";
-             
+             WHERE h.hospedajeID = ? AND i._estado <> 'X' AND COALESCE(ip._estado, 'A') <> 'X'";
+
     $movimientosInfo = $db->obtenerTodo($sqlM, [$hospedajeID]);
 
     // Calcular suma total para el resumen

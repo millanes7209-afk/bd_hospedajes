@@ -108,7 +108,10 @@ if (!$hospedajeID) {
                                     </div>
                                 </div>
                                 <div class="col-md-6">
-                                    <h5 class="border-bottom pb-2 mb-3">PAGOS / MOVIMIENTOS</h5>
+                                    <div class="border-bottom pb-2 mb-3 d-flex justify-content-between align-items-center">
+                                        <h5 class="mb-0">PAGOS / MOVIMIENTOS</h5>
+                                        <button type="button" id="btnAgregarPago" class="btn btn-sm btn-outline-primary" onclick="agregarFilaPago()"><i class="fas fa-plus"></i> Agregar forma</button>
+                                    </div>
                                     <div class="border rounded bg-light">
                                         <div id="contenedorPagos" class="p-3" style="min-height: 50px;">
                                             <p class="text-muted italic mb-0">Cargando pagos...</p>

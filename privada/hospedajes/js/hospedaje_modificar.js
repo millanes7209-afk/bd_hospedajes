@@ -1,5 +1,6 @@
 let montoOriginal = 0;
 let pagosOriginalesJSON = "";
+let siguienteIndicePago = 0;
 
 document.addEventListener("DOMContentLoaded", function () {
     cargarDatosHospedaje();
@@ -61,10 +62,13 @@ function obtenerJSONPagos() {
     const pagos = [];
     document.querySelectorAll('.select-pago').forEach((select, index) => {
         const montoInput = document.querySelectorAll('.monto-pago')[index];
+        const fila = select.closest('.fila-pago');
+        const movimientoID = fila?.querySelector('input[name$="[movimientoID]"]')?.value || '';
         pagos.push({
-            id: select.name.match(/\[(\d+)\]/)[1], // Indice del array original
+            id: select.name.match(/\[(\d+)\]/)[1],
+            movimientoID,
             forma: select.value,
-            monto: parseFloat(montoInput.value).toFixed(2)
+            monto: (parseFloat(montoInput?.value) || 0).toFixed(2)
         });
     });
     return JSON.stringify(pagos);
@@ -149,39 +153,49 @@ function renderizarFormulario(data) {
 
 function renderizarPagosEditables(movimientos) {
     const contenedorPagos = document.getElementById('contenedorPagos');
-    const template = document.getElementById('templateFormaPago').innerHTML;
+    contenedorPagos.innerHTML = '';
+    siguienteIndicePago = 0;
 
-    if (movimientos && movimientos.length > 0) {
-        contenedorPagos.innerHTML = ''; 
-
-        movimientos.forEach((mov, index) => {
-            const divRow = document.createElement('div');
-            divRow.className = 'row g-2 mb-2 align-items-center border-bottom pb-2';
-
-            divRow.innerHTML = `
-                <div class="col-md-7">
-                    <select class="form-control form-control-sm select-pago" name="pagos[${index}][formaPagoID]" required ${!window.esPropietario ? 'tabindex="-1" style="pointer-events: none; background-color: #e9ecef;"' : ''}>
-                        ${template}
-                    </select>
-                </div>
-                <div class="col-md-5">
-                    <div class="input-group input-group-sm">
-                        <span class="input-group-text">Bs</span>
-                        <input type="number" class="form-control monto-pago" name="pagos[${index}][monto]" 
-                               value="${parseFloat(mov.monto).toFixed(2)}" step="0.5" required oninput="recalcularTotal()" ${!window.esPropietario ? 'readonly class="bg-light"' : ''}>
-                    </div>
-                </div>
-                <input type="hidden" name="pagos[${index}][movimientoID]" value="${mov.movimientoID}">
-            `;
-
-            contenedorPagos.appendChild(divRow);
-
-            const select = divRow.querySelector('.select-pago');
-            select.value = mov.formapagoID;
-        });
-    } else {
-        contenedorPagos.innerHTML = '<p class="text-muted italic">No se encontraron movimientos financieros.</p>';
+    (movimientos || []).forEach(mov => agregarFilaPago(mov));
+    if (!movimientos || movimientos.length === 0) {
+        agregarFilaPago();
     }
+    const botonAgregar = document.getElementById('btnAgregarPago');
+    if (botonAgregar) botonAgregar.style.display = window.esPropietario ? '' : 'none';
+}
+
+function agregarFilaPago(mov = null) {
+    if (window.esPropietario === false && mov === null) return;
+    const contenedor = document.getElementById('contenedorPagos');
+    const template = document.getElementById('templateFormaPago').innerHTML;
+    const index = siguienteIndicePago++;
+    const row = document.createElement('div');
+    row.className = 'row g-2 mb-2 align-items-center border-bottom pb-2 fila-pago';
+    const bloqueado = !window.esPropietario;
+    row.innerHTML = `
+        <div class="col-md-6">
+            <select class="form-control form-control-sm select-pago" name="pagos[${index}][formaPagoID]" required ${bloqueado ? 'tabindex="-1" style="pointer-events:none;background-color:#e9ecef"' : ''}>${template}</select>
+        </div>
+        <div class="col-md-5">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text">Bs</span>
+                <input type="number" class="form-control monto-pago" name="pagos[${index}][monto]" min="0.01" step="0.01" value="${mov ? parseFloat(mov.monto).toFixed(2) : ''}" required oninput="recalcularTotal()" ${bloqueado ? 'readonly' : ''}>
+            </div>
+        </div>
+        <div class="col-md-1 text-end">
+            <button type="button" class="btn btn-sm btn-outline-danger quitar-pago" title="Quitar forma de pago" ${bloqueado ? 'style="display:none"' : ''} onclick="quitarFilaPago(this)"><i class="fas fa-times"></i></button>
+        </div>
+        <input type="hidden" name="pagos[${index}][movimientoID]" value="${mov ? mov.movimientoID : ''}">
+    `;
+    contenedor.appendChild(row);
+    if (mov) row.querySelector('.select-pago').value = mov.formapagoID;
+    recalcularTotal();
+}
+
+function quitarFilaPago(boton) {
+    if (!window.esPropietario) return;
+    boton.closest('.fila-pago')?.remove();
+    recalcularTotal();
 }
 
 function recalcularTotal() {
