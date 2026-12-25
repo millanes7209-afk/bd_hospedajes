@@ -22,13 +22,13 @@ if (count($rs_caja_abierta) > 0) {
                             SELECT ip.formapagoID, SUM(ip.monto) as monto_neto 
                             FROM ingreso_pagos ip 
                             JOIN ingresos i ON ip.ingresoID = i.ingresoID 
-                            WHERE i.cajaID = ? AND i._estado <> 'X' 
+                            WHERE i.cajaID = ? AND i._estado <> 'X' AND COALESCE(ip._estado, 'A') <> 'X'
                             GROUP BY ip.formapagoID
                             UNION ALL
                             SELECT ep.formapagoID, SUM(ep.monto) * -1 as monto_neto 
                             FROM egreso_pagos ep 
                             JOIN egresos e ON ep.egresoID = e.egresoID 
-                            WHERE e.cajaID = ? AND e._estado <> 'X' 
+                            WHERE e.cajaID = ? AND e._estado <> 'X' AND COALESCE(ep._estado, 'A') <> 'X'
                             GROUP BY ep.formapagoID
                         ) as t GROUP BY formapagoID";
 

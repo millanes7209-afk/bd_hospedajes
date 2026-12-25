@@ -15,7 +15,7 @@ $sql = "SELECT usu.usuario,h.hospedajeID,h.estado as estado,
         JOIN usuarios usu ON usu.usuarioID=h._usuario
         JOIN habitaciones r ON h.habitacionID = r.habitacionID
         LEFT JOIN ingresos i ON h.ingresoID = i.ingresoID
-        LEFT JOIN ingreso_pagos ip ON i.ingresoID = ip.ingresoID
+        LEFT JOIN ingreso_pagos ip ON i.ingresoID = ip.ingresoID AND COALESCE(ip._estado, 'A') <> 'X'
         WHERE h._estado <> 'X'
         AND hc._estado <> 'X'
         AND c._estado <> 'X'

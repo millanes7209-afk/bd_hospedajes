@@ -109,7 +109,7 @@ class MiConexion extends PDO
                 i.recaudacionID, fp.tipo AS forma_pago, i._fec_insercion
             FROM ingresos i
             JOIN cuentas c ON i.cuentaID = c.cuentaID
-            LEFT JOIN ingreso_pagos ip ON i.ingresoID = ip.ingresoID
+            LEFT JOIN ingreso_pagos ip ON i.ingresoID = ip.ingresoID AND COALESCE(ip._estado, 'A') <> 'X'
             LEFT JOIN formas_pago fp ON ip.formapagoID = fp.formapagoID
             
             UNION ALL
@@ -121,7 +121,7 @@ class MiConexion extends PDO
                 NULL AS recaudacionID, fp.tipo AS forma_pago, e._fec_insercion
             FROM egresos e
             JOIN cuentas c ON e.cuentaID = c.cuentaID
-            LEFT JOIN egreso_pagos ep ON e.egresoID = ep.egresoID
+            LEFT JOIN egreso_pagos ep ON e.egresoID = ep.egresoID AND COALESCE(ep._estado, 'A') <> 'X'
             LEFT JOIN formas_pago fp ON ep.formapagoID = fp.formapagoID
         )";
     }
