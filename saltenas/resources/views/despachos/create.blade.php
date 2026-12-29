@@ -50,17 +50,11 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 mb-1.5">
-                        Fecha del Despacho <span class="text-emerald-500 font-bold">(Automática)</span>
-                    </label>
                     <input type="hidden" name="fecha" value="{{ now()->toDateString() }}">
                     <div class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-800 dark:text-slate-200 text-sm font-bold px-3 py-2.5 flex items-center justify-between">
                         <span class="flex items-center gap-2">
                             <i class="fa-solid fa-calendar-check text-emerald-500"></i>
-                            Hoy, {{ now()->format('d/m/Y') }}
-                        </span>
-                        <span class="text-[10px] uppercase font-black px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
-                            Auto
+                            {{ now()->format('d/m/Y') }}
                         </span>
                     </div>
                 </div>
@@ -70,7 +64,7 @@
             <div>
                 <div class="flex items-center justify-between mb-3">
                     <label class="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400">
-                        Variantes a Despachar <span class="text-rose-500">*</span>
+                        Salteñas <span class="text-rose-500">*</span>
                     </label>
                     @if($variantes->isEmpty())
                         <span class="text-[10px] text-rose-500 font-bold">⚠ No hay variantes activas</span>
@@ -82,10 +76,10 @@
                         <thead>
                             <tr class="bg-slate-50 dark:bg-slate-950/50 border-b border-slate-200 dark:border-slate-700">
                                 <th class="px-4 py-2.5 text-left font-black uppercase text-slate-500 dark:text-slate-400">
-                                    Variante</th>
+                                    Salteña</th>
                                 <th
                                     class="px-4 py-2.5 text-center font-black uppercase text-slate-500 dark:text-slate-400 w-36">
-                                    Cantidad a Enviar</th>
+                                    Cantidad</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -93,11 +87,7 @@
                                 <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
                                     <td class="px-4 py-3 font-bold text-slate-700 dark:text-slate-300">
                                         <input type="hidden" name="detalles[{{ $i }}][variante_id]" value="{{ $v->id }}">
-                                        <span class="text-sm font-bold text-slate-900 dark:text-white">{{ $v->nombre }}</span><span class="block text-[10px] uppercase text-slate-500">Listas para enviar: {{ number_format((float)$v->stock_listas, 0) }}</span>
-                                        @if($v->precio_venta)
-                                            <span class="text-slate-400 font-normal ml-1">— Bs
-                                                {{ number_format($v->precio_venta, 2) }}</span>
-                                        @endif
+                                        <span class="text-sm font-bold text-slate-900 dark:text-white">{{ $v->nombre }}</span><span class="block text-[10px] uppercase text-slate-500">Disponible: {{ number_format((float)$v->stock_listas, 0) }}</span>
                                     </td>
                                     <td class="px-4 py-3">
                                         <input type="number" name="detalles[{{ $i }}][cantidad_enviada]" min="0" max="{{ (int)$v->stock_listas }}"
@@ -124,7 +114,7 @@
                                     <td class="px-4 py-3.5 text-left font-black uppercase text-amber-900 dark:text-amber-300 text-xs">
                                         <div class="flex items-center gap-2">
                                             <i class="fa-solid fa-calculator text-amber-500 text-sm"></i>
-                                            <span>TOTAL SALTEÑAS A DESPACHAR:</span>
+                                            <span>TOTAL:</span>
                                         </div>
                                     </td>
                                     <td class="px-4 py-3.5 text-center">
@@ -142,29 +132,6 @@
                     <i class="fa-solid fa-circle-info"></i>
                     Las variantes con cantidad 0 no se guardarán. Debes enviar al menos una con cantidad ≥ 1.
                 </p>
-            </div>
-
-            {{-- Resumen Total Acumulado --}}
-            <div class="p-4 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/50 flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div class="p-2.5 rounded-lg bg-amber-500 text-slate-950 font-black">
-                        <i class="fa-solid fa-boxes-packing text-lg"></i>
-                    </div>
-                    <div>
-                        <span class="text-[10px] font-black uppercase text-amber-700 dark:text-amber-400 block tracking-widest">
-                            TOTAL ACUMULADO DE SALTEÑAS
-                        </span>
-                        <span class="text-xs text-slate-600 dark:text-slate-400 font-semibold">
-                            Suma de todos los tipos a despachar en este envío
-                        </span>
-                    </div>
-                </div>
-                <div class="text-right">
-                    <span id="totalSaltenasBanner" class="text-3xl font-black text-amber-600 dark:text-amber-400">
-                        0
-                    </span>
-                    <span class="text-xs font-black text-slate-500 uppercase ml-1">uds.</span>
-                </div>
             </div>
 
             {{-- Observaciones --}}
@@ -204,13 +171,15 @@
                 });
 
                 const badge = document.getElementById('totalSaltenasBadge');
-                const banner = document.getElementById('totalSaltenasBanner');
-
                 if (badge) badge.textContent = total;
-                if (banner) banner.textContent = total;
             }
 
             document.querySelectorAll('.saltena-qty-input').forEach(function (input) {
+                input.addEventListener('invalid', function () {
+                    const disponible = Number(input.max || 0);
+                    input.setCustomValidity(`Solo hay ${disponible} salteñas disponibles.`);
+                });
+                input.addEventListener('input', function () { input.setCustomValidity(''); });
                 input.addEventListener('input', recalcularTotalDespacho);
                 input.addEventListener('change', recalcularTotalDespacho);
                 input.addEventListener('keyup', recalcularTotalDespacho);
