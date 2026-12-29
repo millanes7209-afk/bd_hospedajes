@@ -158,7 +158,30 @@ class ProduccionController extends Controller
         if($cantidadProducida<=0) return redirect()->route('produccion.index',['tab'=>'tandas'])->with('error',$esMasa?'Indica cuantas tapas salieron en al menos un gramaje.':'Debes indicar la cantidad de jigote producido.');
         DB::transaction(function() use($request,$prep,$numTandas,$cantidadProducida,$esMasa,$salidas){
             $costoTotal=0;
-            foreach($prep->receta as $item){ if(!$item->insumo)continue; $bruta=$item->cantidadBrutaDescontar($request->fecha)*$numTandas; $costoTotal+=$item->costoLoteItem($request->fecha)*$numTandas; if($bruta>0)$item->insumo->decrement('stock_actual',round($bruta,6)); }
+            $requeridos = [];
+            foreach($prep->receta as $item){
+                if(!$item->insumo) continue;
+                $bruta = $item->cantidadBrutaDescontar($request->fecha) * $numTandas;
+                $costoTotal += $item->costoLoteItem($request->fecha) * $numTandas;
+                if ($bruta > 0) {
+                    $id = (int)$item->insumo_id;
+                    $requeridos[$id] = ($requeridos[$id] ?? 0) + $bruta;
+                }
+            }
+            $insumosBloqueados = Insumo::whereIn('id', array_keys($requeridos))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            foreach ($requeridos as $insumoId => $cantidad) {
+                $insumo = $insumosBloqueados->get($insumoId);
+                $disponible = (float)($insumo?->stock_actual ?? 0);
+                if (!$insumo || $cantidad > $disponible + 0.000001) {
+                    $nombre = $insumo?->nombre ?? 'insumo';
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'insumos' => "No alcanza {$nombre}: necesitas {$cantidad} y hay {$disponible}. No se registró la preparación.",
+                    ]);
+                }
+            }
+            foreach ($requeridos as $insumoId => $cantidad) {
+                $insumosBloqueados->get($insumoId)->decrement('stock_actual', round($cantidad, 6));
+            }
             if(!$esMasa) $prep->increment('stock_actual',$cantidadProducida);
             $tanda=ProduccionTanda::create(['fecha'=>$request->fecha,'preparacion_id'=>$prep->id,'tandas'=>$numTandas,'cantidad_producida'=>$cantidadProducida,'cantidad_tapas_45'=>0,'cantidad_tapas_38'=>0,'costo_total'=>$costoTotal,'observaciones'=>$request->observaciones]);
             foreach($salidas as $salida){
@@ -239,12 +262,18 @@ class ProduccionController extends Controller
         $cantidadArmada = (float)$request->cantidad_armada;
         $tapasEsperadas = $cantidadArmada * $tapasPorSaltena;
         $tapasUsadas = $prepMasa ? (($request->tapas_usadas !== null && $request->tapas_usadas !== '') ? (float)$request->tapas_usadas : $tapasEsperadas) : 0;
+        if ($prepMasa && $tapasUsadas <= 0) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['tapas_usadas' => 'Indica cuántas tapas se usarán para este armado.']);
+        }
         $mermaTapas = max(0, $tapasUsadas - $tapasEsperadas);
         $recetaJigote = $var->recetas->first(fn($r) => $r->tipo_componente === 'preparacion' && $r->preparacion && strtolower($r->preparacion->tipo_preparacion ?? '') === 'jigote');
         $prepJigote = $recetaJigote?->preparacion;
         $porcionesPorSaltena = (float)($recetaJigote?->cantidad_usada ?: 1);
         $jigoteSolicitado = ($request->jigote_porciones_usadas !== null && $request->jigote_porciones_usadas !== '') ? (float)$request->jigote_porciones_usadas : ($cantidadArmada * $porcionesPorSaltena);
         $terminarOlla = $request->boolean('terminar_olla');
+        if ($prepJigote && !$terminarOlla && $jigoteSolicitado <= 0) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['jigote_porciones_usadas' => 'Indica cuántas porciones de jigote se usarán.']);
+        }
         $idJigote = $prepJigote?->id;
 
         DB::transaction(function () use ($request, $var, $prepMasa, $gramosTapa, $cantidadArmada, $tapasUsadas, $mermaTapas, $jigoteSolicitado, $terminarOlla, $idJigote) {
@@ -271,11 +300,33 @@ class ProduccionController extends Controller
                 $costoTotalArmado += $jigoteDescontadoReal * $prepJigote->costoEnFecha();
             }
             $idsMarcados = array_map('intval', (array)$request->input('insumos_directos', []));
+            $directosRequeridos = [];
             foreach ($var->recetas as $receta) {
                 if ($receta->tipo_componente === 'insumo' && $receta->insumo && in_array((int)$receta->insumo_id, $idsMarcados, true)) {
                     $cantBruta = $receta->insumo->cantidadBruta((float)$receta->cantidad_usada * $cantidadArmada);
                     if ($cantBruta > 0) {
-                        $receta->insumo->decrement('stock_actual', $cantBruta); $costoTotalArmado += $cantBruta * (float)$receta->insumo->ultimo_precio;
+                        $insumoId = (int)$receta->insumo_id;
+                        $directosRequeridos[$insumoId] = ($directosRequeridos[$insumoId] ?? 0) + $cantBruta;
+                    }
+                }
+            }
+            $directosBloqueados = Insumo::whereIn('id', array_keys($directosRequeridos))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            foreach ($directosRequeridos as $insumoId => $cantidad) {
+                $insumo = $directosBloqueados->get($insumoId);
+                $disponible = (float)($insumo?->stock_actual ?? 0);
+                if (!$insumo || $cantidad > $disponible + 0.000001) {
+                    $nombre = $insumo?->nombre ?? 'insumo';
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'insumos_directos' => "No alcanza {$nombre}: necesitas {$cantidad} y hay {$disponible}. No se registró el armado.",
+                    ]);
+                }
+            }
+            foreach ($var->recetas as $receta) {
+                if ($receta->tipo_componente === 'insumo' && $receta->insumo && in_array((int)$receta->insumo_id, $idsMarcados, true)) {
+                    $cantBruta = $receta->insumo->cantidadBruta((float)$receta->cantidad_usada * $cantidadArmada);
+                    if ($cantBruta > 0) {
+                        $directosBloqueados->get((int)$receta->insumo_id)->decrement('stock_actual', $cantBruta);
+                        $costoTotalArmado += $cantBruta * (float)$receta->insumo->ultimo_precio;
                         $insumosDescontados[] = ['insumo_id'=>$receta->insumo_id,'nombre'=>$receta->insumo->nombre,'unidad'=>strtolower($receta->insumo->unidad_medida ?? 'unidad'),'cantidad'=>round($cantBruta,4)];
                     }
                 }

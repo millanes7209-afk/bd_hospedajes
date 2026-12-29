@@ -87,7 +87,7 @@
         <!-- ============================================================== -->
         <!-- PESTAÑA 1: 1. PREPARAR (SIN FORMULARIO ABIERTO)                -->
         <!-- ============================================================== -->
-        <div x-show="activeTab === 'tandas'" x-cloak class="space-y-4" x-data="{ adjustingId: null, nuevoStock: '', stockAjuste: {} }">
+        <div x-show="activeTab === 'tandas'" x-cloak class="space-y-4" x-data="{ adjustingId: null, nuevoStock: '', stockAjuste: {}, gramajeOpen: {{ $errors->any() && old('_modal') === 'gramaje' ? 'true' : 'false' }} }">
             <div class="flex items-center justify-between gap-3">
                 <div>
                     <h1 class="text-lg sm:text-xl font-black text-slate-900 dark:text-white uppercase flex items-center gap-2">
@@ -98,16 +98,24 @@
                     </p>
                 </div>
                 <div class="flex flex-col sm:flex-row gap-2 items-stretch">
-                    <form action="{{ route('produccion.gramajes.store') }}" method="POST" class="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2 py-1">
-                        @csrf
-                        <label class="text-[9px] font-black uppercase text-slate-500">Nuevo tamano (g)</label>
-                        <input type="number" name="gramos" min="1" max="200" step="1" required placeholder="50" class="w-14 bg-slate-50 dark:bg-slate-950 border rounded px-2 py-1 text-xs font-bold">
-                        <button class="px-2 py-1 rounded-lg bg-amber-500 text-slate-950 font-black text-[10px] uppercase">AGREGAR</button>
-                    </form>
+                    <button type="button" @click="gramajeOpen = true" class="px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 font-black text-[10px] uppercase">Agregar gramaje</button>
                     <button type="button" @click="$dispatch('abrir-modal-preparar')"
                         class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase tracking-wider shadow-sm transition-all flex items-center justify-center gap-1.5 shrink-0">
                         <i class="fa-solid fa-plus"></i> PREPARAR
                     </button>
+                </div>
+            </div>
+
+            <div x-show="gramajeOpen" x-cloak @keydown.escape.window="gramajeOpen = false" class="fixed inset-0 z-[10000] flex items-center justify-center p-3 bg-slate-950/75 backdrop-blur-sm">
+                <div @click.away="gramajeOpen = false" class="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5">
+                    <form action="{{ route('produccion.gramajes.store') }}" method="POST" class="space-y-4">
+                        @csrf
+                        <input type="hidden" name="_modal" value="gramaje">
+                        @if($errors->any() && old('_modal') === 'gramaje')<div role="alert" class="rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs font-bold text-rose-700">{{ $errors->first() }}</div>@endif
+                        <div class="flex items-center justify-between"><h2 class="text-sm font-black uppercase">Agregar gramaje de tapa</h2><button type="button" @click="gramajeOpen = false" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
+                        <label class="block text-xs font-bold uppercase text-slate-500">Tamaño en gramos<input type="number" name="gramos" min="1" max="200" step="1" required value="{{ old('gramos') }}" placeholder="50" class="mt-1 w-full rounded-lg border bg-slate-50 dark:bg-slate-950 px-3 py-2 font-bold"></label>
+                        <div class="flex justify-end gap-2"><button type="button" @click="gramajeOpen = false" class="rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold uppercase text-slate-600">Cancelar</button><button class="rounded-xl bg-amber-500 px-4 py-2 text-xs font-black uppercase text-slate-950">Agregar</button></div>
+                    </form>
                 </div>
             </div>
 
@@ -149,17 +157,20 @@
                                     </div>
                                 </div>
 
-                                <div x-show="adjustingId === {{ $prep->id }}" x-cloak class="p-2.5 bg-amber-50 dark:bg-amber-950/30 rounded-lg border border-amber-200 dark:border-amber-800">
-                                    <form action="{{ route('produccion.ajuste', $prep->id) }}" method="POST" class="flex items-center gap-2">
+                                <div x-show="adjustingId === {{ $prep->id }}" x-cloak @keydown.escape.window="adjustingId = null" class="fixed inset-0 z-[10000] flex items-center justify-center p-3 bg-slate-950/75 backdrop-blur-sm">
+                                    <div @click.away="adjustingId = null" class="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5">
+                                    <form action="{{ route('produccion.ajuste', $prep->id) }}" method="POST" class="space-y-4">
                                         @csrf
-                                        <span class="text-[10px] font-bold text-amber-800 dark:text-amber-300 uppercase shrink-0">AJUSTAR:</span>
+                                        <div class="flex items-center justify-between"><h2 class="text-sm font-black uppercase">Ajustar tapas: {{ $prep->nombre }}</h2><button type="button" @click="adjustingId = null" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
+                                        <div class="flex flex-wrap items-center gap-2">
                                         @foreach($gramajesTapa as $gramaje)
                                             <label class="text-[10px]">{{ (float)$gramaje->gramos }} g <input type="number" step="1" min="0" name="stock[{{ $gramaje->id }}]" x-model.number="stockAjuste[{{ $gramaje->id }}]" required class="w-16 bg-white border rounded px-1 py-1 text-xs"></label>
                                         @endforeach
 
-                                        <button type="submit" class="px-2.5 py-1 rounded bg-amber-500 text-slate-950 font-black text-[10px] uppercase">OK</button>
-                                        <button type="button" @click="adjustingId = null" class="text-slate-400 hover:text-slate-600 text-xs ml-auto"><i class="fa-solid fa-xmark"></i></button>
+                                        </div>
+                                        <div class="flex justify-end"><button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs uppercase">Guardar ajuste</button></div>
                                     </form>
+                                    </div>
                                 </div>
                             </div>
                         @empty
@@ -196,13 +207,7 @@
                                             ~{{ number_format((float)$prep->stock_actual, 0) }}
                                         </span>
                                         @if((float)$prep->stock_actual > 0)
-                                            <form action="{{ route('produccion.ajuste', $prep->id) }}" method="POST" class="inline" onsubmit="return confirm('¿Marcar que se acabó la olla de {{ $prep->nombre }} (poner en 0)?');">
-                                                @csrf
-                                                <input type="hidden" name="nuevo_stock" value="0">
-                                                <button type="submit" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-950/50 text-slate-500 hover:text-rose-600 text-[10px] font-black uppercase" title="Se acabó la olla (poner en 0)">
-                                                    0
-                                                </button>
-                                            </form>
+                                            <button type="button" @click="adjustingId = {{ $prep->id }}; nuevoStock = '0'" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-950/50 text-slate-500 hover:text-rose-600 text-[10px] font-black uppercase" title="Abrir ajuste para poner el stock en cero">0</button>
                                         @endif
                                         <button type="button"
                                             @click="adjustingId = (adjustingId === {{ $prep->id }} ? null : {{ $prep->id }}); nuevoStock = '{{ (float)$prep->stock_actual }}'"
@@ -213,16 +218,17 @@
                                     </div>
                                 </div>
 
-                                <div x-show="adjustingId === {{ $prep->id }}" x-cloak class="p-2.5 bg-amber-50 dark:bg-amber-950/30 rounded-lg border border-amber-200 dark:border-amber-800">
-                                    <form action="{{ route('produccion.ajuste', $prep->id) }}" method="POST" class="flex items-center gap-2">
+                                <div x-show="adjustingId === {{ $prep->id }}" x-cloak @keydown.escape.window="adjustingId = null" class="fixed inset-0 z-[10000] flex items-center justify-center p-3 bg-slate-950/75 backdrop-blur-sm">
+                                    <div @click.away="adjustingId = null" class="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5">
+                                    <form action="{{ route('produccion.ajuste', $prep->id) }}" method="POST" class="space-y-4">
                                         @csrf
-                                        <span class="text-[10px] font-bold text-amber-800 dark:text-amber-300 uppercase shrink-0">AJUSTAR:</span>
+                                        <div class="flex items-center justify-between"><h2 class="text-sm font-black uppercase">Ajustar jigote: {{ $prep->nombre }}</h2><button type="button" @click="adjustingId = null" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
                                         <input type="number" step="any" min="0" name="nuevo_stock" x-model="nuevoStock" required
                                             @focus="$event.target.select()" @click="$event.target.select()"
                                             class="w-24 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-black text-slate-900 dark:text-white">
-                                        <button type="submit" class="px-2.5 py-1 rounded bg-amber-500 text-slate-950 font-black text-[10px] uppercase">OK</button>
-                                        <button type="button" @click="adjustingId = null" class="text-slate-400 hover:text-slate-600 text-xs ml-auto"><i class="fa-solid fa-xmark"></i></button>
+                                        <div class="flex justify-end"><button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs uppercase">Guardar ajuste</button></div>
                                     </form>
+                                    </div>
                                 </div>
                             </div>
                         @empty
@@ -287,34 +293,52 @@
         <!-- PESTAÑA 3: HISTORIAL CON ANULACIÓN DE ERRORES                  -->
         <!-- ============================================================== -->
         <div x-show="activeTab === 'hornear'" x-cloak class="space-y-5">
+            <div x-data="{ horneadoOpen: {{ $errors->any() && old('_modal') === 'hornear' ? 'true' : 'false' }}, varianteId: '{{ old('variante_id') }}', cantidadEntrada: {{ (int)old('cantidad_entrada', 0) }}, buenas: {{ (int)old('cantidad_buenas', 0) }}, malas: {{ (int)old('cantidad_malas', 0) }}, stocks: @js($variantes->mapWithKeys(fn($v) => [(string)$v->id => (int)$v->stock_armadas])) }" @keydown.escape.window="horneadoOpen = false">
             <section class="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/50 rounded-xl p-4 sm:p-5">
-                <h2 class="text-sm font-black uppercase mb-1"><i class="fa-solid fa-fire text-emerald-500 mr-2"></i>Registrar horneado</h2>
-                <p class="text-xs text-slate-500 mb-4">Las buenas pasan a stock de horneadas; las malas se descuentan y las que vuelven siguen crudas.</p>
-                <form action="{{ route('produccion.horneado.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-sm font-black uppercase mb-1"><i class="fa-solid fa-fire text-emerald-500 mr-2"></i>Registrar horneado</h2>
+                        <p class="text-xs text-slate-500">Las buenas pasan a stock de horneadas; las malas se descuentan y las que vuelven siguen crudas.</p>
+                    </div>
+                    <button type="button" @click="horneadoOpen = true" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-black uppercase text-white">Registrar</button>
+                </div>
+            </section>
+                <div x-show="horneadoOpen" x-cloak class="fixed inset-0 z-[10000] flex items-center justify-center p-3 bg-slate-950/75 backdrop-blur-sm">
+                    <div @click.away="horneadoOpen = false" class="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl">
+                <form action="{{ route('produccion.horneado.store') }}" method="POST" class="p-5 space-y-4">
                     @csrf
+                    <input type="hidden" name="_modal" value="hornear">
                     <input type="hidden" name="fecha" value="{{ \Carbon\Carbon::now('America/La_Paz')->format('Y-m-d') }}">
+                    <div class="flex items-center justify-between"><h2 class="text-sm font-black uppercase"><i class="fa-solid fa-fire text-emerald-500 mr-2"></i>Registrar horneado</h2><button type="button" @click="horneadoOpen = false" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
+                    @if($errors->any() && old('_modal') === 'hornear')<div role="alert" class="rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs font-bold text-rose-700">{{ $errors->first() }}</div>@endif
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                     <label class="text-[10px] uppercase font-black text-slate-500 lg:col-span-2">Saltena
-                        <select name="variante_id" required class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs font-bold">
+                        <select name="variante_id" x-model="varianteId" required class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs font-bold">
                             <option value="">Seleccionar...</option>
                             @foreach($variantes as $v)<option value="{{ $v->id }}">{{ $v->nombre }} - {{ number_format((float)$v->stock_armadas,0) }} crudas</option>@endforeach
                         </select>
                     </label>
                     <label class="text-[10px] uppercase font-black text-slate-500">Entraron
-                        <input type="number" name="cantidad_entrada" min="1" step="1" required class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-sm font-black">
+                        <input type="number" name="cantidad_entrada" min="1" step="1" x-model.number="cantidadEntrada" required class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-sm font-black">
                     </label>
                     <label class="text-[10px] uppercase font-black text-emerald-600">Buenas
-                        <input type="number" name="cantidad_buenas" min="0" step="1" value="0" required class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-sm font-black">
+                        <input type="number" name="cantidad_buenas" min="0" step="1" x-model.number="buenas" required class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-sm font-black">
                     </label>
                     <label class="text-[10px] uppercase font-black text-rose-600">Malas
-                        <input type="number" name="cantidad_malas" min="0" step="1" value="0" required class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-sm font-black">
+                        <input type="number" name="cantidad_malas" min="0" step="1" x-model.number="malas" required class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-sm font-black">
                     </label>
                     <label class="text-[10px] uppercase font-black text-slate-500 lg:col-span-2">Observacion
                         <input type="text" name="observaciones" maxlength="500" class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs">
                     </label>
-                    <p class="lg:col-span-4 text-[10px] font-bold text-slate-500">La diferencia entre entraron, buenas y malas queda registrada como devuelta cruda.</p>
-                    <button class="lg:col-span-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-black uppercase text-white">Registrar horneado</button>
+                    </div>
+                    <p class="text-[10px] font-bold text-slate-500">La diferencia entre entraron, buenas y malas queda registrada como devuelta cruda.</p>
+                    <p x-show="varianteId && cantidadEntrada > (stocks[varianteId] || 0)" x-cloak role="alert" class="text-xs font-bold text-rose-600">No alcanza el stock crudo. Disponible: <span x-text="stocks[varianteId] || 0"></span>.</p>
+                    <p x-show="buenas + malas > cantidadEntrada" x-cloak role="alert" class="text-xs font-bold text-rose-600">Buenas y malas no pueden superar lo que entró al horno.</p>
+                    <div class="flex justify-end gap-2"><button type="button" @click="horneadoOpen = false" class="rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold uppercase text-slate-600">Cancelar</button><button type="submit" :disabled="(varianteId && cantidadEntrada > (stocks[varianteId] || 0)) || buenas + malas > cantidadEntrada" :class="(varianteId && cantidadEntrada > (stocks[varianteId] || 0)) || buenas + malas > cantidadEntrada ? 'opacity-50 cursor-not-allowed' : ''" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-black uppercase text-white">Registrar horneado</button></div>
                 </form>
-            </section>
+                    </div>
+                </div>
+            </div>
             <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
                 <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 text-xs font-black uppercase">Ultimos horneados</div>
                 <div class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -463,6 +487,7 @@
         <!-- MODAL 1: + PREPARAR (MASA O JIGOTE)                            -->
         <!-- ============================================================== -->
         <div x-data="prepararModal()"
+            x-init="@if($errors->any() && old('_modal') === 'preparar') open(); selectedPrepId = '{{ old('preparacion_id') }}'; multiplicador = {{ (float)old('tandas', 1) }}; tapasSalida = @js(old('tapas', [])); cantidadProducida = {{ (float)old('cantidad_producida', 30) }}; onPrepChange(); @endif"
             @abrir-modal-preparar.window="open()"
             @keydown.escape.window="close()"
             x-show="isOpen" x-cloak
@@ -488,6 +513,8 @@
                     @else
                         <form action="{{ route('produccion.tanda.store') }}" method="POST" class="space-y-4">
                             @csrf
+                            <input type="hidden" name="_modal" value="preparar">
+                            @if($errors->any() && old('_modal') === 'preparar')<div role="alert" class="rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs font-bold text-rose-700">{{ $errors->first() }}</div>@endif
                             <input type="hidden" name="fecha" value="{{ \Carbon\Carbon::now('America/La_Paz')->format('Y-m-d') }}">
 
                             <!-- Fecha Hoy -->
@@ -599,7 +626,10 @@
                                 <button type="button" @click="close()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold uppercase">
                                     CANCELAR
                                 </button>
-                                <button type="submit" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase shadow-sm flex items-center gap-1.5">
+                                <div x-show="insumosFaltantes().length > 0" x-cloak class="w-full rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 p-3 text-[11px] font-bold text-rose-700 dark:text-rose-300" role="alert">
+                                    <span x-text="mensajeFaltantes()"></span>
+                                </div>
+                                <button type="submit" :disabled="formBloqueado()" :class="formBloqueado() ? 'opacity-50 cursor-not-allowed' : ''" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase shadow-sm flex items-center gap-1.5">
                                     <i class="fa-solid fa-check"></i> CONFIRMAR PREPARACIÓN
                                 </button>
                             </div>
@@ -613,6 +643,7 @@
         <!-- MODAL 2: + ARMAR SALTEÑAS CRUDAS                               -->
         <!-- ============================================================== -->
         <div x-data="armarModal()"
+            x-init="@if($errors->any() && old('_modal') === 'armar') open(); selectedVarId = '{{ old('variante_id') }}'; cantidadArmada = {{ (float)old('cantidad_armada', 30) }}; onVarianteChange(); tapasUsadas = {{ (float)old('tapas_usadas', 30) }}; jigoteUsado = {{ (float)old('jigote_porciones_usadas', 30) }}; insumosMarcados = @js(array_map('strval', (array)old('insumos_directos', []))); terminarOlla = {{ old('terminar_olla') ? 'true' : 'false' }}; @endif"
             @abrir-modal-armar.window="open()"
             @keydown.escape.window="close()"
             x-show="isOpen" x-cloak
@@ -631,6 +662,8 @@
                 <div class="p-5 overflow-y-auto space-y-4">
                     <form action="{{ route('produccion.armado.store') }}" method="POST" class="space-y-4">
                         @csrf
+                        <input type="hidden" name="_modal" value="armar">
+                        @if($errors->any() && old('_modal') === 'armar')<div role="alert" class="rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs font-bold text-rose-700">{{ $errors->first() }}</div>@endif
                         <input type="hidden" name="fecha" value="{{ \Carbon\Carbon::now('America/La_Paz')->format('Y-m-d') }}">
 
                         <!-- Fecha Hoy -->
@@ -735,7 +768,10 @@
                             <button type="button" @click="close()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold uppercase">
                                 CANCELAR
                             </button>
-                            <button type="submit" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase shadow-sm flex items-center gap-1.5">
+                            <div x-show="insumosDirectosFaltantes().length > 0 || excedeStockMasa() || excedeStockJigote()" x-cloak class="w-full rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 p-3 text-[11px] font-bold text-rose-700 dark:text-rose-300" role="alert">
+                                <span x-text="mensajeStockArmado()"></span>
+                            </div>
+                            <button type="submit" :disabled="armadoBloqueado()" :class="armadoBloqueado() ? 'opacity-50 cursor-not-allowed' : ''" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase shadow-sm flex items-center gap-1.5">
                                 <i class="fa-solid fa-check"></i> CONFIRMAR ARMADO
                             </button>
                         </div>
@@ -816,6 +852,19 @@
                         const mult = parseFloat(this.multiplicador) || 1;
                         this.cantidadProducida = Math.round(base * mult * 10) / 10;
                     }
+                },
+                insumosFaltantes() {
+                    const mult = parseFloat(this.multiplicador) || 1;
+                    return this.currentReceta.filter(r => ((parseFloat(r.cantidad_bruta_base ?? r.cantidad_base) || 0) * mult) > ((parseFloat(r.stock_disponible) || 0) + 0.000001));
+                },
+                mensajeFaltantes() {
+                    return this.insumosFaltantes().map(r => `${r.insumo_nombre}: necesitas ${formatCantidadLegible((parseFloat(r.cantidad_bruta_base ?? r.cantidad_base) || 0) * (parseFloat(this.multiplicador) || 1), r.unidad)} y hay ${formatCantidadLegible(r.stock_disponible, r.unidad)}`).join(' · ');
+                },
+                formBloqueado() {
+                    const prep = this.prepSeleccionada();
+                    if (!prep || this.insumosFaltantes().length > 0) return true;
+                    if (prep.tipo_preparacion === 'masa') return Object.values(this.tapasSalida || {}).reduce((n, value) => n + (parseInt(value, 10) || 0), 0) < 1;
+                    return (parseFloat(this.cantidadProducida) || 0) <= 0;
                 }
             };
         }
@@ -877,6 +926,24 @@
                 excedeStockMasa() {
                     if (!this.selectedTapaId) return false;
                     return (parseFloat(this.tapasUsadas) || 0) > this.stockMasaSeleccionada();
+                },
+                excedeStockJigote() {
+                    const v = this.masaSeleccionada();
+                    return !!v?.jigote_preparacion_id && !this.terminarOlla && (parseFloat(this.jigoteUsado) || 0) > (parseFloat(v.jigote_stock_disponible) || 0);
+                },
+                insumosDirectosFaltantes() {
+                    const cantidad = parseFloat(this.cantidadArmada) || 0;
+                    return this.insumosDirectosActuales().filter(ins => this.insumosMarcados.includes(String(ins.insumo_id)) && ((parseFloat(ins.cantidad_bruta_por_saltena || ins.cantidad_por_saltena) || 0) * cantidad) > ((parseFloat(ins.stock_disponible) || 0) + 0.000001));
+                },
+                mensajeStockArmado() {
+                    const fallas = [];
+                    if (this.excedeStockMasa()) fallas.push(`Faltan tapas de ${this.masaSeleccionada()?.gramos_tapa || ''} g: hay ${this.stockMasaSeleccionada()}.`);
+                    if (this.excedeStockJigote()) fallas.push(`Faltan porciones de jigote: hay ${this.masaSeleccionada()?.jigote_stock_disponible || 0}.`);
+                    this.insumosDirectosFaltantes().forEach(ins => fallas.push(`${ins.nombre}: necesitas ${formatCantidadLegible((parseFloat(ins.cantidad_bruta_por_saltena || ins.cantidad_por_saltena) || 0) * (parseFloat(this.cantidadArmada) || 0), ins.unidad)} y hay ${formatCantidadLegible(ins.stock_disponible, ins.unidad)}.`));
+                    return fallas.join(' ');
+                },
+                armadoBloqueado() {
+                    return !this.selectedVarId || (parseFloat(this.cantidadArmada) || 0) < 1 || this.excedeStockMasa() || this.excedeStockJigote() || this.insumosDirectosFaltantes().length > 0;
                 }
             };
         }

@@ -139,7 +139,7 @@
                         PROYECCIÓN DE VENTAS Y PRODUCCIÓN SUGERIDA
                     </h2>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 uppercase">
-                        ESTIMACIÓN DE UNIDADES A PREPARAR Y DINERO A RECAUDAR SEGÚN EL DÍA DE LA SEMANA Y EL CLIMA.
+                        ESTIMACIÓN DE UNIDADES A PREPARAR Y DINERO A RECAUDAR SEGÚN EL DÍA DE LA SEMANA.
                     </p>
                 </div>
                 <div class="flex items-center gap-2">
@@ -167,17 +167,7 @@
                         </template>
                     </select>
                 </div>
-                <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">TEMP. MIN (°C)</label>
-                    <input type="number" step="any" x-model="tempMin" @change.debounce.500ms="consultar()" placeholder="PROMEDIO HIST."
-                        class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-cyan-600 dark:text-cyan-400 focus:border-indigo-500 focus:outline-none uppercase">
-                </div>
-                <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">TEMP. MÁX (°C)</label>
-                    <input type="number" step="any" x-model="tempMax" @change.debounce.500ms="consultar()" placeholder="PROMEDIO HIST."
-                        class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-rose-600 dark:text-rose-400 focus:border-indigo-500 focus:outline-none uppercase">
-                </div>
-                <div class="col-span-2 sm:col-span-4 lg:col-span-1 flex items-end">
+                <div class="col-span-2 sm:col-span-4 lg:col-span-3 flex items-end">
                     <button type="button" @click="consultar()" :disabled="cargando"
                         class="w-full py-1.5 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs uppercase shadow-sm transition-all flex items-center justify-center gap-1.5 disabled:opacity-50">
                         <i class="fa-solid" :class="cargando ? 'fa-spinner fa-spin' : 'fa-arrows-rotate'"></i>
@@ -409,8 +399,6 @@ function proyeccionWidget(initialData) {
         data: initialData,
         fecha: initialData.fecha_target,
         carritoId: initialData.carrito_id || '',
-        tempMin: initialData.temp_min || '',
-        tempMax: initialData.temp_max || '',
         cargando: false,
 
         formatDate(dateStr) {
@@ -431,8 +419,6 @@ function proyeccionWidget(initialData) {
                 const params = new URLSearchParams({
                     fecha_proyeccion: this.fecha,
                     carrito_id: this.carritoId,
-                    temp_min: this.tempMin,
-                    temp_max: this.tempMax
                 });
                 const res = await fetch(`{{ route('dashboard') }}?${params.toString()}`, {
                     headers: {

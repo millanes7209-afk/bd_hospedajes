@@ -34,10 +34,8 @@ class DashboardController extends Controller
         $tab = $request->get('tab', 'resumen') === 'reporte' ? 'reporte' : 'resumen';
         $fechaProyeccion = $request->get('fecha_proyeccion', Carbon::tomorrow()->format('Y-m-d'));
         $carritoId = $request->get('carrito_id');
-        $tempMin = $request->get('temp_min');
-        $tempMax = $request->get('temp_max');
 
-        $proyeccion = $this->proyeccionService->obtenerProyeccion($fechaProyeccion, $carritoId, $tempMin, $tempMax);
+        $proyeccion = $this->proyeccionService->obtenerProyeccion($fechaProyeccion, $carritoId);
 
         if ($request->ajax()) {
             return response()->json($proyeccion);

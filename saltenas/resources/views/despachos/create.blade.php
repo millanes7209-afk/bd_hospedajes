@@ -26,8 +26,12 @@
 
         {{-- Formulario con cálculo automático del total de salteñas --}}
         <form method="POST" action="{{ route('despachos.store') }}" id="formDespacho"
-            class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 space-y-6">
+            class="fixed inset-0 z-[10000] flex items-center justify-center overflow-y-auto bg-slate-950/75 backdrop-blur-sm p-3">
             @csrf
+            <div class="w-full max-w-4xl max-h-[94vh] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-4 sm:p-6 space-y-6">
+            <input type="hidden" name="_modal" value="despacho">
+            @if($errors->any())<div role="alert" class="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs font-bold text-rose-700">{{ $errors->first() }}</div>@endif
+            <div class="flex items-center justify-between"><h2 class="text-sm font-black uppercase">Registrar despacho</h2><a href="{{ route('despachos.index') }}" class="text-slate-400"><i class="fa-solid fa-xmark"></i></a></div>
 
             {{-- Carrito y Fecha --}}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -183,6 +187,7 @@
                     class="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black uppercase shadow-md shadow-amber-500/20 transition-all flex items-center gap-2">
                     <i class="fa-solid fa-truck-fast"></i> Registrar Despacho
                 </button>
+            </div>
             </div>
         </form>
         </div>

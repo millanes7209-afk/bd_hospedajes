@@ -32,8 +32,6 @@ class CierreValidationService
             $cierre = CierreDiario::create([
                 'carrito_id' => $data['carrito_id'],
                 'fecha' => $data['fecha'],
-                'temp_min' => $data['temp_min'] ?? null,
-                'temp_max' => $data['temp_max'] ?? null,
                 'monto_real' => $data['monto_real'],
                 'monto_estimado' => 0,
                 'diferencia' => 0,

@@ -41,13 +41,13 @@ class ImportarCierresCommand extends Command
 
         // Datos del cuadro proporcionado por el usuario
         $registros = [
-            ['fecha' => '2026-09-15', 'ventas' => 50, 'min' => 7, 'max' => 24],
-            ['fecha' => '2026-09-16', 'ventas' => 40, 'min' => 7, 'max' => 22],
-            ['fecha' => '2026-09-17', 'ventas' => 50, 'min' => 12, 'max' => 27],
-            ['fecha' => '2026-09-18', 'ventas' => 58, 'min' => 11, 'max' => 27],
-            ['fecha' => '2026-09-19', 'ventas' => 78, 'min' => 14, 'max' => 29],
-            ['fecha' => '2026-09-20', 'ventas' => 47, 'min' => 14, 'max' => 32],
-            ['fecha' => '2026-09-22', 'ventas' => 59, 'min' => 6, 'max' => 26],
+            ['fecha' => '2026-09-15', 'ventas' => 50],
+            ['fecha' => '2026-09-16', 'ventas' => 40],
+            ['fecha' => '2026-09-17', 'ventas' => 50],
+            ['fecha' => '2026-09-18', 'ventas' => 58],
+            ['fecha' => '2026-09-19', 'ventas' => 78],
+            ['fecha' => '2026-09-20', 'ventas' => 47],
+            ['fecha' => '2026-09-22', 'ventas' => 59],
         ];
 
         $insertados = 0;
@@ -58,8 +58,6 @@ class ImportarCierresCommand extends Command
             $data = [
                 'carrito_id' => $carrito->id,
                 'fecha' => $reg['fecha'],
-                'temp_min' => $reg['min'],
-                'temp_max' => $reg['max'],
                 'monto_real' => $montoReal,
                 'detalles' => [
                     [
@@ -74,7 +72,7 @@ class ImportarCierresCommand extends Command
 
             $cierreService->guardarCierre($data);
             $insertados++;
-            $this->info("✓ Registrado fecha {$reg['fecha']}: {$ventas} unidades (Bs. {$montoReal}), Temp: {$reg['min']}°C - {$reg['max']}°C");
+            $this->info("✓ Registrado fecha {$reg['fecha']}: {$ventas} unidades (Bs. {$montoReal})");
         }
 
         $this->info("¡Importación completada con éxito! {$insertados} registros procesados.");

@@ -11,8 +11,6 @@ return new class extends Migration {
             $table->id();
             $table->foreignId('carrito_id')->constrained('carritos')->onDelete('cascade');
             $table->date('fecha');
-            $table->decimal('temp_min', 5, 2)->nullable();
-            $table->decimal('temp_max', 5, 2)->nullable();
             $table->decimal('monto_real', 10, 2)->default(0);
             $table->decimal('monto_estimado', 10, 2)->default(0);
             $table->decimal('diferencia', 10, 2)->default(0);

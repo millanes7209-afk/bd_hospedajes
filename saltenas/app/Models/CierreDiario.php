@@ -14,8 +14,6 @@ class CierreDiario extends Model
     protected $fillable = [
         'carrito_id',
         'fecha',
-        'temp_min',
-        'temp_max',
         'monto_real',
         'monto_estimado',
         'diferencia',
@@ -29,8 +27,6 @@ class CierreDiario extends Model
 
     protected $casts = [
         'fecha' => 'date',
-        'temp_min' => 'decimal:2',
-        'temp_max' => 'decimal:2',
         'monto_real' => 'decimal:2',
         'monto_estimado' => 'decimal:2',
         'diferencia' => 'decimal:2',

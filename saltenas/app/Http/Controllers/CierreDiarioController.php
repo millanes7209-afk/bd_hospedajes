@@ -71,8 +71,6 @@ class CierreDiarioController extends Controller
         $request->validate([
             'carrito_id' => 'required|exists:carritos,id',
             'fecha' => 'required|date',
-            'temp_min' => 'nullable|numeric',
-            'temp_max' => 'nullable|numeric',
             'monto_real' => 'required|numeric|min:0',
             'dinero_efectivo' => 'nullable|numeric|min:0',
             'dinero_qr' => 'nullable|numeric|min:0',

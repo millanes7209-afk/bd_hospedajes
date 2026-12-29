@@ -24,9 +24,8 @@ class ProyeccionVentasService
      * Calcula la proyección econométrica de ventas y producción utilizando:
      * 1. Regresión Lineal OLS ponderada por antigüedad (EWMA) para tendencia temporal.
      * 2. Factor econométrico de estacionalidad por día de la semana (Dummy Variables).
-     * 3. Elasticidad de demanda respecto a la temperatura (Sensibilidad térmica).
      */
-    public function obtenerProyeccion($fechaTarget = null, $carritoId = null, $tempMin = null, $tempMax = null)
+    public function obtenerProyeccion($fechaTarget = null, $carritoId = null)
     {
         $fecha = $fechaTarget ? Carbon::parse($fechaTarget) : Carbon::tomorrow();
         $fechaStr = $fecha->format('Y-m-d');
@@ -41,17 +40,6 @@ class ProyeccionVentasService
 
         $cierres = $queryCierres->get();
         $totalCierresHistoricos = $cierres->count();
-
-        // 2. Si se especifica o proyecta clima
-        $tempMinPromedio = $tempMin;
-        $tempMaxPromedio = $tempMax;
-
-        if (($tempMin === null || $tempMin === '') && $totalCierresHistoricos > 0) {
-            $tempMinPromedio = $cierres->whereNotNull('temp_min')->avg('temp_min');
-        }
-        if (($tempMax === null || $tempMax === '') && $totalCierresHistoricos > 0) {
-            $tempMaxPromedio = $cierres->whereNotNull('temp_max')->avg('temp_max');
-        }
 
         $variantes = VarianteSaltena::where('activo', true)->orderBy('nombre')->get();
         $proyeccionVariantes = [];
@@ -70,20 +58,17 @@ class ProyeccionVentasService
                     'muestras' => 0,
                     'tendencia' => 'SIN DATOS',
                     'factor_estacionalidad' => 1.0,
-                    'factor_clima' => 1.0,
                     'r2' => 0.0,
                 ];
             }
 
             return [
-                'metodo' => 'MODELO ECONOMÉTRICO OLS + ESTACIONALIDAD + ELASTICIDAD CLIMA',
+                'metodo' => 'MODELO ECONOMÉTRICO OLS + ESTACIONALIDAD POR DÍA',
                 'fecha_target' => $fechaStr,
                 'nombre_dia' => $nombreDia,
                 'day_of_week' => $dayOfWeekNum,
                 'carrito_id' => $carritoId ? (int) $carritoId : null,
                 'carritos_lista' => Carrito::where('activo', true)->orderBy('nombre')->get(),
-                'temp_min' => $tempMinPromedio !== null ? round((float) $tempMinPromedio, 1) : null,
-                'temp_max' => $tempMaxPromedio !== null ? round((float) $tempMaxPromedio, 1) : null,
                 'dias_analizados' => 0,
                 'total_unidades' => 0,
                 'monto_total' => 0.0,
@@ -127,13 +112,10 @@ class ProyeccionVentasService
                 $dt = Carbon::parse($cierre->fecha);
                 $x_t = $fechaInicial->diffInDays($dt); // Días transcurridos
                 $dow = $dt->dayOfWeek; // Día de la semana
-                $tmax = $cierre->temp_max !== null ? (float) $cierre->temp_max : (float) $tempMaxPromedio;
-
                 $serie[] = [
                     'x' => $x_t,
                     'y' => $ventas,
                     'dow' => $dow,
-                    'temp_max' => $tmax,
                     'cierre_id' => $cierre->id,
                 ];
             }
@@ -149,7 +131,6 @@ class ProyeccionVentasService
                     'muestras' => 0,
                     'tendencia' => 'SIN REGISTRO',
                     'factor_estacionalidad' => 1.0,
-                    'factor_clima' => 1.0,
                     'r2' => 0.0,
                 ];
                 continue;
@@ -202,24 +183,8 @@ class ProyeccionVentasService
             $factorEstacionalidad = min(1.8, max(0.5, $factorEstacionalidad));
 
             // C) Elasticidad Clima / Sensibilidad Térmica
-            $factorClima = 1.0;
-            if ($tempMaxPromedio !== null && $meanY > 0) {
-                $covTemp = 0;
-                $varTemp = 0;
-                foreach ($serie as $pt) {
-                    $dT = $pt['temp_max'] - $tempMaxPromedio;
-                    $dY = $pt['y'] - $meanY;
-                    $covTemp += $dT * $dY;
-                    $varTemp += $dT * $dT;
-                }
-                $gammaTemp = $varTemp > 0 ? ($covTemp / $varTemp) : 0;
-                $deltaTTarget = ($tempMax !== null && $tempMax !== '') ? ((float) $tempMax - $tempMaxPromedio) : 0;
-                $sensibilidad = ($gammaTemp * $deltaTTarget) / $meanY;
-                $factorClima = 1.0 + min(0.35, max(-0.35, $sensibilidad));
-            }
-
             // D) Cálculo Econométrico Final de la Variante
-            $unidadesEstimadas = (int) round($y_trend * $factorEstacionalidad * $factorClima);
+            $unidadesEstimadas = (int) round($y_trend * $factorEstacionalidad);
             if ($unidadesEstimadas < 0) {
                 $unidadesEstimadas = 0;
             }
@@ -246,20 +211,17 @@ class ProyeccionVentasService
                 'tendencia' => $tendenciaTexto,
                 'beta_tendencia' => round($beta, 4),
                 'factor_estacionalidad' => round($factorEstacionalidad, 2),
-                'factor_clima' => round($factorClima, 2),
                 'r2' => round($r2, 4),
             ];
         }
 
         return [
-            'metodo' => 'MODELO ECONOMÉTRICO OLS + ESTACIONALIDAD + ELASTICIDAD CLIMA',
+            'metodo' => 'MODELO ECONOMÉTRICO OLS + ESTACIONALIDAD POR DÍA',
             'fecha_target' => $fechaStr,
             'nombre_dia' => $nombreDia,
             'day_of_week' => $dayOfWeekNum,
             'carrito_id' => $carritoId ? (int) $carritoId : null,
             'carritos_lista' => Carrito::where('activo', true)->orderBy('nombre')->get(),
-            'temp_min' => $tempMinPromedio !== null ? round((float) $tempMinPromedio, 1) : null,
-            'temp_max' => $tempMaxPromedio !== null ? round((float) $tempMaxPromedio, 1) : null,
             'dias_analizados' => $totalCierresHistoricos,
             'total_unidades' => $totalUnidadesEstimadas,
             'monto_total' => $montoEstimadoTotal,

@@ -160,8 +160,6 @@ CREATE TABLE `cierres_diarios` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `carrito_id` BIGINT UNSIGNED NOT NULL,
   `fecha` DATE NOT NULL,
-  `temp_min` DECIMAL(5,2) NULL,
-  `temp_max` DECIMAL(5,2) NULL,
   `monto_real` DECIMAL(10,2) NOT NULL,
   `monto_estimado` DECIMAL(10,2) NOT NULL,
   `diferencia` DECIMAL(10,2) NOT NULL,
