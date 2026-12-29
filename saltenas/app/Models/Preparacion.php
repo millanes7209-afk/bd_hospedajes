@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
 
 class Preparacion extends Model
 {
@@ -22,6 +23,35 @@ class Preparacion extends Model
         'rinde_cantidad' => 'decimal:2',
         'stock' => 'decimal:3',
     ];
+
+    // Mantiene compatibilidad mientras la base conserva los nombres anteriores.
+    public function getTipoAttribute($value): string
+    {
+        $tipoAnterior = $this->attributes['tipo_preparacion'] ?? null;
+        return (string) (($tipoAnterior !== null && $tipoAnterior !== '') ? $tipoAnterior : ($value ?: 'masa'));
+    }
+
+    public function setTipoAttribute($value): void
+    {
+        $this->attributes['tipo'] = $value;
+        if (Schema::hasColumn($this->getTable(), 'tipo_preparacion')) {
+            $this->attributes['tipo_preparacion'] = $value;
+        }
+    }
+
+    public function getStockAttribute($value): float
+    {
+        $stockAnterior = $this->attributes['stock_actual'] ?? null;
+        return (float) (($stockAnterior !== null) ? $stockAnterior : ($value ?? 0));
+    }
+
+    public function setStockAttribute($value): void
+    {
+        $this->attributes['stock'] = $value;
+        if (Schema::hasColumn($this->getTable(), 'stock_actual')) {
+            $this->attributes['stock_actual'] = $value;
+        }
+    }
 
     public function producciones()
     {

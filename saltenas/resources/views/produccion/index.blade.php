@@ -660,7 +660,7 @@
                 </div>
 
                 <div class="p-5 overflow-y-auto space-y-4">
-                    <form action="{{ route('produccion.armado.store') }}" method="POST" class="space-y-4">
+                    <form action="{{ route('produccion.armado.store') }}" method="POST" class="space-y-4" @submit="if (armadoBloqueado()) $event.preventDefault()">
                         @csrf
                         <input type="hidden" name="_modal" value="armar">
                         @if($errors->any() && old('_modal') === 'armar')<div role="alert" class="rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs font-bold text-rose-700">{{ $errors->first() }}</div>@endif
@@ -768,7 +768,7 @@
                             <button type="button" @click="close()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold uppercase">
                                 CANCELAR
                             </button>
-                            <div x-show="insumosDirectosFaltantes().length > 0 || excedeStockMasa() || excedeStockJigote()" x-cloak class="w-full rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 p-3 text-[11px] font-bold text-rose-700 dark:text-rose-300" role="alert">
+                            <div x-show="insumosDirectosFaltantes().length > 0 || excedeStockMasa() || excedeStockJigote() || componentesArmadoFaltantes().length > 0" x-cloak class="w-full rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 p-3 text-[11px] font-bold text-rose-700 dark:text-rose-300" role="alert">
                                 <span x-text="mensajeStockArmado()"></span>
                             </div>
                             <button type="submit" :disabled="armadoBloqueado()" :class="armadoBloqueado() ? 'opacity-50 cursor-not-allowed' : ''" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase shadow-sm flex items-center gap-1.5">
@@ -931,6 +931,14 @@
                     const v = this.masaSeleccionada();
                     return !!v?.jigote_preparacion_id && !this.terminarOlla && (parseFloat(this.jigoteUsado) || 0) > (parseFloat(v.jigote_stock_disponible) || 0);
                 },
+                componentesArmadoFaltantes() {
+                    const v = this.masaSeleccionada();
+                    if (!v) return [];
+                    const faltantes = [];
+                    if (!v.tapa_preparacion_id) faltantes.push('masa');
+                    if (!v.jigote_preparacion_id) faltantes.push('jigote');
+                    return faltantes;
+                },
                 insumosDirectosFaltantes() {
                     const cantidad = parseFloat(this.cantidadArmada) || 0;
                     return this.insumosDirectosActuales().filter(ins => this.insumosMarcados.includes(String(ins.insumo_id)) && ((parseFloat(ins.cantidad_bruta_por_saltena || ins.cantidad_por_saltena) || 0) * cantidad) > ((parseFloat(ins.stock_disponible) || 0) + 0.000001));
@@ -939,11 +947,12 @@
                     const fallas = [];
                     if (this.excedeStockMasa()) fallas.push(`Faltan tapas de ${this.masaSeleccionada()?.gramos_tapa || ''} g: hay ${this.stockMasaSeleccionada()}.`);
                     if (this.excedeStockJigote()) fallas.push(`Faltan porciones de jigote: hay ${this.masaSeleccionada()?.jigote_stock_disponible || 0}.`);
+                    if (this.componentesArmadoFaltantes().length) fallas.push(`La receta no tiene ${this.componentesArmadoFaltantes().join(' ni ')} vinculado.`);
                     this.insumosDirectosFaltantes().forEach(ins => fallas.push(`${ins.nombre}: necesitas ${formatCantidadLegible((parseFloat(ins.cantidad_bruta_por_saltena || ins.cantidad_por_saltena) || 0) * (parseFloat(this.cantidadArmada) || 0), ins.unidad)} y hay ${formatCantidadLegible(ins.stock_disponible, ins.unidad)}.`));
                     return fallas.join(' ');
                 },
                 armadoBloqueado() {
-                    return !this.selectedVarId || (parseFloat(this.cantidadArmada) || 0) < 1 || this.excedeStockMasa() || this.excedeStockJigote() || this.insumosDirectosFaltantes().length > 0;
+                    return !this.selectedVarId || (parseFloat(this.cantidadArmada) || 0) < 1 || this.componentesArmadoFaltantes().length > 0 || this.excedeStockMasa() || this.excedeStockJigote() || this.insumosDirectosFaltantes().length > 0;
                 }
             };
         }

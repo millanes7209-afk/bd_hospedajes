@@ -53,7 +53,10 @@ class DespachoController extends Controller
         } catch (\Throwable $e) {}
 
         $carritos = Carrito::where('activo', true)->orderBy('nombre')->get();
-        $variantes = VarianteSaltena::where('activo', true)->orderBy('nombre')->get();
+        $variantes = VarianteSaltena::where('activo', true)
+            ->where('stock_listas', '>', 0)
+            ->orderBy('nombre')
+            ->get();
 
         return view('despachos.create', compact('carritos', 'variantes'));
     }

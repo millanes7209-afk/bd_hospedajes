@@ -4,14 +4,11 @@
 
 @section('content')
     <div class="space-y-6" x-data="{ carritoModal: {{ $errors->any() && old('_modal') === 'carrito' ? 'true' : 'false' }} }" @keydown.escape.window="carritoModal = false">
-        @include('partials.carritos-tabs', ['active' => 'vivo'])
-
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
                 <h1 class="text-xl font-black text-slate-900 dark:text-white uppercase flex items-center gap-2">
                     <i class="fa-solid fa-store text-purple-600 dark:text-purple-400"></i> CARRITOS (PUNTOS DE VENTA)
                 </h1>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 uppercase">MONITOR EN TIEMPO REAL DE TURNOS ABIERTOS Y ADMINISTRACIÓN DE PUNTOS DE VENTA.</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
                 <button type="button" @click="carritoModal = true" class="px-3 py-2 rounded-xl bg-purple-600 text-white text-[10px] font-black uppercase">Nuevo carrito</button>
@@ -216,6 +213,7 @@
                 </div>
             </div>
         </div>
+        @include('partials.carritos-tabs', ['active' => 'vivo'])
     </div>
 @endsection
 

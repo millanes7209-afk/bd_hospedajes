@@ -4,8 +4,6 @@
 
 @section('content')
     <div class="space-y-6">
-        @include('partials.carritos-tabs', ['active' => 'despachos'])
-
         <div class="max-w-2xl mx-auto space-y-6">
 
         {{-- Header --}}
@@ -101,7 +99,7 @@
                             @empty
                                 <tr>
                                     <td colspan="2" class="px-4 py-8 text-center text-slate-400 dark:text-slate-600 text-xs">
-                                        No hay variantes activas registradas.
+                                        No hay salteñas horneadas disponibles para despachar.
                                         <a href="{{ route('productos.index', ['tab' => 'variantes']) }}"
                                             class="text-amber-500 hover:underline ml-1">Crear variante</a>
                                     </td>
@@ -158,6 +156,7 @@
             </div>
         </form>
         </div>
+        @include('partials.carritos-tabs', ['active' => 'despachos'])
     </div>
 
     {{-- Script reactivo para calcular en tiempo real el total acumulado de salteñas --}}

@@ -257,6 +257,9 @@ class ProduccionController extends Controller
         $var = VarianteSaltena::with('recetas.insumo', 'recetas.preparacion')->findOrFail($request->variante_id);
         $recetaMasa = $var->recetas->first(fn($r) => $r->tipo_componente === 'preparacion' && $r->preparacion && strtolower($r->preparacion->tipo ?? '') === 'masa');
         $prepMasa = $recetaMasa?->preparacion;
+        if (!$prepMasa) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['variante_id' => "La receta de {$var->nombre} no tiene una masa vinculada. No se registró el armado."]);
+        }
         $gramosTapa = $recetaMasa ? (float)($recetaMasa->gramos_por_tapa ?: 45) : null;
         $tapasPorSaltena = (float)($recetaMasa?->cantidad_usada ?: 1);
         $cantidadArmada = (float)$request->cantidad_armada;
@@ -268,6 +271,9 @@ class ProduccionController extends Controller
         $mermaTapas = max(0, $tapasUsadas - $tapasEsperadas);
         $recetaJigote = $var->recetas->first(fn($r) => $r->tipo_componente === 'preparacion' && $r->preparacion && strtolower($r->preparacion->tipo ?? '') === 'jigote');
         $prepJigote = $recetaJigote?->preparacion;
+        if (!$prepJigote) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['variante_id' => "La receta de {$var->nombre} no tiene un jigote vinculado. No se registró el armado."]);
+        }
         $porcionesPorSaltena = (float)($recetaJigote?->cantidad_usada ?: 1);
         $jigoteSolicitado = ($request->jigote_porciones_usadas !== null && $request->jigote_porciones_usadas !== '') ? (float)$request->jigote_porciones_usadas : ($cantidadArmada * $porcionesPorSaltena);
         $terminarOlla = $request->boolean('terminar_olla');
