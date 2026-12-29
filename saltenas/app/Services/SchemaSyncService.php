@@ -132,14 +132,14 @@ class SchemaSyncService
         }
 
         if (Schema::hasTable('preparaciones')) {
-            self::addColumnSafe('preparaciones', 'stock_actual', function (Blueprint $table) {
-                $table->decimal('stock_actual', 12, 3)->default(0);
+            self::addColumnSafe('preparaciones', 'stock', function (Blueprint $table) {
+                $table->decimal('stock', 12, 3)->default(0);
             });
-            self::addColumnSafe('preparaciones', 'tipo_preparacion', function (Blueprint $table) {
-                $table->string('tipo_preparacion', 30)->default('masa');
+            self::addColumnSafe('preparaciones', 'tipo', function (Blueprint $table) {
+                $table->string('tipo', 30)->default('masa');
             });
             try {
-                DB::statement("UPDATE preparaciones SET tipo_preparacion = 'masa' WHERE tipo_preparacion IS NULL OR tipo_preparacion = ''");
+                DB::statement("UPDATE preparaciones SET tipo = 'masa' WHERE tipo IS NULL OR tipo = ''");
             } catch (\Throwable $e) {}
         }
 
@@ -336,15 +336,7 @@ class SchemaSyncService
             // Ignorar si ya existe por petición concurrente
         }
 
-        // Separar existencias de tapas y guardar el gramaje elegido por variante.
-        if (Schema::hasTable('preparaciones')) {
-            self::addColumnSafe('preparaciones', 'stock_tapas_45', function (Blueprint $table) {
-                $table->decimal('stock_tapas_45', 12, 3)->default(0);
-            });
-            self::addColumnSafe('preparaciones', 'stock_tapas_38', function (Blueprint $table) {
-                $table->decimal('stock_tapas_38', 12, 3)->default(0);
-            });
-        }
+        // El stock de tapas por gramaje se conserva en preparacion_tapa_stock.
         if (Schema::hasTable('produccion_tandas')) {
             self::addColumnSafe('produccion_tandas', 'cantidad_tapas_45', function (Blueprint $table) {
                 $table->decimal('cantidad_tapas_45', 12, 3)->default(0);
@@ -358,7 +350,7 @@ class SchemaSyncService
                 $table->decimal('gramos_por_tapa', 6, 2)->nullable();
             });
             try {
-                DB::statement("UPDATE variante_receta vr JOIN preparaciones p ON p.id = vr.preparacion_id SET vr.gramos_por_tapa = 45 WHERE vr.tipo_componente = 'preparacion' AND p.tipo_preparacion = 'masa' AND vr.gramos_por_tapa IS NULL");
+                DB::statement("UPDATE variante_receta vr JOIN preparaciones p ON p.id = vr.preparacion_id SET vr.gramos_por_tapa = 45 WHERE vr.tipo_componente = 'preparacion' AND p.tipo = 'masa' AND vr.gramos_por_tapa IS NULL");
             } catch (\Throwable $e) {}
         }
         if (Schema::hasTable('produccion_armados')) {
@@ -366,7 +358,7 @@ class SchemaSyncService
                 $table->decimal('gramos_tapa', 6, 2)->nullable();
             });
             try {
-                DB::statement("UPDATE produccion_armados pa JOIN preparaciones p ON p.id = pa.tapa_preparacion_id SET pa.gramos_tapa = 45 WHERE p.tipo_preparacion = 'masa' AND pa.gramos_tapa IS NULL");
+                DB::statement("UPDATE produccion_armados pa JOIN preparaciones p ON p.id = pa.tapa_preparacion_id SET pa.gramos_tapa = 45 WHERE p.tipo = 'masa' AND pa.gramos_tapa IS NULL");
             } catch (\Throwable $e) {}
         }
 
@@ -426,11 +418,6 @@ class SchemaSyncService
         }
         foreach ([38,45] as $gramos) DB::table('gramajes_tapa')->insertOrIgnore(['gramos'=>$gramos,'activo'=>1,'created_at'=>now(),'updated_at'=>now()]);
         $ids = DB::table('gramajes_tapa')->get(['id','gramos'])->mapWithKeys(fn($row) => [(int)round((float)$row->gramos) => $row->id]);
-        if ($crearStockTapas && Schema::hasTable('preparaciones') && Schema::hasColumn('preparaciones','stock_tapas_38')) {
-            foreach (DB::table('preparaciones')->get(['id','stock_tapas_38','stock_tapas_45']) as $prep) {
-                foreach ([38=>'stock_tapas_38',45=>'stock_tapas_45'] as $g=>$col) DB::table('preparacion_tapa_stock')->insertOrIgnore(['preparacion_id'=>$prep->id,'gramaje_id'=>$ids[$g],'stock'=>$prep->{$col} ?? 0,'created_at'=>now(),'updated_at'=>now()]);
-            }
-        }
         if ($crearDetalleTandas && Schema::hasTable('produccion_tandas') && Schema::hasColumn('produccion_tandas','cantidad_tapas_38')) {
             foreach (DB::table('produccion_tandas')->get(['id','cantidad_tapas_38','cantidad_tapas_45']) as $tanda) {
                 foreach ([38=>'cantidad_tapas_38',45=>'cantidad_tapas_45'] as $g=>$col) if ((float)($tanda->{$col} ?? 0)>0) DB::table('produccion_tanda_tapas')->insertOrIgnore(['produccion_tanda_id'=>$tanda->id,'gramaje_id'=>$ids[$g],'cantidad'=>$tanda->{$col},'created_at'=>now(),'updated_at'=>now()]);

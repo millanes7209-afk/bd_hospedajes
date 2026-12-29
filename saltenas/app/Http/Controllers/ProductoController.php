@@ -75,7 +75,7 @@ class ProductoController extends Controller
         $preparacionesJson = $preparaciones->map(fn($p) => [
             'id' => $p->id,
             'nombre' => $p->nombre,
-            'tipo_preparacion' => strtolower($p->tipo_preparacion ?? 'masa'),
+            'tipo' => strtolower($p->tipo ?? 'masa'),
             'rinde_cantidad' => (float)$p->rinde_cantidad,
             'costo_unitario' => (float)$p->costoEnFecha(),
             'costo_total_lote' => (float)$p->costoTotalLote(),

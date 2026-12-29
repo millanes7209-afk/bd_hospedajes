@@ -14,17 +14,13 @@ class Preparacion extends Model
     protected $fillable = [
         'nombre',
         'rinde_cantidad',
-        'stock_actual',
-        'stock_tapas_45',
-        'stock_tapas_38',
-        'tipo_preparacion',
+        'stock',
+        'tipo',
     ];
 
     protected $casts = [
         'rinde_cantidad' => 'decimal:2',
-        'stock_actual' => 'decimal:3',
-        'stock_tapas_45' => 'decimal:3',
-        'stock_tapas_38' => 'decimal:3',
+        'stock' => 'decimal:3',
     ];
 
     public function producciones()

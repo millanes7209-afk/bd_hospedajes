@@ -294,7 +294,7 @@ class VarianteSaltenaController extends Controller
                 $prep = Preparacion::find($preparacionId);
                 if (!$prep) continue;
                 $gramosSolicitados = (float)($comp['gramos_por_tapa'] ?? 45);
-                $gramosPorTapa = strtolower($prep->tipo_preparacion ?? 'masa') === 'masa'
+                $gramosPorTapa = strtolower($prep->tipo ?? 'masa') === 'masa'
                     ? ($gramosSolicitados > 0 ? $gramosSolicitados : 45)
                     : null;
                 VarianteReceta::create([

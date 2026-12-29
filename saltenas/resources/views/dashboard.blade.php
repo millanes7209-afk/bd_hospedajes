@@ -34,7 +34,7 @@
                     <div class="divide-y divide-slate-100 dark:divide-slate-800">
                         @forelse($preparacionesReporte as $preparacion)
                             @php
-                                $esMasaReporte = strtolower($preparacion->tipo_preparacion ?? 'masa') === 'masa';
+                                $esMasaReporte = strtolower($preparacion->tipo ?? 'masa') === 'masa';
                             @endphp
                             <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                 <div><span class="text-sm font-black uppercase">{{ $preparacion->nombre }}</span><span class="ml-2 text-[9px] font-black uppercase px-2 py-1 rounded {{ $esMasaReporte ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300' }}">{{ $esMasaReporte ? 'Masa' : 'Jigote' }}</span></div>
@@ -47,7 +47,7 @@
                                             <span class="rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs font-black">{{ (float)$gramajeReporte->gramos }} g: <strong class="{{ (float)($stockReporte->stock ?? 0) > 0 ? 'text-emerald-600' : 'text-slate-400' }}">{{ number_format((float)($stockReporte->stock ?? 0), 0) }}</strong></span>
                                         @endforeach
                                     @else
-                                        <span class="rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs font-black">Porciones: <strong class="{{ (float)$preparacion->stock_actual > 0 ? 'text-emerald-600' : 'text-slate-400' }}">{{ number_format((float)$preparacion->stock_actual, 1) }}</strong></span>
+                                <span class="rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs font-black">Porciones: <strong class="{{ (float)$preparacion->stock > 0 ? 'text-emerald-600' : 'text-slate-400' }}">{{ number_format((float)$preparacion->stock, 1) }}</strong></span>
                                     @endif
                                 </div>
                             </div>

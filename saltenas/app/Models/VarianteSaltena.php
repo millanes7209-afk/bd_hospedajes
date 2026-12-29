@@ -70,7 +70,7 @@ class VarianteSaltena extends Model
                 $costoTotalUnitario += ($cantidad * $precioInsumo);
             } elseif ($receta->tipo_componente === 'preparacion' && $receta->preparacion) {
                 $costoPrepUnidad = $receta->preparacion->costoEnFecha($fecha);
-                if (strtolower($receta->preparacion->tipo_preparacion ?? 'masa') === 'masa') {
+                if (strtolower($receta->preparacion->tipo ?? 'masa') === 'masa') {
                     $costoPrepUnidad *= ((float)($receta->gramos_por_tapa ?: 45) / 45);
                 }
                 $costoTotalUnitario += ($cantidad * $costoPrepUnidad);
@@ -160,7 +160,7 @@ class VarianteSaltena extends Model
                     'porcentaje' => round($porcentaje, 1),
                 ];
             } elseif ($receta->tipo_componente === 'preparacion' && $receta->preparacion) {
-                $esMasa = strtolower($receta->preparacion->tipo_preparacion ?? 'masa') === 'masa';
+                $esMasa = strtolower($receta->preparacion->tipo ?? 'masa') === 'masa';
                 $gramosTapa = $esMasa ? (float)($receta->gramos_por_tapa ?: 45) : null;
                 $costoPrep = $receta->preparacion->costoEnFecha($fecha);
                 $precioUnitario = $esMasa ? $costoPrep / 45 : $costoPrep;

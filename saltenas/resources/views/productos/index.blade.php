@@ -62,7 +62,7 @@
                             $costoUnitario = $prep->costoEnFecha();
                             $costoLote = $prep->costoTotalLote();
                             $desglose = $prep->desgloseCostos();
-                            $esMasa = strtolower($prep->tipo_preparacion) === 'masa';
+                            $esMasa = strtolower($prep->tipo) === 'masa';
                         @endphp
                         <div class="p-4 space-y-3 hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -564,7 +564,7 @@
                                     <label class="block text-[10px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">
                                         TIPO <span class="text-amber-500">*</span>
                                     </label>
-                                    <select name="tipo_preparacion" x-model="tipoPreparacion" required
+                                    <select name="tipo" x-model="tipoPreparacion" required
                                         class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-2 text-xs font-black text-rose-600 dark:text-rose-400 uppercase focus:border-rose-500 focus:outline-none">
                                         <option value="masa">🥟 MASA (TAPAS)</option>
                                         <option value="jigote">🥣 JIGOTE (RELLENO)</option>
@@ -834,7 +834,7 @@
                                                     <option value="">SELECCIONAR MASA O JIGOTE...</option>
                                                     <template x-for="p in preparacionesList" :key="p.id">
                                                         <option :value="String(p.id)" :selected="String(p.id) === String(comp.preparacion_id)"
-                                                            x-text="p.tipo_preparacion === 'masa' ? `${p.nombre.toUpperCase()} (BASE 45 G: BS. ${p.costo_unitario.toFixed(3)})` : `${p.nombre.toUpperCase()} (PORCION: BS. ${p.costo_unitario.toFixed(3)})`"></option>
+                                                            x-text="p.tipo === 'masa' ? `${p.nombre.toUpperCase()} (BASE 45 G: BS. ${p.costo_unitario.toFixed(3)})` : `${p.nombre.toUpperCase()} (PORCION: BS. ${p.costo_unitario.toFixed(3)})`"></option>
                                                     </template>
                                                 </select>
                                             </template>
@@ -1218,7 +1218,7 @@
                         const p = this.preparacionesList.find(item => String(item.id) === String(prepId));
                         if (!p) return;
                         this.editingId = p.id;
-                        this.tipoPreparacion = p.tipo_preparacion || 'masa';
+                        this.tipoPreparacion = p.tipo || 'masa';
                         this.nombre = p.nombre || '';
                         this.rinde = parseFloat(p.rinde_cantidad) || 1;
                         this.rows = (p.insumos || []).map(r => {
@@ -1367,7 +1367,7 @@
                                     preparacion_id: c.preparacion_id ? String(c.preparacion_id) : '',
                                     insumo_id: '',
                                     cantidad_usada: cantBase || 1,
-                                    prep_tipo: (this.preparacionesList.find(p => String(p.id) === String(c.preparacion_id)) || {}).tipo_preparacion || 'masa',
+                                    prep_tipo: (this.preparacionesList.find(p => String(p.id) === String(c.preparacion_id)) || {}).tipo || 'masa',
                                     gramos_por_tapa: parseFloat(c.gramos_por_tapa) || 45,
                                     baseUnidad: 'porcion',
                                     unidad_ingresada: 'porcion',
@@ -1454,7 +1454,7 @@
                         }
                     } else {
                         const prep = this.preparacionesList.find(p => String(p.id) === String(comp.preparacion_id));
-                        comp.prep_tipo = prep ? prep.tipo_preparacion : '';
+                        comp.prep_tipo = prep ? prep.tipo : '';
                         comp.gramos_por_tapa = 45;
                         comp.baseUnidad = 'porcion';
                         comp.unidad_ingresada = 'porcion';
@@ -1471,7 +1471,7 @@
                         const prep = this.preparacionesList.find(p => String(p.id) === String(comp.preparacion_id));
                         if (prep) {
                             const costoPrep = parseFloat(prep.costo_unitario) || 0;
-                            subtotal = cant * costoPrep * (prep.tipo_preparacion === 'masa' ? ((parseFloat(comp.gramos_por_tapa) || 45) / 45) : 1);
+                            subtotal = cant * costoPrep * (prep.tipo === 'masa' ? ((parseFloat(comp.gramos_por_tapa) || 45) / 45) : 1);
                         }
                     } else if (comp.tipo_componente === 'insumo') {
                         const ins = this.insumosList.find(i => String(i.id) === String(comp.insumo_id));

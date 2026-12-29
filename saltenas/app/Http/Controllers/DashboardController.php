@@ -73,7 +73,7 @@ class DashboardController extends Controller
             ->selectRaw('variante_id, SUM(cantidad_malas) as cantidad_malas')
             ->groupBy('variante_id')->pluck('cantidad_malas', 'variante_id');
         $gramajesReporte = TapaGramaje::where('activo', true)->orderBy('gramos')->get();
-        $preparacionesReporte = Preparacion::with('tapasStock.gramaje')->orderBy('tipo_preparacion')->orderBy('nombre')->get();
+        $preparacionesReporte = Preparacion::with('tapasStock.gramaje')->orderBy('tipo')->orderBy('nombre')->get();
         $insumosReporte = Insumo::orderBy('nombre')->get();
 
         return view('dashboard', compact(

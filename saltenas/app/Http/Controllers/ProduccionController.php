@@ -27,14 +27,14 @@ class ProduccionController extends Controller
             $tab = 'tandas';
         }
 
-        // Preparaciones separadas estrictamente por tipo_preparacion (stock disponible primero)
+        // Preparaciones separadas estrictamente por tipo (stock disponible primero)
         $preparaciones = Preparacion::with(['receta.insumo.preciosHistorial', 'tapasStock.gramaje'])
-            ->orderByRaw('CASE WHEN stock_actual > 0 THEN 0 ELSE 1 END')
+            ->orderByRaw('CASE WHEN stock > 0 THEN 0 ELSE 1 END')
             ->orderBy('nombre')
             ->get();
 
-        $masas = $preparaciones->filter(fn($p) => strtolower($p->tipo_preparacion ?? 'masa') === 'masa')->values();
-        $jigotes = $preparaciones->filter(fn($p) => strtolower($p->tipo_preparacion ?? 'masa') === 'jigote')->values();
+        $masas = $preparaciones->filter(fn($p) => strtolower($p->tipo ?? 'masa') === 'masa')->values();
+        $jigotes = $preparaciones->filter(fn($p) => strtolower($p->tipo ?? 'masa') === 'jigote')->values();
 
         $variantes = VarianteSaltena::with(['recetas.insumo.preciosHistorial', 'recetas.preparacion'])
             ->where('activo', true)
@@ -47,7 +47,7 @@ class ProduccionController extends Controller
         // Métricas de Stock Actual en Cocina
         $totalTapasStock = $masas->sum(fn($p) => $p->tapasStock->sum('stock'));
         $gramajesTapa = TapaGramaje::where('activo', true)->orderBy('gramos')->get();
-        $totalJigoteStock = $jigotes->sum('stock_actual');
+        $totalJigoteStock = $jigotes->sum('stock');
         $totalSaltenasArmadas = $variantes->sum('stock_armadas');
         $totalSaltenasListas = $variantes->sum('stock_listas');
 
@@ -60,9 +60,9 @@ class ProduccionController extends Controller
         $preparacionesJson = $preparaciones->map(fn($p) => [
             'id' => $p->id,
             'nombre' => $p->nombre,
-            'tipo_preparacion' => strtolower($p->tipo_preparacion ?? 'masa'),
+            'tipo' => strtolower($p->tipo ?? 'masa'),
             'rinde_cantidad' => (float)$p->rinde_cantidad,
-            'stock_actual' => (float)$p->stock_actual,
+            'stock' => (float)$p->stock,
             'stock_por_gramaje' => $p->tapasStock->mapWithKeys(fn($st) => [(string)(float)$st->gramaje->gramos => (float)$st->stock]),
             'costo_unitario' => (float)$p->costoEnFecha(),
             'costo_total_lote' => (float)$p->costoTotalLote(),
@@ -83,8 +83,8 @@ class ProduccionController extends Controller
         ])->values();
 
         $variantesJson = $variantes->map(function ($v) {
-            $recetaMasa = $v->recetas->first(fn($r) => $r->tipo_componente === 'preparacion' && $r->preparacion && strtolower($r->preparacion->tipo_preparacion ?? 'masa') === 'masa');
-            $recetaJigote = $v->recetas->first(fn($r) => $r->tipo_componente === 'preparacion' && $r->preparacion && strtolower($r->preparacion->tipo_preparacion ?? '') === 'jigote');
+            $recetaMasa = $v->recetas->first(fn($r) => $r->tipo_componente === 'preparacion' && $r->preparacion && strtolower($r->preparacion->tipo ?? 'masa') === 'masa');
+            $recetaJigote = $v->recetas->first(fn($r) => $r->tipo_componente === 'preparacion' && $r->preparacion && strtolower($r->preparacion->tipo ?? '') === 'jigote');
             return [
                 'id' => $v->id,
                 'nombre' => $v->nombre,
@@ -97,7 +97,7 @@ class ProduccionController extends Controller
                 'jigote_preparacion_id' => $recetaJigote?->preparacion_id,
                 'jigote_nombre' => $recetaJigote?->preparacion?->nombre,
                 'jigote_por_saltena' => (float)($recetaJigote?->cantidad_usada ?: 1),
-                'jigote_stock_disponible' => (float)($recetaJigote?->preparacion?->stock_actual ?? 0),
+                'jigote_stock_disponible' => (float)($recetaJigote?->preparacion?->stock ?? 0),
                 'stock_tapas_disponible' => $recetaMasa
                     ? (float)($recetaMasa->preparacion->tapasStock->first(fn($st) => (float)$st->gramaje->gramos === (float)($recetaMasa->gramos_por_tapa ?: 45))?->stock ?? 0)
                     : 0,
@@ -150,7 +150,7 @@ class ProduccionController extends Controller
             'cantidad_producida'=>'nullable|numeric|min:0.5','tapas'=>'nullable|array','tapas.*'=>'nullable|integer|min:0','observaciones'=>'nullable|string|max:500',
         ]);
         $prep=Preparacion::with('receta.insumo')->findOrFail($request->preparacion_id);
-        $esMasa=strtolower($prep->tipo_preparacion ?? 'masa')==='masa';
+        $esMasa=strtolower($prep->tipo ?? 'masa')==='masa';
         $numTandas=$request->filled('tandas') && (float)$request->tandas>0 ? (float)$request->tandas : 1;
         $salidas=[]; $cantidadProducida=0;
         if ($esMasa) foreach (TapaGramaje::where('activo',true)->get() as $g) { $qty=(int)$request->input("tapas.{$g->id}",0); if($qty>0){$salidas[]=['gramaje'=>$g,'cantidad'=>$qty];$cantidadProducida+=$qty;} }
@@ -182,7 +182,7 @@ class ProduccionController extends Controller
             foreach ($requeridos as $insumoId => $cantidad) {
                 $insumosBloqueados->get($insumoId)->decrement('stock_actual', round($cantidad, 6));
             }
-            if(!$esMasa) $prep->increment('stock_actual',$cantidadProducida);
+            if(!$esMasa) $prep->increment('stock',$cantidadProducida);
             $tanda=ProduccionTanda::create(['fecha'=>$request->fecha,'preparacion_id'=>$prep->id,'tandas'=>$numTandas,'cantidad_producida'=>$cantidadProducida,'cantidad_tapas_45'=>0,'cantidad_tapas_38'=>0,'costo_total'=>$costoTotal,'observaciones'=>$request->observaciones]);
             foreach($salidas as $salida){
                 $stock=PreparacionTapaStock::firstOrCreate(['preparacion_id'=>$prep->id,'gramaje_id'=>$salida['gramaje']->id],['stock'=>0]);
@@ -218,15 +218,15 @@ class ProduccionController extends Controller
                     }
                 }
 
-                if (strtolower($prep->tipo_preparacion ?? 'masa') === 'masa') {
+                if (strtolower($prep->tipo ?? 'masa') === 'masa') {
                     foreach ($tanda->tapas as $producido) {
                         $stock=PreparacionTapaStock::where('preparacion_id',$prep->id)->where('gramaje_id',$producido->gramaje_id)->lockForUpdate()->first();
                         if (!$stock || (float)$stock->stock < (float)$producido->cantidad) throw \Illuminate\Validation\ValidationException::withMessages(['tanda'=>'No se puede anular: parte de esas tapas ya se us? o se ajust? el stock.']);
                         $stock->decrement('stock',(float)$producido->cantidad);
                     }
                 } else {
-                    $nuevoStock = max(0, (float)$prep->stock_actual - (float)$tanda->cantidad_producida);
-                    $prep->update(['stock_actual' => $nuevoStock]);
+                    $nuevoStock = max(0, (float)$prep->stock - (float)$tanda->cantidad_producida);
+                    $prep->update(['stock' => $nuevoStock]);
                 }
             }
 
@@ -255,7 +255,7 @@ class ProduccionController extends Controller
         ]);
 
         $var = VarianteSaltena::with('recetas.insumo', 'recetas.preparacion')->findOrFail($request->variante_id);
-        $recetaMasa = $var->recetas->first(fn($r) => $r->tipo_componente === 'preparacion' && $r->preparacion && strtolower($r->preparacion->tipo_preparacion ?? '') === 'masa');
+        $recetaMasa = $var->recetas->first(fn($r) => $r->tipo_componente === 'preparacion' && $r->preparacion && strtolower($r->preparacion->tipo ?? '') === 'masa');
         $prepMasa = $recetaMasa?->preparacion;
         $gramosTapa = $recetaMasa ? (float)($recetaMasa->gramos_por_tapa ?: 45) : null;
         $tapasPorSaltena = (float)($recetaMasa?->cantidad_usada ?: 1);
@@ -266,7 +266,7 @@ class ProduccionController extends Controller
             throw \Illuminate\Validation\ValidationException::withMessages(['tapas_usadas' => 'Indica cuántas tapas se usarán para este armado.']);
         }
         $mermaTapas = max(0, $tapasUsadas - $tapasEsperadas);
-        $recetaJigote = $var->recetas->first(fn($r) => $r->tipo_componente === 'preparacion' && $r->preparacion && strtolower($r->preparacion->tipo_preparacion ?? '') === 'jigote');
+        $recetaJigote = $var->recetas->first(fn($r) => $r->tipo_componente === 'preparacion' && $r->preparacion && strtolower($r->preparacion->tipo ?? '') === 'jigote');
         $prepJigote = $recetaJigote?->preparacion;
         $porcionesPorSaltena = (float)($recetaJigote?->cantidad_usada ?: 1);
         $jigoteSolicitado = ($request->jigote_porciones_usadas !== null && $request->jigote_porciones_usadas !== '') ? (float)$request->jigote_porciones_usadas : ($cantidadArmada * $porcionesPorSaltena);
@@ -288,14 +288,14 @@ class ProduccionController extends Controller
             }
             if ($idJigote && ($jigoteSolicitado > 0 || $terminarOlla)) {
                 $prepJigote = Preparacion::whereKey($idJigote)->lockForUpdate()->firstOrFail();
-                $stockPrevio = (float)$prepJigote->stock_actual;
+                $stockPrevio = (float)$prepJigote->stock;
                 if ($terminarOlla) {
                     $jigoteDescontadoReal = $stockPrevio;
-                    $prepJigote->update(['stock_actual'=>0]);
+                    $prepJigote->update(['stock'=>0]);
                 } else {
                     if ($jigoteSolicitado > $stockPrevio) throw \Illuminate\Validation\ValidationException::withMessages(['jigote_porciones_usadas'=>"No hay suficientes porciones de {$prepJigote->nombre}. Disponibles: {$stockPrevio}."]);
                     $jigoteDescontadoReal = $jigoteSolicitado;
-                    $prepJigote->decrement('stock_actual',$jigoteDescontadoReal);
+                    $prepJigote->decrement('stock',$jigoteDescontadoReal);
                 }
                 $costoTotalArmado += $jigoteDescontadoReal * $prepJigote->costoEnFecha();
             }
@@ -399,7 +399,7 @@ class ProduccionController extends Controller
             }
 
             if ($armado->jigotePreparacion && (float)$armado->jigote_porciones_usadas > 0) {
-                $armado->jigotePreparacion->increment('stock_actual', (float)$armado->jigote_porciones_usadas);
+                $armado->jigotePreparacion->increment('stock', (float)$armado->jigote_porciones_usadas);
             }
 
             if (!empty($armado->insumos_descontados_json) && is_array($armado->insumos_descontados_json)) {
@@ -432,7 +432,7 @@ class ProduccionController extends Controller
     {
         SchemaSyncService::ensureUpdatedColumns();
         $prep = Preparacion::findOrFail($id);
-        if (strtolower($prep->tipo_preparacion ?? 'masa') === 'masa') {
+        if (strtolower($prep->tipo ?? 'masa') === 'masa') {
             $request->validate(['stock'=>'required|array']);
             foreach (TapaGramaje::where('activo',true)->get() as $gramaje) {
                 $qty=$request->input('stock.'.$gramaje->id);
@@ -442,8 +442,8 @@ class ProduccionController extends Controller
             return redirect()->back()->with('success', "Stock de tapas de '{$prep->nombre}' actualizado.");
         }
         $request->validate(['nuevo_stock'=>'required|numeric|min:0']);
-        $anterior=(float)$prep->stock_actual; $nuevo=(float)$request->nuevo_stock;
-        $prep->update(['stock_actual'=>$nuevo]);
+        $anterior=(float)$prep->stock; $nuevo=(float)$request->nuevo_stock;
+        $prep->update(['stock'=>$nuevo]);
         return redirect()->back()->with('success', "Stock de '{$prep->nombre}' ajustado de {$anterior} a {$nuevo}.");
     }
 }

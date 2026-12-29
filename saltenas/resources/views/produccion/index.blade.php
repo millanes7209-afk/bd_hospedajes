@@ -203,14 +203,14 @@
                                         </span>
                                     </div>
                                     <div class="flex items-center gap-1.5">
-                                        <span class="text-base font-black {{ $prep->stock_actual > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400' }} mr-1">
-                                            ~{{ number_format((float)$prep->stock_actual, 0) }}
+                                        <span class="text-base font-black {{ $prep->stock > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400' }} mr-1">
+                                            ~{{ number_format((float)$prep->stock, 0) }}
                                         </span>
-                                        @if((float)$prep->stock_actual > 0)
+                                        @if((float)$prep->stock > 0)
                                             <button type="button" @click="adjustingId = {{ $prep->id }}; nuevoStock = '0'" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-950/50 text-slate-500 hover:text-rose-600 text-[10px] font-black uppercase" title="Abrir ajuste para poner el stock en cero">0</button>
                                         @endif
                                         <button type="button"
-                                            @click="adjustingId = (adjustingId === {{ $prep->id }} ? null : {{ $prep->id }}); nuevoStock = '{{ (float)$prep->stock_actual }}'"
+                                            @click="adjustingId = (adjustingId === {{ $prep->id }} ? null : {{ $prep->id }}); nuevoStock = '{{ (float)$prep->stock }}'"
                                             class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-amber-500 transition-all text-xs"
                                             title="Ajustar stock manualmente">
                                             <i class="fa-solid fa-sliders"></i>
@@ -385,7 +385,7 @@
                                             </span>
                                         </td>
                                         <td class="py-2.5 px-3 text-right font-black text-rose-600 dark:text-rose-400 whitespace-nowrap">
-                                            @if(strtolower($ht->preparacion->tipo_preparacion ?? 'masa') === 'masa')
+                                            @if(strtolower($ht->preparacion->tipo ?? 'masa') === 'masa')
                                                 @foreach($ht->tapas as $salida)
                                                     @if(!$loop->first) / @endif +{{ number_format((float)$salida->cantidad, 0) }} de {{ (float)$salida->gramaje->gramos }} g
                                                 @endforeach
@@ -567,8 +567,8 @@
                                     <label class="block text-[10px] font-black uppercase text-slate-600 dark:text-slate-300">
                                         CANTIDAD PRODUCIDA <span class="text-amber-500">*</span>
                                     </label>
-                                    <template x-if="prepSeleccionada()?.tipo_preparacion === 'masa'"><div class="space-y-2"><p class="text-[10px] text-slate-500" x-text="`Rendimiento orientativo: ${Math.round((prepSeleccionada()?.rinde_cantidad || 0) * multiplicador)} tapas de 45 g. Registra el resultado real por tamano.`"></p><div class="grid grid-cols-2 gap-2"><template x-for="g in gramajesTapa" :key="g.id"><label class="text-[10px] font-black"><span x-text="`TAPAS ${g.gramos} g`"></span><input type="number" step="1" min="0" :name="`tapas[${g.id}]`" x-model.number="tapasSalida[g.id]" class="w-full"></label></template></div></div></template>
-                                    <template x-if="prepSeleccionada()?.tipo_preparacion !== 'masa'"><input type="number" step="any" min="0.5" name="cantidad_producida" x-model.number="cantidadProducida" required
+                                    <template x-if="prepSeleccionada()?.tipo === 'masa'"><div class="space-y-2"><p class="text-[10px] text-slate-500" x-text="`Rendimiento orientativo: ${Math.round((prepSeleccionada()?.rinde_cantidad || 0) * multiplicador)} tapas de 45 g. Registra el resultado real por tamano.`"></p><div class="grid grid-cols-2 gap-2"><template x-for="g in gramajesTapa" :key="g.id"><label class="text-[10px] font-black"><span x-text="`TAPAS ${g.gramos} g`"></span><input type="number" step="1" min="0" :name="`tapas[${g.id}]`" x-model.number="tapasSalida[g.id]" class="w-full"></label></template></div></div></template>
+                                    <template x-if="prepSeleccionada()?.tipo !== 'masa'"><input type="number" step="any" min="0.5" name="cantidad_producida" x-model.number="cantidadProducida" required
                                         @focus="$event.target.select()" @click="$event.target.select()"
                                         class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-lg font-black text-rose-600 dark:text-rose-400 text-center focus:border-rose-500 focus:outline-none">
                                     </template>
@@ -863,7 +863,7 @@
                 formBloqueado() {
                     const prep = this.prepSeleccionada();
                     if (!prep || this.insumosFaltantes().length > 0) return true;
-                    if (prep.tipo_preparacion === 'masa') return Object.values(this.tapasSalida || {}).reduce((n, value) => n + (parseInt(value, 10) || 0), 0) < 1;
+                    if (prep.tipo === 'masa') return Object.values(this.tapasSalida || {}).reduce((n, value) => n + (parseInt(value, 10) || 0), 0) < 1;
                     return (parseFloat(this.cantidadProducida) || 0) <= 0;
                 }
             };
@@ -895,10 +895,10 @@
                     this.isOpen = false;
                 },
                 masasOnly() {
-                    return this.preparacionesList.filter(p => p.tipo_preparacion === 'masa');
+                    return this.preparacionesList.filter(p => p.tipo === 'masa');
                 },
                 jigotesOnly() {
-                    return this.preparacionesList.filter(p => p.tipo_preparacion === 'jigote');
+                    return this.preparacionesList.filter(p => p.tipo === 'jigote');
                 },
                 insumosDirectosActuales() {
                     const v = this.variantesList.find(item => String(item.id) === String(this.selectedVarId));

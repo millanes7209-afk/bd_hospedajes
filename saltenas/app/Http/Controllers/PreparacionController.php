@@ -37,7 +37,7 @@ class PreparacionController extends Controller
         try {
             $request->validate([
                 'nombre' => 'required|string|max:255',
-                'tipo_preparacion' => 'nullable|in:masa,jigote',
+                'tipo' => 'nullable|in:masa,jigote',
                 'rinde_cantidad' => 'required|numeric|min:0.01',
                 'insumos' => 'required|array|min:1',
                 'insumos.*.insumo_id' => 'required|exists:insumos,id',
@@ -50,7 +50,7 @@ class PreparacionController extends Controller
                 'insumos.*.cantidad_usada.required' => 'Debes indicar la cantidad de cada insumo.',
             ]);
 
-            $tipo = $request->input('tipo_preparacion', 'masa');
+            $tipo = $request->input('tipo', 'masa');
             if (!in_array($tipo, ['masa', 'jigote'])) {
                 $nombreLow = strtolower($request->nombre);
                 $tipo = (str_contains($nombreLow, 'jigote') || str_contains($nombreLow, 'relleno') || str_contains($nombreLow, 'queso') || str_contains($nombreLow, 'carne') || str_contains($nombreLow, 'pollo')) ? 'jigote' : 'masa';
@@ -60,9 +60,9 @@ class PreparacionController extends Controller
             DB::transaction(function () use ($request, $tipo, &$prep) {
                 $prep = Preparacion::create([
                     'nombre' => trim($request->nombre),
-                    'tipo_preparacion' => $tipo,
+                    'tipo' => $tipo,
                     'rinde_cantidad' => (float)$request->rinde_cantidad,
-                    'stock_actual' => 0,
+                    'stock' => 0,
                 ]);
 
                 $this->guardarRecetaItems($prep, $request->insumos);
@@ -120,7 +120,7 @@ class PreparacionController extends Controller
         try {
             $request->validate([
                 'nombre' => 'required|string|max:255',
-                'tipo_preparacion' => 'nullable|in:masa,jigote',
+                'tipo' => 'nullable|in:masa,jigote',
                 'rinde_cantidad' => 'required|numeric|min:0.01',
                 'insumos' => 'required|array|min:1',
                 'insumos.*.insumo_id' => 'required|exists:insumos,id',
@@ -128,12 +128,12 @@ class PreparacionController extends Controller
             ]);
 
             $prep = Preparacion::findOrFail($id);
-            $tipo = $request->input('tipo_preparacion', $prep->tipo_preparacion ?? 'masa');
+            $tipo = $request->input('tipo', $prep->tipo ?? 'masa');
 
             DB::transaction(function () use ($request, $prep, $tipo) {
                 $prep->update([
                     'nombre' => trim($request->nombre),
-                    'tipo_preparacion' => $tipo,
+                    'tipo' => $tipo,
                     'rinde_cantidad' => (float)$request->rinde_cantidad,
                 ]);
 
