@@ -10,50 +10,6 @@
         variantes: {{ json_encode($variantesJson) }}
     })">
 
-        <!-- 3 KPI Cards Compactas: Masas, Jigotes y Salteñas Crudas (Armadas) -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 rounded-xl shadow-sm">
-                <span class="text-[9px] sm:text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
-                    🥟 MASAS
-                </span>
-                <span class="text-lg sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                    {{ number_format((float)$totalTapasStock, 0) }}
-                </span>
-                <span class="text-[9px] sm:text-[10px] font-bold text-slate-400 block uppercase">
-                    DISPONIBLES
-                </span>
-            </div>
-
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 rounded-xl shadow-sm">
-                <span class="text-[9px] sm:text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
-                    🥣 JIGOTES
-                </span>
-                <span class="text-lg sm:text-2xl font-black text-rose-600 dark:text-rose-400 tracking-tight">
-                    ~{{ number_format((float)$totalJigoteStock, 0) }}
-                </span>
-                <span class="text-[9px] sm:text-[10px] font-bold text-slate-400 block uppercase">
-                    DISPONIBLES
-                </span>
-            </div>
-
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 rounded-xl shadow-sm">
-                <span class="text-[9px] sm:text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
-                    ❄️ CRUDAS
-                </span>
-                <span class="text-lg sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight">
-                    {{ number_format((float)$totalSaltenasArmadas, 0) }}
-                </span>
-                <span class="text-[9px] sm:text-[10px] font-bold text-slate-400 block uppercase">
-                    ARMADAS
-                </span>
-            </div>
-            <div class="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/50 p-3 sm:p-4 rounded-xl shadow-sm">
-                <span class="text-[9px] sm:text-[10px] font-black text-slate-500 uppercase tracking-wider block mb-1">HORNEADAS</span>
-                <span class="text-lg sm:text-2xl font-black text-emerald-600 dark:text-emerald-400">{{ number_format((float)$totalSaltenasListas, 0) }}</span>
-                <span class="text-[9px] sm:text-[10px] font-bold text-slate-400 block uppercase">HORNEADAS</span>
-            </div>
-        </div>
-
         <!-- 3 Pestañas Fijas para Móvil -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
             <button type="button" @click="activeTab = 'tandas'; history.replaceState(null, '', '?tab=tandas')"
@@ -297,10 +253,10 @@
             <section class="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/50 rounded-xl p-4 sm:p-5">
                 <div class="flex items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-sm font-black uppercase mb-1"><i class="fa-solid fa-fire text-emerald-500 mr-2"></i>Registrar horneado</h2>
+                        <h2 class="text-sm font-black uppercase mb-1"><i class="fa-solid fa-fire text-emerald-500 mr-2"></i>Hornear salteñas</h2>
                         <p class="text-xs text-slate-500">Las buenas pasan a stock de horneadas; las malas se descuentan y las que vuelven siguen crudas.</p>
                     </div>
-                    <button type="button" @click="horneadoOpen = true" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-black uppercase text-white">Registrar</button>
+                    <button type="button" @click="horneadoOpen = true" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-black uppercase text-white">Hornear</button>
                 </div>
             </section>
                 <div x-show="horneadoOpen" x-cloak class="fixed inset-0 z-[10000] flex items-center justify-center p-3 bg-slate-950/75 backdrop-blur-sm">
@@ -309,7 +265,7 @@
                     @csrf
                     <input type="hidden" name="_modal" value="hornear">
                     <input type="hidden" name="fecha" value="{{ \Carbon\Carbon::now('America/La_Paz')->format('Y-m-d') }}">
-                    <div class="flex items-center justify-between"><h2 class="text-sm font-black uppercase"><i class="fa-solid fa-fire text-emerald-500 mr-2"></i>Registrar horneado</h2><button type="button" @click="horneadoOpen = false" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
+                    <div class="flex items-center justify-between"><h2 class="text-sm font-black uppercase"><i class="fa-solid fa-fire text-emerald-500 mr-2"></i>Hornear salteñas</h2><button type="button" @click="horneadoOpen = false" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
                     @if($errors->any() && old('_modal') === 'hornear')<div role="alert" class="rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs font-bold text-rose-700">{{ $errors->first() }}</div>@endif
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                     <label class="text-[10px] uppercase font-black text-slate-500 lg:col-span-2">Saltena
@@ -331,10 +287,10 @@
                         <input type="text" name="observaciones" maxlength="500" class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs">
                     </label>
                     </div>
-                    <p class="text-[10px] font-bold text-slate-500">La diferencia entre entraron, buenas y malas queda registrada como devuelta cruda.</p>
+                    <p class="text-[10px] font-bold text-slate-500">Las que no marcas como buenas o malas regresan al stock crudo.</p>
                     <p x-show="varianteId && cantidadEntrada > (stocks[varianteId] || 0)" x-cloak role="alert" class="text-xs font-bold text-rose-600">No alcanza el stock crudo. Disponible: <span x-text="stocks[varianteId] || 0"></span>.</p>
                     <p x-show="buenas + malas > cantidadEntrada" x-cloak role="alert" class="text-xs font-bold text-rose-600">Buenas y malas no pueden superar lo que entró al horno.</p>
-                    <div class="flex justify-end gap-2"><button type="button" @click="horneadoOpen = false" class="rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold uppercase text-slate-600">Cancelar</button><button type="submit" :disabled="(varianteId && cantidadEntrada > (stocks[varianteId] || 0)) || buenas + malas > cantidadEntrada" :class="(varianteId && cantidadEntrada > (stocks[varianteId] || 0)) || buenas + malas > cantidadEntrada ? 'opacity-50 cursor-not-allowed' : ''" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-black uppercase text-white">Registrar horneado</button></div>
+                    <div class="flex justify-end gap-2"><button type="button" @click="horneadoOpen = false" class="rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold uppercase text-slate-600">Cancelar</button><button type="submit" :disabled="(varianteId && cantidadEntrada > (stocks[varianteId] || 0)) || buenas + malas > cantidadEntrada" :class="(varianteId && cantidadEntrada > (stocks[varianteId] || 0)) || buenas + malas > cantidadEntrada ? 'opacity-50 cursor-not-allowed' : ''" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-black uppercase text-white">Hornear</button></div>
                 </form>
                     </div>
                 </div>
@@ -345,7 +301,7 @@
                     @forelse($historialHorneados as $horneado)
                         <div class="p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
                             <div><span class="font-black uppercase">{{ $horneado->variante->nombre ?? 'Saltena' }}</span><span class="block text-[10px] text-slate-500">{{ $horneado->fecha->format('d/m/Y') }} - entraron {{ $horneado->cantidad_entrada }} - {{ $horneado->observaciones }}</span></div>
-                            <div class="flex gap-3 font-black"><span class="text-emerald-600">{{ $horneado->cantidad_buenas }} buenas</span><span class="text-rose-600">{{ $horneado->cantidad_malas }} malas</span><span class="text-amber-600">{{ $horneado->cantidad_regresadas_crudas }} crudas</span></div>
+                            <div class="flex gap-3 font-black"><span class="text-emerald-600">{{ $horneado->cantidad_buenas }} buenas</span><span class="text-rose-600">{{ $horneado->cantidad_malas }} malas</span><span class="text-amber-600">{{ $horneado->cantidad_regresadas_crudas }} regresaron crudas</span></div>
                             <form action="{{ route('produccion.horneado.destroy',$horneado->id) }}" method="POST" onsubmit="return confirm('Anular este horneado y devolver las unidades a crudas?')">@csrf @method('DELETE')<button class="text-slate-400 hover:text-rose-600" title="Anular horneado"><i class="fa-solid fa-trash-can"></i></button></form>
                         </div>
                     @empty<div class="p-5 text-center text-xs font-bold uppercase text-slate-400">Sin horneados registrados.</div>@endforelse
