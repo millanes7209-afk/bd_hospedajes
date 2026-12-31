@@ -94,7 +94,7 @@
                                             {{ strtoupper($prep->nombre) }}
                                         </span>
                                         <span class="text-[10px] font-bold text-slate-400 uppercase">
-                                            RECETA BASE: {{ (float)$prep->rinde_cantidad }} · COSTO: BS. {{ number_format($prep->costoEnFecha(), 3) }}
+                                            RINDE ESTIMADO: {{ (float)$prep->rinde_cantidad }}
                                         </span>
                                     </div>
                                     <div class="flex items-center gap-2">
@@ -155,7 +155,7 @@
                                             {{ strtoupper($prep->nombre) }}
                                         </span>
                                         <span class="text-[10px] font-bold text-slate-400 uppercase">
-                                            RECETA BASE: ~{{ (float)$prep->rinde_cantidad }} · COSTO: BS. {{ number_format($prep->costoEnFecha(), 3) }}
+                                            RINDE ESTIMADO: ~{{ (float)$prep->rinde_cantidad }}
                                         </span>
                                     </div>
                                     <div class="flex items-center gap-1.5">
@@ -287,10 +287,10 @@
                         <input type="text" name="observaciones" maxlength="500" class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs">
                     </label>
                     </div>
-                    <p class="text-[10px] font-bold text-slate-500">Las que no marcas como buenas o malas regresan al stock crudo.</p>
+                    <p class="text-[10px] font-bold text-slate-500">Las cantidades buenas y malas deben completar lo que entró al horno.</p>
                     <p x-show="varianteId && cantidadEntrada > (stocks[varianteId] || 0)" x-cloak role="alert" class="text-xs font-bold text-rose-600">No alcanza el stock crudo. Disponible: <span x-text="stocks[varianteId] || 0"></span>.</p>
-                    <p x-show="buenas + malas > cantidadEntrada" x-cloak role="alert" class="text-xs font-bold text-rose-600">Buenas y malas no pueden superar lo que entró al horno.</p>
-                    <div class="flex justify-end gap-2"><button type="button" @click="horneadoOpen = false" class="rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold uppercase text-slate-600">Cancelar</button><button type="submit" :disabled="(varianteId && cantidadEntrada > (stocks[varianteId] || 0)) || buenas + malas > cantidadEntrada" :class="(varianteId && cantidadEntrada > (stocks[varianteId] || 0)) || buenas + malas > cantidadEntrada ? 'opacity-50 cursor-not-allowed' : ''" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-black uppercase text-white">Hornear</button></div>
+                    <p x-show="cantidadEntrada > 0 && buenas + malas !== cantidadEntrada" x-cloak role="alert" class="text-xs font-bold text-rose-600">Buenas y malas deben sumar exactamente lo que entró al horno.</p>
+                    <div class="flex justify-end gap-2"><button type="button" @click="horneadoOpen = false" class="rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold uppercase text-slate-600">Cancelar</button><button type="submit" :disabled="!varianteId || cantidadEntrada < 1 || cantidadEntrada > (stocks[varianteId] || 0) || buenas + malas !== cantidadEntrada" :class="!varianteId || cantidadEntrada < 1 || cantidadEntrada > (stocks[varianteId] || 0) || buenas + malas !== cantidadEntrada ? 'opacity-50 cursor-not-allowed' : ''" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-black uppercase text-white">Hornear</button></div>
                 </form>
                     </div>
                 </div>
@@ -301,7 +301,7 @@
                     @forelse($historialHorneados as $horneado)
                         <div class="p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
                             <div><span class="font-black uppercase">{{ $horneado->variante->nombre ?? 'Saltena' }}</span><span class="block text-[10px] text-slate-500">{{ $horneado->fecha->format('d/m/Y') }} - entraron {{ $horneado->cantidad_entrada }} - {{ $horneado->observaciones }}</span></div>
-                            <div class="flex gap-3 font-black"><span class="text-emerald-600">{{ $horneado->cantidad_buenas }} buenas</span><span class="text-rose-600">{{ $horneado->cantidad_malas }} malas</span><span class="text-amber-600">{{ $horneado->cantidad_regresadas_crudas }} regresaron crudas</span></div>
+                            <div class="flex gap-3 font-black"><span class="text-emerald-600">{{ $horneado->cantidad_buenas }} buenas</span><span class="text-rose-600">{{ $horneado->cantidad_malas }} malas</span></div>
                             <form action="{{ route('produccion.horneado.destroy',$horneado->id) }}" method="POST" onsubmit="return confirm('Anular este horneado y devolver las unidades a crudas?')">@csrf @method('DELETE')<button class="text-slate-400 hover:text-rose-600" title="Anular horneado"><i class="fa-solid fa-trash-can"></i></button></form>
                         </div>
                     @empty<div class="p-5 text-center text-xs font-bold uppercase text-slate-400">Sin horneados registrados.</div>@endforelse

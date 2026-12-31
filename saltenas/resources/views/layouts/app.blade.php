@@ -288,6 +288,17 @@
                 <i class="fa-solid fa-chevron-right text-[10px] opacity-60"></i>
             </a>
 
+            <a href="{{ route('carritos.index') }}" @click="mobileMenuOpen = false"
+                class="mobile-item-btn px-3.5 py-3 rounded-xl text-xs font-black uppercase transition-all flex items-center justify-between {{ $isCarritosActive ? 'is-active bg-amber-500 text-slate-950 shadow-sm' : '' }}">
+                <span class="flex items-center gap-3">
+                    <i class="fa-solid fa-store text-purple-600 text-sm"></i> Carritos (En Vivo · Despachos · Cierres)
+                    <span id="mobile-cierres-badge" class="{{ $cierreBadgeCount > 0 ? '' : 'hidden' }} ml-1 px-2 py-0.5 rounded-full text-[9px] font-black bg-rose-600 text-white">
+                        {{ $cierreBadgeCount }}
+                    </span>
+                </span>
+                <i class="fa-solid fa-chevron-right text-[10px] opacity-60"></i>
+            </a>
+
             <div class="pt-3 mt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
                 <span class="text-[10px] font-black uppercase text-slate-400 tracking-wider">Sesión de Usuario</span>
                 <form action="{{ route('logout') }}" method="POST" class="inline">
@@ -299,16 +310,6 @@
                 </form>
             </div>
 
-            <a href="{{ route('carritos.index') }}" @click="mobileMenuOpen = false"
-                class="mobile-item-btn px-3.5 py-3 rounded-xl text-xs font-black uppercase transition-all flex items-center justify-between {{ $isCarritosActive ? 'is-active bg-amber-500 text-slate-950 shadow-sm' : '' }}">
-                <span class="flex items-center gap-3">
-                    <i class="fa-solid fa-store text-purple-600 text-sm"></i> Carritos (En Vivo · Despachos · Cierres)
-                    <span id="mobile-cierres-badge" class="{{ $cierreBadgeCount > 0 ? '' : 'hidden' }} ml-1 px-2 py-0.5 rounded-full text-[9px] font-black bg-rose-600 text-white">
-                        {{ $cierreBadgeCount }}
-                    </span>
-                </span>
-                <i class="fa-solid fa-chevron-right text-[10px] opacity-60"></i>
-            </a>
         </div>
     </nav>
 

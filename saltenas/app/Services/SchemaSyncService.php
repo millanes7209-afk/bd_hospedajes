@@ -367,7 +367,7 @@ class SchemaSyncService
             Schema::create('produccion_horneados', function (Blueprint $table) {
                 $table->id(); $table->date('fecha'); $table->foreignId('variante_id')->constrained('variantes_saltena')->cascadeOnDelete();
                 $table->unsignedInteger('cantidad_entrada'); $table->unsignedInteger('cantidad_buenas')->default(0);
-                $table->unsignedInteger('cantidad_malas')->default(0); $table->unsignedInteger('cantidad_regresadas_crudas')->default(0);
+                $table->unsignedInteger('cantidad_malas')->default(0);
                 $table->string('observaciones',500)->nullable(); $table->timestamps();
             });
         }

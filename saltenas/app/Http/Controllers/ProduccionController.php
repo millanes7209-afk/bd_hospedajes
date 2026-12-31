@@ -33,8 +33,12 @@ class ProduccionController extends Controller
             ->orderBy('nombre')
             ->get();
 
-        $masas = $preparaciones->filter(fn($p) => strtolower($p->tipo ?? 'masa') === 'masa')->values();
-        $jigotes = $preparaciones->filter(fn($p) => strtolower($p->tipo ?? 'masa') === 'jigote')->values();
+        $masas = $preparaciones
+            ->filter(fn($p) => strtolower($p->tipo ?? 'masa') === 'masa' && $p->tapasStock->sum('stock') > 0)
+            ->values();
+        $jigotes = $preparaciones
+            ->filter(fn($p) => strtolower($p->tipo ?? 'masa') === 'jigote' && (float)$p->stock > 0)
+            ->values();
 
         $variantes = VarianteSaltena::with(['recetas.insumo.preciosHistorial', 'recetas.preparacion'])
             ->where('activo', true)
@@ -348,7 +352,7 @@ class ProduccionController extends Controller
         return redirect()->route('produccion.index', ['tab'=>'armado'])->with('success', "Armado registrado: +{$cantidadArmada} salte?as crudas de '{$var->nombre}'.");
     }
 
-    /** Registrar horneado: buenas pasan a listas, malas se pierden y devueltas quedan crudas. */
+    /** Registra todas las piezas que entraron al horno como buenas o malas. */
     public function storeHorneado(Request $request)
     {
         SchemaSyncService::ensureUpdatedColumns();
@@ -358,16 +362,15 @@ class ProduccionController extends Controller
             'cantidad_malas' => 'required|integer|min:0', 'observaciones' => 'nullable|string|max:500',
         ]);
         $entrada=(int)$request->cantidad_entrada; $buenas=(int)$request->cantidad_buenas; $malas=(int)$request->cantidad_malas;
-        if ($buenas + $malas > $entrada) throw \Illuminate\Validation\ValidationException::withMessages(['cantidad_buenas'=>'Buenas y malas no pueden superar la cantidad que entro al horno.']);
-        $regresadas=$entrada-$buenas-$malas;
-        DB::transaction(function () use ($request,$entrada,$buenas,$malas,$regresadas) {
+        if ($buenas + $malas !== $entrada) throw \Illuminate\Validation\ValidationException::withMessages(['cantidad_buenas'=>'Las cantidades buenas y malas deben sumar exactamente lo que entró al horno.']);
+        DB::transaction(function () use ($request,$entrada,$buenas,$malas) {
             $var=VarianteSaltena::whereKey($request->variante_id)->lockForUpdate()->firstOrFail();
             if ((int)$var->stock_armadas < $entrada) throw \Illuminate\Validation\ValidationException::withMessages(['cantidad_entrada'=>"Solo hay {$var->stock_armadas} saltenas crudas disponibles."]);
-            $var->decrement('stock_armadas',$buenas+$malas);
+            $var->decrement('stock_armadas',$entrada);
             $var->increment('stock_listas',$buenas);
-            Horneado::create(['fecha'=>$request->fecha,'variante_id'=>$var->id,'cantidad_entrada'=>$entrada,'cantidad_buenas'=>$buenas,'cantidad_malas'=>$malas,'cantidad_regresadas_crudas'=>$regresadas,'observaciones'=>$request->observaciones]);
+            Horneado::create(['fecha'=>$request->fecha,'variante_id'=>$var->id,'cantidad_entrada'=>$entrada,'cantidad_buenas'=>$buenas,'cantidad_malas'=>$malas,'observaciones'=>$request->observaciones]);
         });
-        return redirect()->route('produccion.index',['tab'=>'hornear'])->with('success',"Horneado registrado: {$buenas} buenas listas, {$malas} malas y {$regresadas} devueltas crudas.");
+        return redirect()->route('produccion.index',['tab'=>'hornear'])->with('success',"Horneado registrado: {$buenas} buenas listas y {$malas} malas.");
     }
 
     /** Anular hornada solo si las unidades buenas siguen disponibles. */
