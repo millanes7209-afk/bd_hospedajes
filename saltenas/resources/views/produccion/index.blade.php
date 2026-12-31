@@ -101,7 +101,9 @@
                                         <div class="flex flex-wrap justify-end gap-x-2 text-xs font-black text-emerald-600 dark:text-emerald-400">
                                             @foreach($gramajesTapa as $gramaje)
                                                 @php($stockTapa = $prep->tapasStock->firstWhere('gramaje_id', $gramaje->id))
-                                                <span>{{ (float)$gramaje->gramos }} g: {{ number_format((float)($stockTapa->stock ?? 0), 0) }}</span>
+                                                @if((float)($stockTapa->stock ?? 0) > 0)
+                                                    <span>{{ (float)$gramaje->gramos }} g: {{ number_format((float)$stockTapa->stock, 0) }}</span>
+                                                @endif
                                             @endforeach
                                         </div>
                                         <button type="button"
@@ -218,7 +220,7 @@
 
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
                 <div class="divide-y divide-slate-100 dark:divide-slate-800">
-                    @forelse($variantes as $v)
+                    @forelse($variantes->filter(fn($v) => (float)$v->stock_armadas > 0) as $v)
                         <div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
                             <div>
                                 <span class="font-black text-slate-900 dark:text-white text-sm uppercase flex items-center gap-2">
@@ -238,7 +240,7 @@
                         </div>
                     @empty
                         <div class="p-8 text-center text-slate-400 font-bold uppercase text-xs">
-                            NO HAY SALTEÑAS REGISTRADAS EN RECETAS.
+                            NO HAY SALTEÑAS CRUDAS DISPONIBLES.
                         </div>
                     @endforelse
                 </div>
@@ -249,48 +251,57 @@
         <!-- PESTAÑA 3: HISTORIAL CON ANULACIÓN DE ERRORES                  -->
         <!-- ============================================================== -->
         <div x-show="activeTab === 'hornear'" x-cloak class="space-y-5">
-            <div x-data="{ horneadoOpen: {{ $errors->any() && old('_modal') === 'hornear' ? 'true' : 'false' }}, varianteId: '{{ old('variante_id') }}', cantidadEntrada: {{ (int)old('cantidad_entrada', 0) }}, buenas: {{ (int)old('cantidad_buenas', 0) }}, malas: {{ (int)old('cantidad_malas', 0) }}, stocks: @js($variantes->mapWithKeys(fn($v) => [(string)$v->id => (int)$v->stock_armadas])) }" @keydown.escape.window="horneadoOpen = false">
+            <div x-data="horneadoModal(@js($variantes->filter(fn($v) => (float)$v->stock_armadas > 0)->map(fn($v) => ['id' => $v->id, 'nombre' => $v->nombre, 'stock' => (int)$v->stock_armadas])->values()), @js(old('items', [])), {{ $errors->any() && old('_modal') === 'hornear' ? 'true' : 'false' }})" @keydown.escape.window="horneadoOpen = false">
             <section class="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/50 rounded-xl p-4 sm:p-5">
                 <div class="flex items-center justify-between gap-3">
                     <div>
                         <h2 class="text-sm font-black uppercase mb-1"><i class="fa-solid fa-fire text-emerald-500 mr-2"></i>Hornear salteñas</h2>
-                        <p class="text-xs text-slate-500">Las buenas pasan a stock de horneadas; las malas se descuentan y las que vuelven siguen crudas.</p>
+                        <p class="text-xs text-slate-500">Registra cuántas de cada tipo entraron, salieron buenas y salieron malas.</p>
                     </div>
                     <button type="button" @click="horneadoOpen = true" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-black uppercase text-white">Hornear</button>
                 </div>
             </section>
                 <div x-show="horneadoOpen" x-cloak class="fixed inset-0 z-[10000] flex items-center justify-center p-3 bg-slate-950/75 backdrop-blur-sm">
                     <div @click.away="horneadoOpen = false" class="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl">
-                <form action="{{ route('produccion.horneado.store') }}" method="POST" class="p-5 space-y-4">
+                <form action="{{ route('produccion.horneado.store') }}" method="POST" class="p-5 space-y-4" @submit="if (formBloqueado()) $event.preventDefault()">
                     @csrf
                     <input type="hidden" name="_modal" value="hornear">
                     <input type="hidden" name="fecha" value="{{ \Carbon\Carbon::now('America/La_Paz')->format('Y-m-d') }}">
                     <div class="flex items-center justify-between"><h2 class="text-sm font-black uppercase"><i class="fa-solid fa-fire text-emerald-500 mr-2"></i>Hornear salteñas</h2><button type="button" @click="horneadoOpen = false" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
                     @if($errors->any() && old('_modal') === 'hornear')<div role="alert" class="rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs font-bold text-rose-700">{{ $errors->first() }}</div>@endif
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-                    <label class="text-[10px] uppercase font-black text-slate-500 lg:col-span-2">Saltena
-                        <select name="variante_id" x-model="varianteId" required class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs font-bold">
-                            <option value="">Seleccionar...</option>
-                            @foreach($variantes as $v)<option value="{{ $v->id }}">{{ $v->nombre }} - {{ number_format((float)$v->stock_armadas,0) }} crudas</option>@endforeach
-                        </select>
-                    </label>
-                    <label class="text-[10px] uppercase font-black text-slate-500">Entraron
-                        <input type="number" name="cantidad_entrada" min="1" step="1" x-model.number="cantidadEntrada" required class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-sm font-black">
-                    </label>
-                    <label class="text-[10px] uppercase font-black text-emerald-600">Buenas
-                        <input type="number" name="cantidad_buenas" min="0" step="1" x-model.number="buenas" required class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-sm font-black">
-                    </label>
-                    <label class="text-[10px] uppercase font-black text-rose-600">Malas
-                        <input type="number" name="cantidad_malas" min="0" step="1" x-model.number="malas" required class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-sm font-black">
-                    </label>
-                    <label class="text-[10px] uppercase font-black text-slate-500 lg:col-span-2">Observacion
+                    <div class="space-y-3">
+                        <template x-for="(item, index) in items" :key="item.key">
+                            <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[10px] font-black uppercase text-slate-500" x-text="`Tipo ${index + 1}`"></span>
+                                    <button type="button" x-show="items.length > 1" @click="removeItem(index)" class="text-[10px] font-bold uppercase text-rose-600">Quitar</button>
+                                </div>
+                                <label class="block text-[10px] uppercase font-black text-slate-500">Salteña
+                                    <select :name="`items[${index}][variante_id]`" x-model="item.variante_id" required class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs font-bold">
+                                        <option value="">Seleccionar...</option>
+                                        <template x-for="v in variantes" :key="v.id"><option :value="String(v.id)" :disabled="varianteEnUso(v.id, index)" x-text="`${v.nombre} - ${v.stock} crudas`"></option></template>
+                                    </select>
+                                </label>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <label class="text-[10px] uppercase font-black text-slate-500">Entraron
+                                        <input type="number" :name="`items[${index}][cantidad_entrada]`" min="1" step="1" x-model.number="item.cantidad_entrada" required class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-sm font-black">
+                                    </label>
+                                    <label class="text-[10px] uppercase font-black text-emerald-600">Buenas
+                                        <input type="number" :name="`items[${index}][cantidad_buenas]`" min="0" step="1" x-model.number="item.cantidad_buenas" required class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-sm font-black">
+                                    </label>
+                                    <label class="text-[10px] uppercase font-black text-rose-600">Malas
+                                        <input type="number" :name="`items[${index}][cantidad_malas]`" min="0" step="1" x-model.number="item.cantidad_malas" required class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-sm font-black">
+                                    </label>
+                                </div>
+                                <p x-show="mensajeFila(item)" x-text="mensajeFila(item)" x-cloak role="alert" class="text-xs font-bold text-rose-600"></p>
+                            </div>
+                        </template>
+                        <button type="button" @click="addItem()" class="rounded-lg border border-emerald-300 px-3 py-2 text-[10px] font-black uppercase text-emerald-700">+ Agregar otro tipo</button>
+                    </div>
+                    <label class="block text-[10px] uppercase font-black text-slate-500">Observación
                         <input type="text" name="observaciones" maxlength="500" class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs">
                     </label>
-                    </div>
-                    <p class="text-[10px] font-bold text-slate-500">Las cantidades buenas y malas deben completar lo que entró al horno.</p>
-                    <p x-show="varianteId && cantidadEntrada > (stocks[varianteId] || 0)" x-cloak role="alert" class="text-xs font-bold text-rose-600">No alcanza el stock crudo. Disponible: <span x-text="stocks[varianteId] || 0"></span>.</p>
-                    <p x-show="cantidadEntrada > 0 && buenas + malas !== cantidadEntrada" x-cloak role="alert" class="text-xs font-bold text-rose-600">Buenas y malas deben sumar exactamente lo que entró al horno.</p>
-                    <div class="flex justify-end gap-2"><button type="button" @click="horneadoOpen = false" class="rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold uppercase text-slate-600">Cancelar</button><button type="submit" :disabled="!varianteId || cantidadEntrada < 1 || cantidadEntrada > (stocks[varianteId] || 0) || buenas + malas !== cantidadEntrada" :class="!varianteId || cantidadEntrada < 1 || cantidadEntrada > (stocks[varianteId] || 0) || buenas + malas !== cantidadEntrada ? 'opacity-50 cursor-not-allowed' : ''" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-black uppercase text-white">Hornear</button></div>
+                    <div class="flex justify-end gap-2"><button type="button" @click="horneadoOpen = false" class="rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold uppercase text-slate-600">Cancelar</button><button type="submit" :disabled="formBloqueado()" :class="formBloqueado() ? 'opacity-50 cursor-not-allowed' : ''" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-black uppercase text-white">Hornear</button></div>
                 </form>
                     </div>
                 </div>
@@ -302,7 +313,6 @@
                         <div class="p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
                             <div><span class="font-black uppercase">{{ $horneado->variante->nombre ?? 'Saltena' }}</span><span class="block text-[10px] text-slate-500">{{ $horneado->fecha->format('d/m/Y') }} - entraron {{ $horneado->cantidad_entrada }} - {{ $horneado->observaciones }}</span></div>
                             <div class="flex gap-3 font-black"><span class="text-emerald-600">{{ $horneado->cantidad_buenas }} buenas</span><span class="text-rose-600">{{ $horneado->cantidad_malas }} malas</span></div>
-                            <form action="{{ route('produccion.horneado.destroy',$horneado->id) }}" method="POST" onsubmit="return confirm('Anular este horneado y devolver las unidades a crudas?')">@csrf @method('DELETE')<button class="text-slate-400 hover:text-rose-600" title="Anular horneado"><i class="fa-solid fa-trash-can"></i></button></form>
                         </div>
                     @empty<div class="p-5 text-center text-xs font-bold uppercase text-slate-400">Sin horneados registrados.</div>@endforelse
                 </div>
@@ -599,7 +609,7 @@
         <!-- MODAL 2: + ARMAR SALTEÑAS CRUDAS                               -->
         <!-- ============================================================== -->
         <div x-data="armarModal()"
-            x-init="@if($errors->any() && old('_modal') === 'armar') open(); selectedVarId = '{{ old('variante_id') }}'; cantidadArmada = {{ (float)old('cantidad_armada', 30) }}; onVarianteChange(); tapasUsadas = {{ (float)old('tapas_usadas', 30) }}; jigoteUsado = {{ (float)old('jigote_porciones_usadas', 30) }}; insumosMarcados = @js(array_map('strval', (array)old('insumos_directos', []))); terminarOlla = {{ old('terminar_olla') ? 'true' : 'false' }}; @endif"
+            x-init="@if($errors->any() && old('_modal') === 'armar') open(@js(old('items', []))); @endif"
             @abrir-modal-armar.window="open()"
             @keydown.escape.window="close()"
             x-show="isOpen" x-cloak
@@ -621,115 +631,37 @@
                         <input type="hidden" name="_modal" value="armar">
                         @if($errors->any() && old('_modal') === 'armar')<div role="alert" class="rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs font-bold text-rose-700">{{ $errors->first() }}</div>@endif
                         <input type="hidden" name="fecha" value="{{ \Carbon\Carbon::now('America/La_Paz')->format('Y-m-d') }}">
-
-                        <!-- Fecha Hoy -->
-                        <div class="flex items-center justify-between bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-black text-slate-700 dark:text-slate-200 uppercase">
-                            <span><i class="fa-solid fa-calendar-day text-amber-500 mr-1.5"></i> FECHA</span>
-                            <span>{{ \Carbon\Carbon::now('America/La_Paz')->format('d/m/Y') }} (HOY)</span>
-                        </div>
-
-                        <!-- Salteña y Cantidad Armada -->
-                        <div class="grid grid-cols-12 gap-3">
-                            <div class="col-span-7">
-                                <label class="block text-[11px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">
-                                    SALTEÑA <span class="text-amber-500">*</span>
-                                </label>
-                                <select name="variante_id" x-model="selectedVarId" @change="onVarianteChange()" required
-                                    class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 dark:text-white uppercase focus:border-amber-500 focus:outline-none">
-                                    <option value="">SELECCIONAR...</option>
-                                    <template x-for="v in variantesList" :key="v.id">
-                                        <option :value="String(v.id)" x-text="`${v.nombre.toUpperCase()} (${v.stock_armadas})`"></option>
-                                    </template>
-                                </select>
-                            </div>
-                            <div class="col-span-5">
-                                <label class="block text-[11px] font-bold uppercase text-slate-600 dark:text-slate-400 mb-1">
-                                    CANTIDAD <span class="text-amber-500">*</span>
-                                </label>
-                                <input type="number" step="1" min="1" name="cantidad_armada" x-model.number="cantidadArmada" @input="syncCantidades()" required
-                                    @focus="$event.target.select()" @click="$event.target.select()"
-                                    class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-black text-amber-600 dark:text-amber-400 text-center focus:border-amber-500 focus:outline-none">
-                            </div>
-                        </div>
-
-                        <!-- 1. MASA (SOLO MASAS) -->
-                        <div class="p-3 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 space-y-2">
-                            <div class="flex items-center justify-between">
-                                <label class="text-[11px] font-black uppercase text-amber-700 dark:text-amber-400">
-                                    🥟 1. MASA UTILIZADA
-                                </label>
-                                <span x-show="selectedTapaId && tapasUsadas > cantidadArmada" x-cloak
-                                    class="text-[9px] font-black px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 uppercase">
-                                    MERMA: <span x-text="tapasUsadas - cantidadArmada"></span>
-                                </span>
-                            </div>
-                            <input type="hidden" name="tapa_preparacion_id" :value="selectedTapaId">
-                            <div class="rounded-lg bg-white dark:bg-slate-900 border p-2 text-xs font-bold" x-text="resumenMasa()"></div>
-                            <input type="number" step="1" min="0" name="tapas_usadas" x-model.number="tapasUsadas" placeholder="Tapas usadas (incluye merma)"
-                                class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-black text-center">
-                            <p x-show="excedeStockMasa()" x-cloak class="text-[10px] font-bold text-rose-600 uppercase">
-                                ⚠️ Estás descontando más masa de la registrada (<span x-text="stockMasaSeleccionada()"></span> disponibles).
-                            </p>
-                        </div>
-
-                        <!-- 2. JIGOTE (SOLO JIGOTES) -->
-                        <div class="p-3 rounded-xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/50 space-y-2">
-                            <label class="block text-[11px] font-black uppercase text-rose-700 dark:text-rose-400">
-                                🥣 2. JIGOTE UTILIZADO
-                            </label>
-                            <input type="hidden" name="jigote_preparacion_id" :value="selectedJigoteId">
-                            <div class="rounded-lg bg-white dark:bg-slate-900 border p-2 text-xs font-bold" x-text="resumenJigote()"></div>
-                            <div class="grid grid-cols-12 gap-2">
-                                <div class="col-span-8 text-[10px] text-slate-500 uppercase" x-show="selectedJigoteId">Porciones segun receta por cantidad armada</div>
-                                <div class="col-span-4">
-                                    <input type="number" step="any" min="0" name="jigote_porciones_usadas" x-model.number="jigoteUsado" placeholder="Cant."
-                                        @focus="$event.target.select()" @click="$event.target.select()"
-                                        class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-black text-slate-900 dark:text-white text-center">
+                        <div class="text-[10px] font-black uppercase text-slate-500">Agrega cada tipo y cuántas vas a armar.</div>
+                        <div class="space-y-3">
+                            <template x-for="(item, index) in items" :key="item.key">
+                                <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-3">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[10px] font-black uppercase text-slate-500" x-text="`Tipo ${index + 1}`"></span>
+                                        <button type="button" x-show="items.length > 1" @click="removeItem(index)" class="text-[10px] font-bold uppercase text-rose-600">Quitar</button>
+                                    </div>
+                                    <div class="grid grid-cols-12 gap-2">
+                                        <label class="col-span-8 text-[10px] font-black uppercase text-slate-500">Salteña
+                                            <select :name="`items[${index}][variante_id]`" x-model="item.variante_id" required class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs font-bold">
+                                                <option value="">Seleccionar...</option>
+                                                <template x-for="v in variantesList" :key="v.id"><option :value="String(v.id)" :disabled="varianteEnUso(v.id,index)" x-text="v.nombre"></option></template>
+                                            </select>
+                                        </label>
+                                        <label class="col-span-4 text-[10px] font-black uppercase text-slate-500">Cantidad
+                                            <input type="number" min="1" step="1" :name="`items[${index}][cantidad_armada]`" x-model.number="item.cantidad_armada" required class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-sm font-black text-center">
+                                        </label>
+                                    </div>
+                                    <p class="text-[10px] text-slate-500" x-text="resumenFila(item)"></p>
                                 </div>
-                            </div>
-                            <label x-show="selectedJigoteId" x-cloak class="flex items-center gap-2 text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase cursor-pointer">
-                                <input type="checkbox" name="terminar_olla" value="1" x-model="terminarOlla" class="rounded border-slate-300 text-rose-600 focus:ring-rose-500">
-                                <span>SE ACABÓ LA OLLA (DEJAR STOCK DE ESTE JIGOTE EN 0)</span>
-                            </label>
+                            </template>
+                            <button type="button" @click="addItem()" class="rounded-lg border border-amber-300 px-3 py-2 text-[10px] font-black uppercase text-amber-700">+ Agregar otro tipo</button>
                         </div>
-
-                        <!-- 3. INSUMOS DIRECTOS OPCIONALES (EJ. HUEVO, ACEITUNA, PASA) -->
-                        <div x-show="insumosDirectosActuales().length > 0" x-cloak
-                            class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
-                            <span class="text-[10px] font-black uppercase text-slate-600 dark:text-slate-300 block">
-                                📦 3. INSUMOS DIRECTOS AL ARMAR (DESMARCA SI NO SE USARON)
-                            </span>
-                            <div class="space-y-1.5">
-                                <template x-for="ins in insumosDirectosActuales()" :key="ins.insumo_id">
-                                    <label class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs cursor-pointer">
-                                        <span class="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-200 uppercase">
-                                            <input type="checkbox" name="insumos_directos[]" :value="String(ins.insumo_id)" x-model="insumosMarcados"
-                                                class="rounded border-slate-300 text-amber-500 focus:ring-amber-500">
-                                            <span x-text="ins.nombre"></span>
-                                        </span>
-                                        <span class="font-black text-amber-600 dark:text-amber-400"
-                                            x-text="formatCant((ins.cantidad_bruta_por_saltena || ins.cantidad_por_saltena) * (cantidadArmada || 0), ins.unidad)"></span>
-                                    </label>
-                                </template>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">NOTA (OPCIONAL)</label>
-                            <input type="text" name="observaciones" placeholder="EJ. BANDEJA 1 Y 2"
-                                class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-800 dark:text-white uppercase">
-                        </div>
-
+                        <div x-show="mensajeStockArmado()" x-cloak role="alert" class="rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 p-3 text-[11px] font-bold text-rose-700 dark:text-rose-300" x-text="mensajeStockArmado()"></div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-500">Nota (opcional)
+                            <input type="text" name="observaciones" placeholder="Ej. bandejas 1 y 2" class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs uppercase">
+                        </label>
                         <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                            <button type="button" @click="close()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold uppercase">
-                                CANCELAR
-                            </button>
-                            <div x-show="insumosDirectosFaltantes().length > 0 || excedeStockMasa() || excedeStockJigote() || componentesArmadoFaltantes().length > 0" x-cloak class="w-full rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 p-3 text-[11px] font-bold text-rose-700 dark:text-rose-300" role="alert">
-                                <span x-text="mensajeStockArmado()"></span>
-                            </div>
-                            <button type="submit" :disabled="armadoBloqueado()" :class="armadoBloqueado() ? 'opacity-50 cursor-not-allowed' : ''" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase shadow-sm flex items-center gap-1.5">
-                                <i class="fa-solid fa-check"></i> CONFIRMAR ARMADO
-                            </button>
+                            <button type="button" @click="close()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold uppercase">Cancelar</button>
+                            <button type="submit" :disabled="armadoBloqueado()" :class="armadoBloqueado() ? 'opacity-50 cursor-not-allowed' : ''" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase shadow-sm">Confirmar armado</button>
                         </div>
                     </form>
                 </div>
@@ -826,90 +758,103 @@
         }
 
         function armarModal() {
+            const crearItem = (item = {}, index = 0) => ({
+                key: `${Date.now()}-${Math.random()}-${index}`,
+                variante_id: String(item.variante_id || ''),
+                cantidad_armada: Number(item.cantidad_armada || 0),
+            });
             return {
                 isOpen: false,
-                selectedVarId: '',
-                cantidadArmada: 30,
-                selectedTapaId: '',
-                tapasUsadas: 30,
-                selectedJigoteId: '',
-                jigoteUsado: 30,
-                terminarOlla: false,
-                insumosMarcados: [],
-                open() {
-                    this.selectedVarId = '';
-                    this.cantidadArmada = 30;
-                    this.selectedTapaId = '';
-                    this.tapasUsadas = 30;
-                    this.selectedJigoteId = '';
-                    this.jigoteUsado = 30;
-                    this.terminarOlla = false;
-                    this.insumosMarcados = [];
+                items: [crearItem()],
+                open(items = null) {
+                    this.items = Array.isArray(items) && items.length ? items.map((item, index) => crearItem(item, index)) : [crearItem()];
                     this.isOpen = true;
                 },
-                close() {
-                    this.isOpen = false;
+                close() { this.isOpen = false; },
+                addItem() { this.items.push(crearItem({}, this.items.length)); },
+                removeItem(index) { if (this.items.length > 1) this.items.splice(index, 1); },
+                variante(item) { return this.variantesList.find(v => String(v.id) === String(item.variante_id)); },
+                varianteEnUso(id, index) {
+                    return this.items.some((item, i) => i !== index && String(item.variante_id) === String(id));
                 },
-                masasOnly() {
-                    return this.preparacionesList.filter(p => p.tipo === 'masa');
+                necesidades() {
+                    const tapas = {}, jigotes = {}, insumos = {}, faltantesReceta = [];
+                    this.items.forEach((item, index) => {
+                        const v = this.variante(item), cantidad = Number(item.cantidad_armada || 0);
+                        if (!v || cantidad < 1) return;
+                        if (!v.tapa_preparacion_id) faltantesReceta.push(`${v.nombre}: falta vincular la masa.`);
+                        else {
+                            const key = `${v.tapa_preparacion_id}:${v.gramos_tapa}`;
+                            if (!tapas[key]) tapas[key] = { nombre: `${v.tapa_nombre} (${v.gramos_tapa} g)`, requerida: 0, disponible: Number(v.stock_tapas_disponible || 0) };
+                            tapas[key].requerida += cantidad * Number(v.tapas_por_saltena || 1);
+                        }
+                        if (!v.jigote_preparacion_id) faltantesReceta.push(`${v.nombre}: falta vincular el jigote.`);
+                        else {
+                            const key = String(v.jigote_preparacion_id);
+                            if (!jigotes[key]) jigotes[key] = { nombre: v.jigote_nombre, requerida: 0, disponible: Number(v.jigote_stock_disponible || 0) };
+                            jigotes[key].requerida += cantidad * Number(v.jigote_por_saltena || 1);
+                        }
+                        (v.insumos_directos || []).forEach(ins => {
+                            const key = String(ins.insumo_id);
+                            if (!insumos[key]) insumos[key] = { nombre: ins.nombre, unidad: ins.unidad, requerida: 0, disponible: Number(ins.stock_disponible || 0) };
+                            insumos[key].requerida += Number(ins.cantidad_bruta_por_saltena || ins.cantidad_por_saltena || 0) * cantidad;
+                        });
+                    });
+                    return { tapas: Object.values(tapas), jigotes: Object.values(jigotes), insumos: Object.values(insumos), faltantesReceta };
                 },
-                jigotesOnly() {
-                    return this.preparacionesList.filter(p => p.tipo === 'jigote');
-                },
-                insumosDirectosActuales() {
-                    const v = this.variantesList.find(item => String(item.id) === String(this.selectedVarId));
-                    return v ? (v.insumos_directos || []) : [];
-                },
-                onVarianteChange() {
-                    const v = this.variantesList.find(item => String(item.id) === String(this.selectedVarId));
-                    this.selectedTapaId = v?.tapa_preparacion_id ? String(v.tapa_preparacion_id) : '';
-                    this.selectedJigoteId = v?.jigote_preparacion_id ? String(v.jigote_preparacion_id) : '';
-                    this.insumosMarcados = this.insumosDirectosActuales().map(i => String(i.insumo_id));
-                    this.syncCantidades();
-                },
-                masaSeleccionada() { return this.variantesList.find(v => String(v.id) === String(this.selectedVarId)); },
-                resumenMasa() { const v=this.masaSeleccionada(); return v?.tapa_preparacion_id ? `${v.tapa_nombre} - tapa ${v.gramos_tapa} g - disponibles: ${v.stock_tapas_disponible}` : 'Esta variante no tiene masa vinculada en su receta.'; },
-                resumenJigote() { const v=this.masaSeleccionada(); return v?.jigote_preparacion_id ? `${v.jigote_nombre} - disponibles: ${v.jigote_stock_disponible}` : 'Esta variante no tiene jigote vinculado en su receta.'; },
-                syncCantidades() {
-                    const cant = parseFloat(this.cantidadArmada) || 0; const v=this.masaSeleccionada();
-                    this.tapasUsadas = cant * (parseFloat(v?.tapas_por_saltena) || 1);
-                    this.jigoteUsado = cant * (parseFloat(v?.jigote_por_saltena) || 1);
-                },
-                stockMasaSeleccionada() {
-                    const m = this.masasOnly().find(p => String(p.id) === String(this.selectedTapaId));
-                    const v = this.masaSeleccionada(); return v ? (parseFloat(v.stock_tapas_disponible) || 0) : 0;
-                },
-                excedeStockMasa() {
-                    if (!this.selectedTapaId) return false;
-                    return (parseFloat(this.tapasUsadas) || 0) > this.stockMasaSeleccionada();
-                },
-                excedeStockJigote() {
-                    const v = this.masaSeleccionada();
-                    return !!v?.jigote_preparacion_id && !this.terminarOlla && (parseFloat(this.jigoteUsado) || 0) > (parseFloat(v.jigote_stock_disponible) || 0);
-                },
-                componentesArmadoFaltantes() {
-                    const v = this.masaSeleccionada();
-                    if (!v) return [];
-                    const faltantes = [];
-                    if (!v.tapa_preparacion_id) faltantes.push('masa');
-                    if (!v.jigote_preparacion_id) faltantes.push('jigote');
-                    return faltantes;
-                },
-                insumosDirectosFaltantes() {
-                    const cantidad = parseFloat(this.cantidadArmada) || 0;
-                    return this.insumosDirectosActuales().filter(ins => this.insumosMarcados.includes(String(ins.insumo_id)) && ((parseFloat(ins.cantidad_bruta_por_saltena || ins.cantidad_por_saltena) || 0) * cantidad) > ((parseFloat(ins.stock_disponible) || 0) + 0.000001));
+                resumenFila(item) {
+                    const v = this.variante(item), cantidad = Number(item.cantidad_armada || 0);
+                    if (!v) return 'Selecciona una salteña.';
+                    if (!Number.isInteger(cantidad) || cantidad < 1) return 'Indica una cantidad entera mayor a cero.';
+                    return `${v.nombre}: ${cantidad} tapas de ${v.gramos_tapa || '?'} g y ${cantidad * Number(v.jigote_por_saltena || 1)} porciones de ${v.jigote_nombre || 'jigote'}.`;
                 },
                 mensajeStockArmado() {
-                    const fallas = [];
-                    if (this.excedeStockMasa()) fallas.push(`Faltan tapas de ${this.masaSeleccionada()?.gramos_tapa || ''} g: hay ${this.stockMasaSeleccionada()}.`);
-                    if (this.excedeStockJigote()) fallas.push(`Faltan porciones de jigote: hay ${this.masaSeleccionada()?.jigote_stock_disponible || 0}.`);
-                    if (this.componentesArmadoFaltantes().length) fallas.push(`La receta no tiene ${this.componentesArmadoFaltantes().join(' ni ')} vinculado.`);
-                    this.insumosDirectosFaltantes().forEach(ins => fallas.push(`${ins.nombre}: necesitas ${formatCantidadLegible((parseFloat(ins.cantidad_bruta_por_saltena || ins.cantidad_por_saltena) || 0) * (parseFloat(this.cantidadArmada) || 0), ins.unidad)} y hay ${formatCantidadLegible(ins.stock_disponible, ins.unidad)}.`));
-                    return fallas.join(' ');
+                    const n = this.necesidades(), mensajes = [...n.faltantesReceta];
+                    n.tapas.filter(x => x.requerida > x.disponible + 0.000001).forEach(x => mensajes.push(`Tapas ${x.nombre}: necesitas ${x.requerida} y hay ${x.disponible}.`));
+                    n.jigotes.filter(x => x.requerida > x.disponible + 0.000001).forEach(x => mensajes.push(`${x.nombre}: necesitas ${x.requerida} porciones y hay ${x.disponible}.`));
+                    n.insumos.filter(x => x.requerida > x.disponible + 0.000001).forEach(x => mensajes.push(`${x.nombre}: necesitas ${formatCantidadLegible(x.requerida, x.unidad)} y hay ${formatCantidadLegible(x.disponible, x.unidad)}.`));
+                    return mensajes.join(' ');
                 },
                 armadoBloqueado() {
-                    return !this.selectedVarId || (parseFloat(this.cantidadArmada) || 0) < 1 || this.componentesArmadoFaltantes().length > 0 || this.excedeStockMasa() || this.excedeStockJigote() || this.insumosDirectosFaltantes().length > 0;
+                    if (!this.items.length || this.items.some(item => !this.variante(item) || !Number.isInteger(Number(item.cantidad_armada)) || Number(item.cantidad_armada) < 1)) return true;
+                    return this.mensajeStockArmado() !== '';
                 }
+            };
+        }
+
+        function horneadoModal(variantes, oldItems, openInitially) {
+            const crearItem = (item = {}, index = 0) => ({
+                key: `${Date.now()}-${Math.random()}-${index}`,
+                variante_id: String(item.variante_id || ''),
+                cantidad_entrada: Number(item.cantidad_entrada || 0),
+                cantidad_buenas: Number(item.cantidad_buenas || 0),
+                cantidad_malas: Number(item.cantidad_malas || 0),
+            });
+            const itemsIniciales = Array.isArray(oldItems) && oldItems.length
+                ? oldItems.map((item, index) => crearItem(item, index))
+                : [crearItem()];
+
+            return {
+                horneadoOpen: !!openInitially,
+                variantes: variantes || [],
+                items: itemsIniciales,
+                addItem() { this.items.push(crearItem({}, this.items.length)); },
+                removeItem(index) { if (this.items.length > 1) this.items.splice(index, 1); },
+                varianteEnUso(id, index) {
+                    return this.items.some((item, i) => i !== index && String(item.variante_id) === String(id));
+                },
+                mensajeFila(item) {
+                    const variante = this.variantes.find(v => String(v.id) === String(item.variante_id));
+                    const entrada = Number(item.cantidad_entrada || 0);
+                    const buenas = Number(item.cantidad_buenas || 0);
+                    const malas = Number(item.cantidad_malas || 0);
+                    if (!variante) return 'Selecciona una salteña.';
+                    if (entrada < 1) return 'Indica cuántas entraron al horno.';
+                    if (entrada > Number(variante.stock || 0)) return `Solo hay ${variante.stock} salteñas crudas disponibles.`;
+                    if (buenas + malas !== entrada) return 'Buenas y malas deben sumar exactamente lo que entró.';
+                    return '';
+                },
+                formBloqueado() { return !this.items.length || this.items.some(item => this.mensajeFila(item) !== ''); },
             };
         }
     </script>
